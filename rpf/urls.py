@@ -28,6 +28,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('core.urls')),
     path('reunioes/', include('modulos.reunioes.urls')),
+    path('calendario/', include('modulos.calendario.urls')),
 ]
 
 if settings.DEBUG and settings.MEDIA_STORAGE_BACKEND == 'local':

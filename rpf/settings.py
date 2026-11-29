@@ -124,6 +124,7 @@ INSTALLED_APPS = [
     'storages',
     'core',
     'modulos.reunioes',
+    'modulos.calendario',
 ]
 
 MIDDLEWARE = [

@@ -2,7 +2,7 @@ from datetime import date
 
 from django.test import TestCase
 
-from core.forms import EventoCalendarioForm
+from modulos.calendario.forms import EventoCalendarioForm
 from core.models import EventoCalendario, NotaFiscal
 from core.views.financeiro import NotaFiscalForm
 

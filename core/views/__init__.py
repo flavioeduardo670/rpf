@@ -1,5 +1,5 @@
 from .acessos import gerenciar_acessos
-from .auth_cadastro import cadastro, calendario, home
+from .auth_cadastro import cadastro, home
 from .financeiro import (
     compras,
     anexar_comprovante_pagamento,
