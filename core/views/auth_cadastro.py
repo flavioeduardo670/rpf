@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from core.models import Organizacao, Reuniao, RockEvento
 
-from .common import get_user_morador
+from .common import eh_gestor, get_user_morador
 
 
 # Atalhos da página inicial: (variante do boneco, rota, título, descrição, módulo de permissão)
@@ -81,7 +81,7 @@ def home(request):
     for variante, rota, titulo, descricao, modulo in ATALHOS:
         if variante != 'perfil' and variante not in ativos:
             continue
-        if variante == 'rock' and morador is None and not request.user.is_superuser:
+        if variante == 'rock' and morador is None and not eh_gestor(request.user):
             # Quem não é membro da organização só compra ingressos.
             atalhos.append({'variante': 'rock', 'url': reverse('comprar_rocks'), 'titulo': 'Ingressos',
                             'descricao': 'Compre ingressos para {os_eventos}.'.format_map(termos),

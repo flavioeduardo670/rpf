@@ -1,0 +1,60 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Minha organização{% endblock %}
+{% block page_title %}Minha organização{% endblock %}
+{% block page_subtitle %}Dados, módulos, vocabulário e Mercado Pago de {{ organizacao.nome }}.{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        <section class="card">
+            <h2>Dados</h2>
+            <p class="muted">Aparecem nas telas, nos recibos, nos PDFs e no QR Code do PIX.</p>
+            {% for campo in form.campos_dados %}
+            <p>{{ campo.label_tag }} {{ campo }}{% if campo.help_text %}<br><small class="muted">{{ campo.help_text }}</small>{% endif %}{{ campo.errors }}</p>
+            {% endfor %}
+        </section>
+
+        <section class="card">
+            <h2>Módulos</h2>
+            <p class="muted">Desligue o que a organização não usa: some do menu e da página inicial. Nenhum dado é apagado.</p>
+            {{ form.modulos }}{{ form.modulos.errors }}
+        </section>
+
+        <section class="card">
+            <h2>Vocabulário</h2>
+            <p class="muted">Como as telas chamam cada coisa. Em branco = padrão do segmento (mostrado em cinza).</p>
+            <div class="table-wrap">
+            <table data-no-enhance="true">
+                <thead><tr><th>Termo</th><th>Singular</th><th>Plural</th><th>Gênero</th></tr></thead>
+                <tbody>
+                {% for termo in form.termos_campos %}
+                <tr>
+                    <td>{{ termo.rotulo }}<br><small class="muted">padrão: {{ termo.padrao }}</small></td>
+                    {% for campo in termo.campos %}<td>{{ campo }}{{ campo.errors }}</td>{% endfor %}
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Mercado Pago</h2>
+            <p class="muted">Conta que recebe os PIX {{ termos.do_cobranca }} e dos ingressos. O token fica cifrado e nunca é mostrado.</p>
+            <p>{{ form.novo_mercadopago_access_token.label_tag }} {{ form.novo_mercadopago_access_token }}<br><small class="muted">{{ form.novo_mercadopago_access_token.help_text }}</small></p>
+            <p>{{ form.novo_mercadopago_webhook_secret.label_tag }} {{ form.novo_mercadopago_webhook_secret }}<br><small class="muted">{{ form.novo_mercadopago_webhook_secret.help_text }}</small></p>
+            <p>{{ form.apagar_credenciais_mercadopago }} {{ form.apagar_credenciais_mercadopago.label_tag }}</p>
+            {% if url_webhook %}<p><small class="muted">Endereço do webhook para cadastrar no painel do Mercado Pago: <code>{{ url_webhook }}</code></small></p>{% endif %}
+        </section>
+
+        <div class="actions">
+            <a class="btn light" href="{% url 'home' %}">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

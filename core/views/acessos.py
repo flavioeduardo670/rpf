@@ -7,6 +7,7 @@ from django.shortcuts import redirect, render
 
 from core.forms import AcessoMoradorForm, AcessoUsuarioForm
 from core.models import AcessoUsuario, Morador, Organizacao
+from core.views.common import eh_gestor
 
 AcessoMoradorFormSet = modelformset_factory(Morador, form=AcessoMoradorForm, extra=0)
 AcessoUsuarioFormSet = modelformset_factory(AcessoUsuario, form=AcessoUsuarioForm, extra=0)
@@ -37,7 +38,7 @@ def sincronizar_acessos_usuario_para_morador(acesso_usuario, morador):
 
 @login_required
 def gerenciar_acessos(request):
-    if not request.user.is_superuser:
+    if not eh_gestor(request.user):
         raise PermissionDenied('Voce nao tem permissao para acessar este modulo.')
 
     User = get_user_model()

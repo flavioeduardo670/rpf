@@ -16,6 +16,7 @@ from core.forms import (
 )
 from core.models import Andar, ChoiceList, ChoiceOption, Comodo, FormFieldConfig, LocalArmazenamento, Setor
 from core.forms import MoradorEdicaoForm
+from core.views.common import eh_gestor
 from modulos.compras.forms import NotaFiscalForm
 from modulos.financeiro.forms import AjusteMoradorForm, ConfiguracaoFinanceiraForm, ContaFixaForm, DescontoMensalForm
 from modulos.almoxarifado.forms import ConsumoForm, MovimentacaoForm, ProdutoForm
@@ -25,7 +26,7 @@ from modulos.rock.forms import RockEventoForm
 
 @login_required
 def configurar_formularios(request):
-    if not request.user.is_superuser:
+    if not eh_gestor(request.user):
         raise PermissionDenied('Voce nao tem permissao para acessar este modulo.')
 
     form_registry = [
@@ -69,7 +70,7 @@ def configurar_formularios(request):
 
 @login_required
 def configurar_listas(request):
-    if not request.user.is_superuser:
+    if not eh_gestor(request.user):
         raise PermissionDenied('Voce nao tem permissao para acessar este modulo.')
 
     list_registry = [
