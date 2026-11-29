@@ -23,9 +23,12 @@
     {% endif %}
     <nav class="rpf-rodape__conta" aria-label="Conta">
         <a class="rpf-pilula" href="{% url 'perfil' %}">Meu perfil</a>
-        {% if user.is_superuser %}
+        {% if usuario_gestor %}
+        <a class="rpf-pilula" href="{% url 'minha_organizacao' %}">Minha organização</a>
         <a class="rpf-pilula" href="{% url 'configurar_casa' %}">Configurações</a>
         <a class="rpf-pilula" href="{% url 'gerenciar_acessos' %}">Acessos</a>
+        {% endif %}
+        {% if user.is_superuser %}
         <a class="rpf-pilula" href="{% url 'admin:index' %}" data-sem-transicao>Admin</a>
         {% endif %}
         <form method="post" action="{% url 'logout' %}">

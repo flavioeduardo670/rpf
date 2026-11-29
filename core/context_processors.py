@@ -14,7 +14,7 @@ from django.urls import reverse
 
 from core.models import Organizacao
 from core.modulos import MODULOS
-from core.views.common import GRUPO_POR_MODULO, get_acesso_usuario, get_user_morador
+from core.views.common import GRUPO_POR_MODULO, eh_gestor, get_acesso_usuario, get_user_morador
 
 
 def marca(request):
@@ -31,6 +31,7 @@ def marca(request):
         'produto_nome': settings.PRODUTO_NOME,
         'termos': organizacao.vocabulario,
         'modulos_ativos': organizacao.modulos_ativos,
+        'usuario_gestor': eh_gestor(user) if user is not None else False,
     }
 
 # (prefixo da URL, variante do boneco, rótulo, nome da rota do menu, módulo de permissão)
@@ -48,6 +49,7 @@ SECOES = [
     ('/perfil', 'perfil', 'Meu perfil', 'perfil', None),
     ('/acessos', 'acessos', 'Acessos', 'gerenciar_acessos', 'superuser'),
     ('/configuracoes', 'configuracoes', 'Configurações', 'configurar_casa', 'superuser'),
+    ('/organizacao', 'configuracoes', 'Minha organização', 'minha_organizacao', 'superuser'),
 ]
 
 # Ordem do menu do topo.
@@ -101,9 +103,9 @@ def secao_por_caminho(caminho):
 def pode_ver_modulo(user, modulo):
     if not user.is_authenticated:
         return False
-    if user.is_superuser or modulo is None:
+    if modulo is None or eh_gestor(user):
         return True
-    if modulo == 'superuser':
+    if modulo == 'superuser':  # administração da organização (Acessos, Configurações)
         return False
     if modulo == 'calendario':
         # Com Reuniões ligado (ex.: a Portão), o calendário segue a permissão de

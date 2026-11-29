@@ -193,3 +193,162 @@ class MoradorEdicaoForm(forms.ModelForm):
             label='Funcoes',
         )
         apply_form_config(self, 'morador_edicao_form')
+
+
+class OrganizacaoForm(forms.ModelForm):
+    """Dados, módulos e credenciais de uma organização (Admin e tela do gestor).
+
+    Módulos como caixas de seleção; credenciais nunca são mostradas (em branco = mantém).
+    """
+
+    modulos = forms.MultipleChoiceField(
+        label='Módulos ligados', required=False, widget=forms.CheckboxSelectMultiple,
+        help_text='Desmarcar tudo = pacote padrão do segmento. Pessoas fica sempre ligado.',
+    )
+    # Credenciais: nunca são mostradas; em branco = mantém a atual.
+    novo_mercadopago_access_token = forms.CharField(
+        label='Token do Mercado Pago (Access Token de produção)', required=False,
+        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
+    )
+    novo_mercadopago_webhook_secret = forms.CharField(
+        label='Assinatura secreta do webhook do Mercado Pago', required=False,
+        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
+    )
+    apagar_credenciais_mercadopago = forms.BooleanField(
+        label='Apagar token e assinatura do Mercado Pago', required=False,
+    )
+
+    class Meta:
+        model = Organizacao
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        from core.credenciais import mascarar
+        from core.modulos import opcoes_para_formulario
+        from core.services.pix_gateway import url_notificacao_mercado_pago
+
+        super().__init__(*args, **kwargs)
+        org = self.instance
+        self.fields['modulos'].choices = opcoes_para_formulario(org.vocabulario)
+        if org.pk:
+            self.initial['modulos'] = sorted(org.modulos_ativos)
+        atual_token = mascarar(org.mercadopago_access_token) if org.pk else ''
+        atual_segredo = 'cadastrada' if org.pk and org.mercadopago_webhook_secret else ''
+        self.fields['novo_mercadopago_access_token'].help_text = (
+            f'Atual: {atual_token or "nenhum"}. Deixe em branco para manter.'
+        )
+        url = url_notificacao_mercado_pago(org) if org.pk else ''
+        self.fields['novo_mercadopago_webhook_secret'].help_text = (
+            f'Atual: {atual_segredo or "nenhuma"}. No painel do Mercado Pago, cadastre o webhook '
+            f'{("em " + url) if url else "(defina MERCADOPAGO_NOTIFICATION_URL no servidor)"}.'
+        )
+
+    def save(self, commit=True):
+        org = super().save(commit=False)
+        if self.cleaned_data.get('apagar_credenciais_mercadopago'):
+            org.mercadopago_access_token = ''
+            org.mercadopago_webhook_secret = ''
+            # Apagar vale de verdade: não cai de volta nas variáveis do servidor.
+            org.ignorar_credenciais_do_servidor = True
+        else:
+            if self.cleaned_data.get('novo_mercadopago_access_token'):
+                org.mercadopago_access_token = self.cleaned_data['novo_mercadopago_access_token']
+                org.ignorar_credenciais_do_servidor = False
+            if self.cleaned_data.get('novo_mercadopago_webhook_secret'):
+                org.mercadopago_webhook_secret = self.cleaned_data['novo_mercadopago_webhook_secret']
+        if commit:
+            org.save()
+            self.save_m2m()
+        return org
+
+    def clean_modulos(self):
+        from core.modulos import OBRIGATORIOS, TODOS
+
+        escolhidos = set(self.cleaned_data.get('modulos') or [])
+        if not escolhidos:
+            return []
+        # Guarda na ordem do registro, sempre com os obrigatórios.
+        return [m for m in TODOS if m in escolhidos | OBRIGATORIOS]
+
+
+# Rótulos do vocabulário na tela do gestor.
+ROTULOS_TERMOS = {
+    'membro': 'Pessoas da organização',
+    'local': 'A organização (lugar)',
+    'cobranca': 'Cobrança mensal',
+    'evento': 'Eventos',
+    'unidade': 'Unidades (quartos, setores...)',
+}
+
+
+class MinhaOrganizacaoForm(OrganizacaoForm):
+    """O que o gestor do cliente ajusta sozinho: dados, módulos, vocabulário e Mercado Pago.
+
+    Slug, segmento, tema e "ativa" continuam com a equipe da plataforma (Admin).
+    """
+
+    class Meta(OrganizacaoForm.Meta):
+        fields = [
+            'nome', 'nome_curto', 'razao_social', 'documento', 'cidade',
+            'nome_recebedor_pix', 'email_contato', 'modulos',
+        ]
+
+    def __init__(self, *args, **kwargs):
+        from core.terminologia import CHAVES, PRESETS
+
+        super().__init__(*args, **kwargs)
+        org = self.instance
+        padrao = PRESETS.get(org.segmento) or PRESETS['outro']
+        ajustes = org.termos if isinstance(org.termos, dict) else {}
+        self.termos_campos = []
+        for chave in CHAVES:
+            sing, plur, gen = padrao[chave]
+            atual = ajustes.get(chave) or ['', '', '']
+            nomes = (f'termo_{chave}_singular', f'termo_{chave}_plural', f'termo_{chave}_genero')
+            self.fields[nomes[0]] = forms.CharField(
+                label=f'{ROTULOS_TERMOS[chave]}: singular', required=False, max_length=40,
+                initial=atual[0], widget=forms.TextInput(attrs={'placeholder': sing}),
+            )
+            self.fields[nomes[1]] = forms.CharField(
+                label='plural', required=False, max_length=40,
+                initial=atual[1], widget=forms.TextInput(attrs={'placeholder': plur}),
+            )
+            self.fields[nomes[2]] = forms.ChoiceField(
+                label='gênero', required=False, initial=atual[2],
+                choices=[('', f'padrão ({"masculino" if gen == "m" else "feminino"})'),
+                         ('m', 'masculino (o, um)'), ('f', 'feminino (a, uma)')],
+            )
+            self.termos_campos.append({
+                'rotulo': ROTULOS_TERMOS[chave],
+                'padrao': f'{sing} / {plur}',
+                'campos': [self[n] for n in nomes],
+            })
+
+    @property
+    def campos_dados(self):
+        return [self[nome] for nome in self.Meta.fields if nome != 'modulos']
+
+    def clean(self):
+        from core.terminologia import CHAVES, validar_termos
+
+        cleaned = super().clean()
+        termos = {}
+        for chave in CHAVES:
+            sing = (cleaned.get(f'termo_{chave}_singular') or '').strip()
+            plur = (cleaned.get(f'termo_{chave}_plural') or '').strip()
+            gen = cleaned.get(f'termo_{chave}_genero') or ''
+            if not (sing or plur or gen):
+                continue  # usa o padrão do segmento
+            if not (sing and plur and gen):
+                self.add_error(f'termo_{chave}_singular',
+                               'Para trocar este termo, preencha singular, plural e gênero (ou deixe os três em branco).')
+                continue
+            termos[chave] = [sing.lower(), plur.lower(), gen]
+        for erro in validar_termos(termos):
+            self.add_error(None, erro)
+        self.termos_escolhidos = termos
+        return cleaned
+
+    def save(self, commit=True):
+        self.instance.termos = getattr(self, 'termos_escolhidos', self.instance.termos)
+        return super().save(commit=commit)

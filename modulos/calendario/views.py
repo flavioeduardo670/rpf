@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from core.models import EventoCalendario, OrdemServico, Organizacao, Reuniao, RockEvento
-from core.views.common import can_edit, get_user_morador
+from core.views.common import can_edit, eh_gestor, get_user_morador
 
 from .forms import EventoCalendarioForm
 
@@ -18,7 +18,7 @@ def _pode_editar_calendario(request):
     """Com Reuniões ligado, edita quem edita reuniões; sem ele, qualquer membro."""
     if 'reunioes' in Organizacao.atual().modulos_ativos:
         return can_edit(request, 'acesso_reunioes_editar')
-    return request.user.is_superuser or get_user_morador(request.user) is not None
+    return eh_gestor(request.user) or get_user_morador(request.user) is not None
 
 
 @login_required

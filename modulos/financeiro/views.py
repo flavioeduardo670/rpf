@@ -62,7 +62,7 @@ from core.services.financeiro import (
     salvar_registro_financeiro_mensal,
 )
 
-from core.views.common import can_edit, get_user_morador, setor_required
+from core.views.common import can_edit, eh_gestor, get_user_morador, setor_required
 
 from .forms import (
     AjusteMoradorForm,
@@ -141,7 +141,7 @@ def financeiro_home(request):
 
 
 def _usuario_pode_ver_prestacao_geral(request):
-    if request.user.is_superuser or request.user.groups.filter(name='Financeiro').exists():
+    if eh_gestor(request.user) or request.user.groups.filter(name='Financeiro').exists():
         return True
     return can_edit(request, 'acesso_financeiro_visualizar') or can_edit(request, 'acesso_financeiro_editar')
 
