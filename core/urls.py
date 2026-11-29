@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, reverse_lazy
 from django.contrib.auth import views as auth_views
 from . import views
 
@@ -8,6 +8,11 @@ urlpatterns = [
     path('acessos/', views.gerenciar_acessos, name='gerenciar_acessos'),
     path('organizacao/trocar/', views.trocar_organizacao, name='trocar_organizacao'),
     path('organizacao/', views.minha_organizacao, name='minha_organizacao'),
+    path('organizacao/pessoas/', views.pessoas_da_organizacao, name='pessoas_da_organizacao'),
+    path('senha/', auth_views.PasswordChangeView.as_view(
+        template_name='core/trocar_senha.html', success_url=reverse_lazy('senha_trocada'),
+    ), name='trocar_senha'),
+    path('senha/trocada/', auth_views.PasswordChangeDoneView.as_view(template_name='core/senha_trocada.html'), name='senha_trocada'),
     path('', views.home, name='home'),
     path('perfil/', views.perfil, name='perfil'),
     path('moradores/', views.moradores, name='moradores'),

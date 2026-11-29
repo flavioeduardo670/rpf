@@ -352,3 +352,74 @@ class MinhaOrganizacaoForm(OrganizacaoForm):
     def save(self, commit=True):
         self.instance.termos = getattr(self, 'termos_escolhidos', self.instance.termos)
         return super().save(commit=commit)
+
+
+class NovaPessoaForm(forms.Form):
+    """Gestor cria o login de uma pessoa nova já dentro da própria organização."""
+
+    nome = forms.CharField(max_length=100, label='Nome')
+    username = forms.CharField(
+        max_length=150, label='Login',
+        help_text='Como a pessoa vai entrar. Letras, números e @ . + - _ (sem espaços).',
+    )
+    email = forms.EmailField(required=False, label='Email')
+    senha = forms.CharField(
+        label='Senha inicial', widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'new-password'}),
+        help_text='Passe para a pessoa; ela troca em "Meu perfil".',
+    )
+    papel = forms.ChoiceField(label='Papel', choices=[('membro', 'Membro'), ('gestor', 'Gestor (administra a organização)')])
+    e_membro = forms.BooleanField(
+        required=False, initial=True, label='Entra na lista de membros',
+        help_text='Desmarque para um visitante (só acessa o que você liberar em Acessos).',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        termos = termos_do_cliente()
+        self.fields['e_membro'].label = f'Entra na lista de {termos["membros"]}'
+
+    def clean_username(self):
+        from django.contrib.auth.validators import UnicodeUsernameValidator
+
+        username = self.cleaned_data['username'].strip()
+        UnicodeUsernameValidator()(username)
+        if get_user_model().objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError(
+                'Esse login já existe. Escolha outro (se for a mesma pessoa de outra organização, '
+                'peça à equipe da plataforma para vinculá-la).'
+            )
+        return username
+
+    def clean(self):
+        from django.contrib.auth import password_validation
+
+        cleaned = super().clean()
+        senha = cleaned.get('senha')
+        if senha:
+            usuario = get_user_model()(username=cleaned.get('username') or '', email=cleaned.get('email') or '')
+            try:
+                password_validation.validate_password(senha, usuario)
+            except forms.ValidationError as erro:
+                self.add_error('senha', erro)
+        return cleaned
+
+    def save(self):
+        """Cria login + vínculo (pelo sinal de User) + membro, na organização em uso."""
+        from django.db import transaction
+
+        from .models import Vinculo
+
+        dados = self.cleaned_data
+        with transaction.atomic():
+            usuario = get_user_model().objects.create_user(
+                username=dados['username'], email=dados.get('email') or '', password=dados['senha'],
+                first_name=dados['nome'].split(' ')[0][:150],
+            )
+            org = Organizacao.atual()
+            vinculo, _ = Vinculo.objects.get_or_create(usuario=usuario, organizacao=org)
+            if vinculo.papel != dados['papel']:
+                vinculo.papel = dados['papel']
+                vinculo.save(update_fields=['papel'])
+            if dados.get('e_membro'):
+                Morador.objects.create(nome=dados['nome'], email=dados.get('email') or None, user=usuario)
+        return usuario

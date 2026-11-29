@@ -37,7 +37,7 @@ class GestorTests(TestCase):
         self.client.force_login(self.membro)
         for rota in ('gerenciar_acessos', 'configurar_casa', 'minha_organizacao'):
             self.assertEqual(self.client.get(reverse(rota)).status_code, 403, rota)
-        self.assertNotContains(self.client.get(reverse('home')), reverse('minha_organizacao'))
+        self.assertNotContains(self.client.get(reverse('home')), f'href="{reverse("minha_organizacao")}"')
 
     def test_gestor_so_vale_na_propria_organizacao(self):
         verde = Organizacao.objects.create(nome='Casa Verde', nome_curto='CV', slug='casa-verde')
