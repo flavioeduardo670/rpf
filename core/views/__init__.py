@@ -1,25 +1,5 @@
 from .acessos import gerenciar_acessos
 from .auth_cadastro import cadastro, home
-from .financeiro import (
-    anexar_comprovante_pagamento,
-    editar_parcela,
-    editar_rateio_parcela,
-    exportar_boleto_aluguel_morador_pdf,
-    exportar_extrato_morador_pdf,
-    exportar_financeiro_csv,
-    exportar_rateio_prestacao_contas_pdf,
-    financeiro,
-    financeiro_home,
-    financeiro_fluxo_caixa,
-    financeiro_prestacao_contas,
-    financeiro_prestacao_contas_morador,
-    financeiro_registros_mensais,
-    pagar_nota,
-    salvar_registro_financeiro,
-    pagar_parcela,
-    ver_comprovante_pagamento,
-    confirmar_pagamento_aluguel_morador,
-)
 
 from .pwa import pwa_manifest, pwa_service_worker
 from .legacy import configurar_formularios, configurar_listas

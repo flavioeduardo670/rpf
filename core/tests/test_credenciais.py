@@ -20,7 +20,7 @@ from core.models import CobrancaAluguel, Morador, NotificacaoMorador, Organizaca
 from core.organizacao_atual import na_organizacao
 from core.services.aluguel import verificar_pagamentos_pendentes
 from core.services.pix_gateway import credenciais_mercado_pago, criar_cobranca_pix_avulsa, url_notificacao_mercado_pago
-from core.views.financeiro import enviar_comprovante_aluguel_por_email
+from modulos.financeiro.views import enviar_comprovante_aluguel_por_email
 
 
 class CifragemTests(SimpleTestCase):

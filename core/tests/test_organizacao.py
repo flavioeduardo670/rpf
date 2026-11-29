@@ -17,7 +17,7 @@ from django.urls import reverse
 
 from core.models import CobrancaAluguel, Morador, Organizacao
 from core.services.pix_gateway import criar_cobranca_pix_avulsa
-from core.views.financeiro import _gerar_pdf_comprovante_aluguel, enviar_comprovante_aluguel_por_email
+from modulos.financeiro.views import _gerar_pdf_comprovante_aluguel, enviar_comprovante_aluguel_por_email
 
 
 class PrimeiroClienteTests(TestCase):

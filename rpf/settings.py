@@ -129,6 +129,7 @@ INSTALLED_APPS = [
     'modulos.rock',
     'modulos.almoxarifado',
     'modulos.compras',
+    'modulos.financeiro',
 ]
 
 MIDDLEWARE = [
