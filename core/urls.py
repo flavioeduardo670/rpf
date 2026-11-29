@@ -68,8 +68,4 @@ urlpatterns = [
     path('almoxarifado/consumo/', views.registrar_consumo, name='registrar_consumo'),
     path('almoxarifado/consumo/historico/', views.consumo_historico, name='consumo_historico'),
     path('almoxarifado/consumo/exportar/', views.exportar_consumo_csv, name='exportar_consumo_csv'),
-    path('os/', views.manutencao, name='manutencao'),
-    path('os/lista/', views.lista_os, name='lista_os'),
-    path('os/editar/<int:numero>/', views.editar_os, name='editar_os'),
-    path('os/transferir/<int:numero>/', views.transferir_situacao_os, name='transferir_situacao_os'),
 ]
