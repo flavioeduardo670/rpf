@@ -32,6 +32,7 @@ urlpatterns = [
     path('os/', include('modulos.manutencao.urls')),
     path('rock/', include('modulos.rock.urls')),
     path('almoxarifado/', include('modulos.almoxarifado.urls')),
+    path('compras/', include('modulos.compras.urls')),
 ]
 
 if settings.DEBUG and settings.MEDIA_STORAGE_BACKEND == 'local':

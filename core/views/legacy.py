@@ -19,8 +19,8 @@ from core.forms import (
     PerfilFotoForm,
 )
 from core.models import Andar, ChoiceList, ChoiceOption, Comodo, FormFieldConfig, LocalArmazenamento, Setor
-from core.views.financeiro import NotaFiscalForm
 from core.forms import MoradorEdicaoForm
+from modulos.compras.forms import NotaFiscalForm
 from modulos.almoxarifado.forms import ConsumoForm, MovimentacaoForm, ProdutoForm
 from modulos.manutencao.forms import MaterialUtilizadoForm, OrdemServicoForm
 from modulos.rock.forms import RockEventoForm

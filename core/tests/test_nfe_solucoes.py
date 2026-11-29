@@ -264,7 +264,7 @@ class EmailNotasTests(TestCase):
 
 
 @patch('core.services.nfce.buscar_nome_empresa', return_value='')
-@patch('core.views.compras_nfce.buscar_nome_empresa', return_value='')
+@patch('modulos.compras.nfce.buscar_nome_empresa', return_value='')
 class TelaSolucoesTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='compras_sol', password='123456')

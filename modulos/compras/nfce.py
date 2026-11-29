@@ -34,8 +34,9 @@ from core.services.nfce_foto import (
 )
 from core.services.nfe_xml import XMLNotaInvalido, ler_xml_nota
 
-from .common import setor_required
-from .financeiro import _primeiro_vencimento, criar_parcelas_nota
+from core.views.common import setor_required
+
+from .parcelas import _primeiro_vencimento, criar_parcelas_nota
 
 CHAVE_SESSAO = 'nfce_leitura'
 
@@ -234,7 +235,7 @@ def compras_qrcode(request):
             dados = interpretar_qrcode_nfce(conteudo)
         except QRCodeNFCeInvalido as exc:
             messages.error(request, str(exc))
-            return render(request, 'core/compras_qrcode.html', _contexto_inicial(request, {'conteudo_qrcode': conteudo}))
+            return render(request, 'compras/compras_qrcode.html', _contexto_inicial(request, {'conteudo_qrcode': conteudo}))
 
         existente = _nota_existente(dados)
         if existente:
@@ -258,7 +259,7 @@ def compras_qrcode(request):
             if base is not None:
                 contexto = _contexto_leitura(base, _form_inicial(base))
             else:
-                return render(request, 'core/compras_qrcode.html', _contexto_inicial(request))
+                return render(request, 'compras/compras_qrcode.html', _contexto_inicial(request))
         else:
             dados.origem = 'foto da nota'
             existente = _nota_existente(dados)
@@ -275,7 +276,7 @@ def compras_qrcode(request):
             dados = ler_xml_nota(arquivo.read())
         except XMLNotaInvalido as exc:
             messages.error(request, str(exc))
-            return render(request, 'core/compras_qrcode.html', _contexto_inicial(request))
+            return render(request, 'compras/compras_qrcode.html', _contexto_inicial(request))
         dados.origem = 'arquivo XML da nota'
         existente = _nota_existente(dados)
         if existente:
@@ -295,7 +296,7 @@ def compras_qrcode(request):
         except TextoNFCeInvalido as exc:
             messages.error(request, str(exc))
             if not dados.chave_acesso:
-                return render(request, 'core/compras_qrcode.html', _contexto_inicial(request))
+                return render(request, 'compras/compras_qrcode.html', _contexto_inicial(request))
             dados = consultar_nfce(dados)
             request.session[CHAVE_SESSAO] = dados.para_sessao()
             contexto = _contexto_leitura(dados, _form_inicial(dados))
@@ -345,7 +346,7 @@ def compras_qrcode(request):
 
     if not contexto:
         contexto = _contexto_inicial(request)
-    return render(request, 'core/compras_qrcode.html', contexto)
+    return render(request, 'compras/compras_qrcode.html', contexto)
 
 
 @csrf_exempt
@@ -360,55 +361,9 @@ def compras_nfce_receber(request):
     titulo = request.POST.get('title', '') if request.method == 'POST' else ''
     if not url and texto.strip().lower().startswith('http'):
         url, texto = texto.strip().split()[0], ''
-    return render(request, 'core/compras_nfce_receber.html', {
+    return render(request, 'compras/compras_nfce_receber.html', {
         'texto': texto[:200000],
         'url': url[:4000],
         'titulo': titulo[:200],
         'tem_nota': bool(texto.strip() or url.strip()),
     })
-
-
-def pwa_manifest(request):
-    import json
-
-    from django.conf import settings
-
-    from core.models import Organizacao
-
-    from core.temas import tema_da_organizacao
-
-    organizacao = Organizacao.atual()
-    tema = tema_da_organizacao(organizacao)
-    manifest = {
-        'name': f'{organizacao.nome} - {settings.PRODUTO_NOME}',
-        'short_name': organizacao.nome_curto,
-        'start_url': reverse('home'),
-        'scope': '/',
-        'display': 'standalone',
-        'background_color': tema['cor'],
-        'theme_color': tema['cor'],
-        'icons': [
-            {'src': tema['icone_192'], 'sizes': '192x192', 'type': 'image/png'},
-            {'src': tema['icone_512'], 'sizes': '512x512', 'type': 'image/png'},
-        ],
-    }
-    if 'compras' in organizacao.modulos_ativos:
-        # "Compartilhar → <app>" para importar a nota da SEFAZ só faz sentido com Compras ligado.
-        manifest['share_target'] = {
-            'action': reverse('compras_nfce_receber'),
-            'method': 'POST',
-            'enctype': 'application/x-www-form-urlencoded',
-            'params': {'title': 'title', 'text': 'text', 'url': 'url'},
-        }
-    return HttpResponse(json.dumps(manifest, ensure_ascii=False), content_type='application/manifest+json')
-
-
-def pwa_service_worker(request):
-    # Necessário para o celular oferecer "Instalar app"; não guarda nada em cache.
-    codigo = "self.addEventListener('install',()=>self.skipWaiting());" \
-             "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));" \
-             "self.addEventListener('fetch',()=>{});"
-    resposta = HttpResponse(codigo, content_type='application/javascript')
-    resposta['Service-Worker-Allowed'] = '/'
-    resposta['Cache-Control'] = 'no-cache'
-    return resposta
