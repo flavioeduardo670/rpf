@@ -375,18 +375,21 @@ def pwa_manifest(request):
 
     from core.models import Organizacao
 
+    from core.temas import tema_da_organizacao
+
     organizacao = Organizacao.atual()
+    tema = tema_da_organizacao(organizacao)
     manifest = {
         'name': f'{organizacao.nome} - {settings.PRODUTO_NOME}',
         'short_name': organizacao.nome_curto,
         'start_url': reverse('home'),
         'scope': '/',
         'display': 'standalone',
-        'background_color': '#000000',
-        'theme_color': '#000000',
+        'background_color': tema['cor'],
+        'theme_color': tema['cor'],
         'icons': [
-            {'src': static('core/brand/app-192.png'), 'sizes': '192x192', 'type': 'image/png'},
-            {'src': static('core/brand/app-512.png'), 'sizes': '512x512', 'type': 'image/png'},
+            {'src': tema['icone_192'], 'sizes': '192x192', 'type': 'image/png'},
+            {'src': tema['icone_512'], 'sizes': '512x512', 'type': 'image/png'},
         ],
     }
     if 'compras' in organizacao.modulos_ativos:
