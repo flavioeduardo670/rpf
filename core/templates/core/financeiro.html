@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load termos %}
 {% load static %}
 
 {% block title %}Financeiro{% endblock %}
@@ -105,7 +106,7 @@
         <article class="card"><p class="label">Total da caixinha</p><p class="value">R$&nbsp;{{ total_caixinha_mes|floatformat:2 }}</p></article>
         <article class="card"><p class="label">Total a arrecadar</p><p class="value">R$&nbsp;{{ total_a_arrecadar|floatformat:2 }}</p></article>
         <article class="card"><p class="label">Total para rateio</p><p class="value">R$&nbsp;{{ total_rateio|floatformat:2 }}</p></article>
-        <article class="card"><p class="label">{{ termos.Membros }} ativos</p><p class="value">{{ total_moradores_ativos }}</p></article>
+        <article class="card"><p class="label">{{ termos.Membros }} {% concorda 'ativo' 'membros' %}</p><p class="value">{{ total_moradores_ativos }}</p></article>
         <article class="card"><p class="label">Valor medio por {{ termos.membro }}</p><p class="value">R$&nbsp;{{ valor_por_morador|floatformat:2 }}</p></article>
     </section>
 
@@ -267,7 +268,7 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="{{ rateio_colspan }}" class="empty">Nenhum {{ termos.membro }} ativo cadastrado.</td></tr>
+            <tr><td colspan="{{ rateio_colspan }}" class="empty">{{ termos.Nenhum_membro }} {% concorda 'ativo' 'membro' %} {% concorda 'cadastrado' 'membro' %}.</td></tr>
             {% endfor %}
         </table>
     </div>

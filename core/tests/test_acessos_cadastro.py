@@ -16,7 +16,7 @@ class GerenciarAcessosTests(TestCase):
     def test_vincular_usuario_a_morador_copia_permissoes_para_morador(self):
         admin = User.objects.create_superuser(username='admin', password='123456', email='')
         usuario = User.objects.create_user(username='visitante', password='123456')
-        acesso_usuario = usuario.acesso_usuario
+        acesso_usuario = AcessoUsuario.objects.get(user=usuario)
         acesso_usuario.acesso_financeiro_visualizar = True
         acesso_usuario.acesso_compras_editar = True
         acesso_usuario.save(update_fields=['acesso_financeiro_visualizar', 'acesso_compras_editar'])

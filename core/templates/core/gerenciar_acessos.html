@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load termos %}
 {% load static %}
 
 {% block title %}Gerenciar Acessos{% endblock %}
@@ -56,7 +57,7 @@
                         <td class="center">{{ form.acesso_reunioes_editar }}</td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="14" class="center">Nenhum {{ termos.membro }} cadastrado.</td></tr>
+                    <tr><td colspan="14" class="center">{{ termos.Nenhum_membro }} {% concorda 'cadastrado' 'membro' %}.</td></tr>
                     {% endfor %}
                 </table>
             </div>

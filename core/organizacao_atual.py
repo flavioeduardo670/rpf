@@ -10,7 +10,6 @@ qualquer organização ativa.
 """
 from contextvars import ContextVar
 
-from django.core.exceptions import PermissionDenied
 
 CHAVE_SESSAO = 'organizacao_id'
 
@@ -89,8 +88,11 @@ class OrganizacaoAtualMiddleware:
         user = request.user
         if (org is None and user.is_authenticated and not user.is_superuser
                 and request.path != '/logout/' and _ha_varias_organizacoes()):
-            # Logado, mas sem vínculo com nenhuma organização: não pode ver dados de ninguém.
-            raise PermissionDenied('Seu usuário não está vinculado a nenhuma organização. Fale com o administrador.')
+            # Logado, mas sem vínculo com nenhuma organização: não pode ver dados de
+            # ninguém. Página própria (não o 403 padrão) para ter o botão Sair.
+            from django.shortcuts import render
+
+            return render(request, 'core/sem_organizacao.html', status=403)
         request.organizacao = org
         token = _organizacao.set(org)
         try:

@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -10,7 +11,7 @@ from django.utils import timezone
 from core.forms import EventoCalendarioForm
 from core.models import EventoCalendario, OrdemServico, Organizacao, Reuniao, RockEvento
 
-from .common import can_edit, get_user_morador, setor_required
+from .common import can_edit, get_user_morador
 
 
 # Atalhos da página inicial: (variante do boneco, rota, título, descrição, módulo de permissão)
@@ -22,7 +23,7 @@ ATALHOS = [
     ('manutencao', 'manutencao', 'Ordens de serviço', 'O que precisa de conserto.', 'manutencao'),
     ('rock', 'rock', '{Eventos}', 'Datas, lotes e ingressos.', 'rock'),
     ('reunioes', 'reunioes', 'Reuniões', 'Pautas e atas registradas.', 'reunioes'),
-    ('calendario', 'calendario', 'Calendário', 'Tudo que vai acontecer no mês.', 'reunioes'),
+    ('calendario', 'calendario', 'Calendário', 'Tudo que vai acontecer no mês.', 'calendario'),
     ('moradores', 'moradores', '{Membros}', '{Unidades}, cursos e funções.', None),
     ('perfil', 'perfil', 'Meu perfil', 'Seus dados e comprovantes.', None),
 ]
@@ -59,8 +60,8 @@ def _avisos_casa(termos, ativos):
     if 'rock' in ativos:
         rock = RockEvento.objects.filter(data__gte=hoje).order_by('data').first()
         avisos.append(
-            f'Próximo {termos["evento"]}: {rock.nome}, {rock.data:%d/%m}' if rock
-            else f'Nenhum {termos["evento"]} marcado ainda'
+            f'{termos["Proximo_evento"]}: {rock.nome}, {rock.data:%d/%m}' if rock
+            else f'{termos["Nenhum_evento"]} {termos.concordar("marcado", "evento")} ainda'
         )
     if 'reunioes' in ativos:
         reuniao = Reuniao.objects.filter(data__gte=hoje, status='marcada').order_by('data', 'horario_marcado').first()
@@ -111,20 +112,29 @@ def home(request):
     })
 
 
-@setor_required(
-    group_name='Reunioes',
-    morador_view_attr='acesso_reunioes_visualizar',
-    morador_edit_attr='acesso_reunioes_editar',
-)
+def _pode_editar_calendario(request):
+    """Com Reuniões ligado, edita quem edita reuniões; sem ele, qualquer membro."""
+    if 'reunioes' in Organizacao.atual().modulos_ativos:
+        return can_edit(request, 'acesso_reunioes_editar')
+    return request.user.is_superuser or get_user_morador(request.user) is not None
+
+
+@login_required
 def calendario(request):
+    from core.context_processors import pode_ver_modulo
+
+    if not pode_ver_modulo(request.user, 'calendario'):
+        raise PermissionDenied('Voce nao tem permissao para acessar este modulo.')
+    can_edit_reunioes = _pode_editar_calendario(request)
+    if request.method == 'POST' and not can_edit_reunioes:
+        raise PermissionDenied('Voce nao tem permissao para editar o calendario.')
+
     today = timezone.localdate()
     mes_param = request.GET.get('mes')
     try:
         current = date(*[int(x) for x in mes_param.split('-')], 1) if mes_param else today.replace(day=1)
     except ValueError:
         current = today.replace(day=1)
-
-    can_edit_reunioes = can_edit(request, 'acesso_reunioes_editar')
 
     editar_evento_id = request.GET.get('editar_evento')
     evento_em_edicao = None

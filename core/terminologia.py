@@ -76,9 +76,16 @@ ARTIGOS = {
     'no': ('no', 'na', 'nos', 'nas'),
     'ao': ('ao', 'à', 'aos', 'às'),
     'pelo': ('pelo', 'pela', 'pelos', 'pelas'),
+    # Palavras que concordam em gênero ("Nenhuma festa", "Próxima reunião").
+    'nenhum': ('nenhum', 'nenhuma', 'nenhuns', 'nenhumas'),
+    'proximo': ('próximo', 'próxima', 'próximos', 'próximas'),
+    'novo': ('novo', 'nova', 'novos', 'novas'),
 }
 # Formas que aparecem nas chaves para cada prefixo (ex.: "dos_membros", "das_..." não é usado).
-PREFIXOS_PLURAL = {'os': 'o', 'uns': 'um', 'dos': 'do', 'nos': 'no', 'aos': 'ao', 'pelos': 'pelo'}
+PREFIXOS_PLURAL = {
+    'os': 'o', 'uns': 'um', 'dos': 'do', 'nos': 'no', 'aos': 'ao', 'pelos': 'pelo',
+    'nenhuns': 'nenhum', 'proximos': 'proximo', 'novos': 'novo',
+}
 
 
 def validar_termos(termos):
@@ -122,6 +129,20 @@ class Termos(Mapping):
         masc_s, fem_s, masc_p, fem_p = ARTIGOS[prefixo]
         artigo = (masc_p if genero == 'm' else fem_p) if plural else (masc_s if genero == 'm' else fem_s)
         return f'{artigo} {palavra}'
+
+    def genero(self, nome):
+        """'m' ou 'f' do termo (aceita singular ou plural: 'evento' / 'eventos')."""
+        return self._termos[PLURAIS.get(nome, nome)][2]
+
+    def concordar(self, adjetivo, nome):
+        """Concorda um adjetivo terminado em -o com o termo.
+
+        ('cadastrado', 'evento') -> 'cadastrado' (rock) / 'cadastrada' (festa);
+        ('cadastrado', 'eventos') -> 'cadastrados' / 'cadastradas'.
+        """
+        if self.genero(nome) == 'f' and adjetivo.endswith('o'):
+            adjetivo = adjetivo[:-1] + 'a'
+        return adjetivo + 's' if nome in PLURAIS else adjetivo
 
     def __getitem__(self, chave):
         texto = self._resolver(chave[0].lower() + chave[1:])

@@ -64,6 +64,9 @@ class Organizacao(models.Model):
     # Cifrados (core/credenciais.py); use as propriedades mercadopago_*.
     mercadopago_access_token_cifrado = models.TextField(blank=True, default='', editable=False)
     mercadopago_webhook_secret_cifrado = models.TextField(blank=True, default='', editable=False)
+    # Ligado quando alguém apaga as credenciais no Admin: daí em diante as
+    # variáveis do servidor não valem para esta organização.
+    ignorar_credenciais_do_servidor = models.BooleanField(default=False, editable=False)
     ativa = models.BooleanField(default=True)
     criada_em = models.DateTimeField(auto_now_add=True)
 
@@ -357,8 +360,12 @@ class Morador(ModeloDaOrganizacao):
 
 
 
-class AcessoUsuario(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='acesso_usuario')
+class AcessoUsuario(ModeloDaOrganizacao):
+    """Permissões de quem acessa sem ser membro (ex.: visitante), por organização.
+
+    Use core.views.common.get_acesso_usuario(user).
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='acessos_usuario')
     acesso_financeiro_visualizar = models.BooleanField(default=False)
     acesso_financeiro_editar = models.BooleanField(default=False)
     acesso_compras_visualizar = models.BooleanField(default=False)
@@ -371,6 +378,9 @@ class AcessoUsuario(models.Model):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ('organizacao', 'user')
 
     def __str__(self):
         return self.user.username
@@ -1495,8 +1505,10 @@ def _registrar_auditoria_evento(*, tipo, descricao, entidade='', entidade_id=Non
 
 
 @receiver(post_save, sender=User)
-def garantir_acesso_usuario_para_user(sender, instance, created, **kwargs):
-    if created:
+def garantir_acesso_usuario_para_user(sender, instance, created, raw=False, **kwargs):
+    # Na organização do acesso em andamento (a mesma do Vínculo criado acima).
+    # Sem organização definida, fica para quando alguém vincular o usuário.
+    if created and not raw and Organizacao.atual().pk:
         AcessoUsuario.objects.get_or_create(user=instance)
 
 

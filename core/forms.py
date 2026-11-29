@@ -12,6 +12,7 @@ from .models import (
     ChoiceList,
     ChoiceOption,
     AcessoUsuario,
+    Organizacao,
     EventoCalendario,
     FormFieldConfig,
     Morador,
@@ -798,7 +799,7 @@ class CadastroForm(UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=commit)
-        if commit:
+        if commit and Organizacao.atual().pk:
             AcessoUsuario.objects.get_or_create(user=user)
         return user
 

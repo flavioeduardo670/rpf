@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load termos %}
 {% load static %}
 
 {% block title %}Compra de ingressos{% endblock %}
@@ -17,7 +18,7 @@
 
         <section class="grid">
             <article class="card app-card">
-                <h2>{{ termos.Eventos }} cadastrados</h2>
+                <h2>{{ termos.Eventos }} {% concorda 'cadastrado' 'eventos' %}</h2>
                 {% for evento in eventos %}
                 <div class="evento">
                     <p><strong>{{ evento.nome }}</strong> - {{ evento.data }}</p>
@@ -30,7 +31,7 @@
                     </div>
                 </div>
                 {% empty %}
-                <p class="muted">Nenhum {{ termos.evento }} cadastrado.</p>
+                <p class="muted">{{ termos.Nenhum_evento }} {% concorda 'cadastrado' 'evento' %}.</p>
                 {% endfor %}
             </article>
 
