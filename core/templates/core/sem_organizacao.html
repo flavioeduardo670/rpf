@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <title>Sem organização | {{ produto_nome }}</title>
+    <link rel="icon" href="{% static 'core/brand/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'core/ui/rpf.tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'core/base.css' %}">
+    <link rel="stylesheet" href="{% static 'core/ui/rpf.components.css' %}">
+    <link rel="stylesheet" href="{% static 'core/ui/rpf.paginas.css' %}">
+</head>
+<body>
+    <main class="rpf-entrada">
+        <section class="rpf-entrada__form">
+            <h1 class="rpf-entrada__titulo"><span class="rpf-bloco">Sem organização</span></h1>
+            <p>Seu usuário <strong>{{ user.get_username }}</strong> ainda não está vinculado a nenhuma organização.</p>
+            <p class="rpf-entrada__ajuda">Peça a quem administra o sistema para vincular seu usuário, ou entre com outra conta.</p>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="btn btn-primary rpf-entrada__botao" type="submit">Sair</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

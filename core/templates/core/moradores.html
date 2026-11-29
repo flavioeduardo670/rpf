@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load termos %}
 {% load static %}
 
 {% block title %}{{ termos.Membros }}{% endblock %}
@@ -43,7 +44,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="9" class="empty">Nenhum {{ termos.membro }} cadastrado.</td>
+                <td colspan="9" class="empty">{{ termos.Nenhum_membro }} {% concorda 'cadastrado' 'membro' %}.</td>
             </tr>
             {% endfor %}
         </table>

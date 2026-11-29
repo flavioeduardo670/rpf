@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load termos %}
 
 {% block title %}Registros mensais{% endblock %}
 {% block page_title %}Registros mensais{% endblock %}
@@ -83,7 +84,7 @@
             <td><strong>R$&nbsp;{{ item.valor|floatformat:2 }}</strong></td>
           </tr>
           {% empty %}
-          <tr><td colspan="8">Nenhum {{ termos.membro }} salvo neste registro.</td></tr>
+          <tr><td colspan="8">{{ termos.Nenhum_membro }} {% concorda 'salvo' 'membro' %} neste registro.</td></tr>
           {% endfor %}
         </tbody>
       </table>

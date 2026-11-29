@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load termos %}
 {% load static %}
 
 {% block title %}Setor de Compras{% endblock %}
@@ -31,7 +32,7 @@
         </section>
         <section class="card">
             <h2>Ajuda rápida</h2>
-            <p class="muted">Preencha os dados da nota fiscal. Use a categoria “rock” para habilitar o vínculo com {{ termos.um_evento }} cadastrado.</p>
+            <p class="muted">Preencha os dados da nota fiscal. Use a categoria “rock” para habilitar o vínculo com {{ termos.um_evento }} {% concorda 'cadastrado' 'evento' %}.</p>
             {% if can_edit_compras %}
             <p class="muted">Tem a nota do mercado em mãos? Use <a href="{% url 'compras_qrcode' %}">Ler QR Code da nota</a>: o sistema lê a loja, a data, os itens e o valor e registra a compra.</p>
             {% endif %}

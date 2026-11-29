@@ -29,7 +29,7 @@ def setor_required(group_name=None, morador_attr=None, morador_view_attr=None, m
                 if morador_edit_attr:
                     can_edit = can_edit or getattr(morador, morador_edit_attr, False)
             else:
-                acesso_usuario = getattr(user, 'acesso_usuario', None)
+                acesso_usuario = get_acesso_usuario(user)
                 if acesso_usuario:
                     if morador_attr:
                         can_view = getattr(acesso_usuario, morador_attr, False)
@@ -82,8 +82,26 @@ def can_edit(request, attr_name):
     morador = get_user_morador(request.user)
     if morador:
         return bool(getattr(morador, attr_name, False))
-    acesso_usuario = getattr(request.user, 'acesso_usuario', None)
+    acesso_usuario = get_acesso_usuario(request.user)
     return bool(acesso_usuario and getattr(acesso_usuario, attr_name, False))
+
+
+def get_acesso_usuario(user):
+    """Permissões de visitante (AcessoUsuario) deste login na organização em uso, ou None.
+
+    Guardado no objeto do usuário por organização, como get_user_morador.
+    """
+    if not getattr(user, 'is_authenticated', False) or not user.pk:
+        return None
+    from core.models import AcessoUsuario
+    from core.organizacao_atual import organizacao_da_requisicao
+
+    org = organizacao_da_requisicao()
+    chave = org.pk if org is not None else None
+    guardados = user.__dict__.setdefault('_acesso_por_organizacao', {})
+    if chave not in guardados:
+        guardados[chave] = AcessoUsuario.objects.filter(user=user).first()
+    return guardados[chave]
 
 
 def get_user_morador(user):

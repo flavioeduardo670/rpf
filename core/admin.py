@@ -76,9 +76,12 @@ class OrganizacaoAdminForm(forms.ModelForm):
         if self.cleaned_data.get('apagar_credenciais_mercadopago'):
             org.mercadopago_access_token = ''
             org.mercadopago_webhook_secret = ''
+            # Apagar vale de verdade: não cai de volta nas variáveis do servidor.
+            org.ignorar_credenciais_do_servidor = True
         else:
             if self.cleaned_data.get('novo_mercadopago_access_token'):
                 org.mercadopago_access_token = self.cleaned_data['novo_mercadopago_access_token']
+                org.ignorar_credenciais_do_servidor = False
             if self.cleaned_data.get('novo_mercadopago_webhook_secret'):
                 org.mercadopago_webhook_secret = self.cleaned_data['novo_mercadopago_webhook_secret']
         if commit:

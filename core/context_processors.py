@@ -14,7 +14,7 @@ from django.urls import reverse
 
 from core.models import Organizacao
 from core.modulos import MODULOS
-from core.views.common import GRUPO_POR_MODULO, get_user_morador
+from core.views.common import GRUPO_POR_MODULO, get_acesso_usuario, get_user_morador
 
 
 def marca(request):
@@ -41,7 +41,7 @@ SECOES = [
     ('/os', 'manutencao', 'Ordens de serviço', 'manutencao', 'manutencao'),
     ('/rock', 'rock', '{Eventos}', 'rock', 'rock'),
     ('/reunioes', 'reunioes', 'Reuniões', 'reunioes', 'reunioes'),
-    ('/calendario', 'calendario', 'Calendário', 'calendario', 'reunioes'),
+    ('/calendario', 'calendario', 'Calendário', 'calendario', 'calendario'),
     ('/moradores', 'moradores', '{Membros}', 'moradores', None),
     ('/perfil', 'perfil', 'Meu perfil', 'perfil', None),
     ('/acessos', 'acessos', 'Acessos', 'gerenciar_acessos', 'superuser'),
@@ -103,10 +103,16 @@ def pode_ver_modulo(user, modulo):
         return True
     if modulo == 'superuser':
         return False
+    if modulo == 'calendario':
+        # Com Reuniões ligado (ex.: a Portão), o calendário segue a permissão de
+        # reuniões. Sem ele, qualquer membro da organização vê a agenda.
+        if 'reunioes' not in Organizacao.atual().modulos_ativos:
+            return get_user_morador(user) is not None
+        modulo = 'reunioes'
     grupo = GRUPO_POR_MODULO.get(modulo)
     if grupo and user.groups.filter(name=grupo).exists():
         return True
-    alvo = get_user_morador(user) or getattr(user, 'acesso_usuario', None)
+    alvo = get_user_morador(user) or get_acesso_usuario(user)
     if not alvo:
         return False
     return bool(

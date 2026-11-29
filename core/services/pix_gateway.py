@@ -128,7 +128,9 @@ def credenciais_mercado_pago():
     org = Organizacao.atual()
     token = org.mercadopago_access_token if org.pk else ''
     segredo = org.mercadopago_webhook_secret if org.pk else ''
-    if (not token or not segredo) and _um_cliente_so():
+    # Quem apagou as credenciais no Admin não volta a usar as do servidor.
+    servidor_liberado = not (org.pk and org.ignorar_credenciais_do_servidor)
+    if (not token or not segredo) and servidor_liberado and _um_cliente_so():
         token = token or getattr(settings, 'MERCADOPAGO_ACCESS_TOKEN', '')
         segredo = segredo or getattr(settings, 'MERCADOPAGO_WEBHOOK_SECRET', '')
     return org, _normalizar_token(token), (segredo or '').strip()
