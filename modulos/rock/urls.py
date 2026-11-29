@@ -1,0 +1,14 @@
+from django.urls import path
+
+from . import views
+
+# Os avisos do Mercado Pago (/rock/pix/webhook/...) continuam no núcleo
+# (core/urls.py): o mesmo webhook atende o financeiro.
+urlpatterns = [
+    path('', views.rock, name='rock'),
+    path('comprar/', views.comprar_rocks, name='comprar_rocks'),
+    path('editar/<int:evento_id>/', views.editar_rock, name='editar_rock'),
+    path('<int:evento_id>/lotes/', views.lotes_rock, name='lotes_rock'),
+    path('<int:evento_id>/ingressos/', views.ingressos_rock, name='ingressos_rock'),
+    path('<int:evento_id>/ingressos/pdf/', views.exportar_ingressos_rock_pdf, name='exportar_ingressos_rock_pdf'),
+]

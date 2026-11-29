@@ -20,12 +20,12 @@ from core.forms import (
     MovimentacaoForm,
     PerfilFotoForm,
     ProdutoForm,
-    RockEventoForm,
 )
 from core.models import Andar, ChoiceList, ChoiceOption, Comodo, FormFieldConfig, LocalArmazenamento, Setor
 from core.views.financeiro import NotaFiscalForm
 from core.forms import MoradorEdicaoForm
 from modulos.manutencao.forms import MaterialUtilizadoForm, OrdemServicoForm
+from modulos.rock.forms import RockEventoForm
 
 
 @login_required

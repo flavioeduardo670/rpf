@@ -1,3 +1,4 @@
+"""Telas do módulo de eventos (rock): eventos, lotes, ingressos e compra por PIX."""
 import logging
 from decimal import Decimal
 
@@ -8,7 +9,6 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 
-from core.forms import CompraIngressoRockForm, IngressoRockForm, LoteIngressoRockForm, RockEventoForm, RockItemForm
 from django.forms import inlineformset_factory
 from core.models import ConfiguracaoFinanceira, ConsumoEstoque, IngressoRock, LoteIngressoRock, NotaFiscal, PedidoIngressoRock, RockEvento, RockItem
 from core.services.estoque import obter_morador_casa, remover_consumo_e_devolver_estoque, sincronizar_consumo_item
@@ -16,7 +16,9 @@ from core.services.pix_gateway import criar_cobranca_pix
 from core.services.pdf import gerar_pdf_texto
 from core.services.rock import criar_ingresso_rock, remover_ingresso_rock
 
-from .common import can_edit, get_user_morador, setor_required
+from core.views.common import can_edit, get_user_morador, setor_required
+
+from .forms import CompraIngressoRockForm, IngressoRockForm, LoteIngressoRockForm, RockEventoForm, RockItemForm
 
 logger = logging.getLogger('core.views.rock')
 RockItemFormSet = inlineformset_factory(RockEvento, RockItem, form=RockItemForm, extra=1, can_delete=True)
@@ -64,7 +66,7 @@ def rock(request):
         evento.total_gasto = total_por_rock.get(evento.id) or Decimal('0.00')
         evento.lotes_resumo = list(evento.lotes.all())
         total_gasto += evento.total_gasto
-    return render(request, 'core/rock.html', {'evento_form': evento_form, 'itens_formset': itens_formset, 'eventos': eventos, 'consumos_rock': consumos_rock, 'can_edit_rock': can_edit_rock, 'total_gasto': total_gasto})
+    return render(request, 'rock/rock.html', {'evento_form': evento_form, 'itens_formset': itens_formset, 'eventos': eventos, 'consumos_rock': consumos_rock, 'can_edit_rock': can_edit_rock, 'total_gasto': total_gasto})
 
 
 @setor_required(group_name='Rock', morador_edit_attr='acesso_rock_editar')
@@ -84,7 +86,7 @@ def editar_rock(request, evento_id):
             item.save()
             _sync_consumo_rock(item, evento.data)
         return redirect('rock')
-    return render(request, 'core/editar_rock.html', {'evento_form': evento_form, 'itens_formset': itens_formset, 'evento': evento})
+    return render(request, 'rock/editar_rock.html', {'evento_form': evento_form, 'itens_formset': itens_formset, 'evento': evento})
 
 
 @setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
@@ -102,7 +104,7 @@ def ingressos_rock(request, evento_id):
         if form.is_valid():
             criar_ingresso_rock(evento=evento, lote=form.cleaned_data['lote'], nome=form.cleaned_data['nome'], telefone=form.cleaned_data['telefone'], quantidade_ingressos=form.cleaned_data['quantidade_ingressos'], status_pagamento=form.cleaned_data['status_pagamento'], observacao=form.cleaned_data.get('observacao'))
             return redirect('ingressos_rock', evento_id=evento.id)
-    return render(request, 'core/ingressos_rock.html', {'evento': evento, 'form': form, 'ingressos': ingressos, 'can_edit_rock': can_edit_rock, 'total_recebido': sum((i.valor_total for i in ingressos), Decimal('0.00'))})
+    return render(request, 'rock/ingressos_rock.html', {'evento': evento, 'form': form, 'ingressos': ingressos, 'can_edit_rock': can_edit_rock, 'total_recebido': sum((i.valor_total for i in ingressos), Decimal('0.00'))})
 
 
 @setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
@@ -127,7 +129,7 @@ def lotes_rock(request, evento_id):
     if request.method == 'POST' and form.is_valid():
         lote = form.save(commit=False); lote.rock_evento = evento; lote.save()
         return redirect('lotes_rock', evento_id=evento.id)
-    return render(request, 'core/lotes_rock.html', {'evento': evento, 'form': form, 'lotes': lotes})
+    return render(request, 'rock/lotes_rock.html', {'evento': evento, 'form': form, 'lotes': lotes})
 
 
 @login_required
@@ -151,4 +153,4 @@ def comprar_rocks(request):
         qr_code_data_uri = cobranca.get('qr_code_data_uri', '')
         pix_payload = pedido_pagamento.payload_pix
         logger.info('Pedido rock criado', extra={'pedido_id': pedido_pagamento.id})
-    return render(request, 'core/comprar_rocks.html', {'morador': morador, 'eventos': eventos, 'compra_form': compra_form, 'pedido_pagamento': pedido_pagamento, 'qr_code_data_uri': qr_code_data_uri, 'pix_recebimentos': pix_recebimentos, 'pix_payload': pix_payload, 'meus_pedidos': PedidoIngressoRock.objects.filter(usuario=request.user).order_by('-criado_em')[:10]})
+    return render(request, 'rock/comprar_rocks.html', {'morador': morador, 'eventos': eventos, 'compra_form': compra_form, 'pedido_pagamento': pedido_pagamento, 'qr_code_data_uri': qr_code_data_uri, 'pix_recebimentos': pix_recebimentos, 'pix_payload': pix_payload, 'meus_pedidos': PedidoIngressoRock.objects.filter(usuario=request.user).order_by('-criado_em')[:10]})
