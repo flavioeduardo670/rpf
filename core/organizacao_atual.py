@@ -84,8 +84,17 @@ class OrganizacaoAtualMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        org = escolher_organizacao(request)
+        if request.path.startswith(PREFIXO_LOJA):
+            # Loja de ingressos: a organização vem do endereço, não do login
+            # (o cliente da loja não participa de organização nenhuma).
+            return self._com_organizacao(request, organizacao_da_loja(request.path))
         user = request.user
+        if eh_cliente_da_loja(user) and not _caminho_livre_para_cliente(request.path):
+            # Cliente da loja não vê o sistema interno: volta para a loja.
+            from django.shortcuts import redirect
+
+            return redirect(PREFIXO_LOJA)
+        org = escolher_organizacao(request)
         if (org is None and user.is_authenticated and not user.is_superuser
                 and request.path != '/logout/' and _ha_varias_organizacoes()):
             # Logado, mas sem vínculo com nenhuma organização: não pode ver dados de
@@ -93,12 +102,66 @@ class OrganizacaoAtualMiddleware:
             from django.shortcuts import render
 
             return render(request, 'core/sem_organizacao.html', status=403)
+        return self._com_organizacao(request, org)
+
+    def _com_organizacao(self, request, org):
         request.organizacao = org
         token = _organizacao.set(org)
         try:
             return self.get_response(request)
         finally:
             _organizacao.reset(token)
+
+
+PREFIXO_LOJA = '/ingressos/'
+CAMINHOS_LIVRES_CLIENTE = ('/logout/', '/static/', '/media/', '/favicon.ico', '/healthz', '/manifest.webmanifest', '/sw.js')
+
+
+def _caminho_livre_para_cliente(caminho):
+    return caminho.startswith(CAMINHOS_LIVRES_CLIENTE) or '/pix/webhook/' in caminho
+
+
+def eh_cliente_da_loja(user):
+    """Login de cliente da loja (PerfilCliente) que não participa de nenhuma organização."""
+    if not getattr(user, 'is_authenticated', False) or user.is_superuser:
+        return False
+    if '_cliente_da_loja' not in user.__dict__:
+        from core.models import PerfilCliente
+
+        user.__dict__['_cliente_da_loja'] = (
+            PerfilCliente.objects.filter(usuario=user).exists() and not user.vinculos.exists()
+        )
+    return user.__dict__['_cliente_da_loja']
+
+
+def organizacao_da_loja(caminho):
+    """/ingressos/<slug>/... -> a organização ativa com esse slug, ou None."""
+    from core.models import Organizacao
+
+    slug = caminho[len(PREFIXO_LOJA):].split('/', 1)[0]
+    if not slug:
+        return None
+    return Organizacao.objects.filter(slug=slug, ativa=True).first()
+
+
+class LojaPorDominioMiddleware:
+    """Loja de ingressos num (sub)domínio próprio (settings.LOJA_HOSTS).
+
+    ingressos.exemplo.com.br/evento/3/ é atendido como /ingressos/<slug>/evento/3/.
+    Endereços que já começam com /ingressos/ (links gerados pelo sistema) passam direto.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.conf import settings
+
+        slug = getattr(settings, 'LOJA_HOSTS', {}).get(request.get_host().split(':')[0].lower())
+        if slug and not request.path_info.startswith((PREFIXO_LOJA, '/static/', '/media/')):
+            request.path_info = f'{PREFIXO_LOJA}{slug}{request.path_info}'
+            request.path = request.path_info
+        return self.get_response(request)
 
 
 def instalar_filtro_nos_formularios():

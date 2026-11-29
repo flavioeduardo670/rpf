@@ -1,3 +1,6 @@
+import logging
+import uuid
+
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Sum
@@ -89,6 +92,13 @@ def confirmar_pagamento_pedido(pedido_pagamento):
         pedido_pagamento.pago_em = timezone.now()
         pedido_pagamento.save(update_fields=['status', 'pago_em'])
 
+        if pedido_pagamento.nomes_ingressos:
+            # Loja: um ingresso (com QR Code) por pessoa, e o email sai depois de gravar.
+            criar_ingressos_do_pedido(pedido_pagamento, lote)
+            pedido_id = pedido_pagamento.pk
+            transaction.on_commit(lambda: _enviar_ingressos_sem_travar(pedido_id))
+            return pedido_pagamento
+
         criar_ingresso_rock(
             evento=pedido_pagamento.rock_evento,
             lote=lote,
@@ -100,3 +110,42 @@ def confirmar_pagamento_pedido(pedido_pagamento):
         )
 
         return pedido_pagamento
+
+
+logger = logging.getLogger(__name__)
+
+
+def novo_codigo_ingresso():
+    return uuid.uuid4().hex
+
+
+def criar_ingressos_do_pedido(pedido, lote):
+    """Um IngressoRock por nome do pedido (dentro da transação de confirmar_pagamento_pedido)."""
+    ingressos = [
+        IngressoRock.objects.create(
+            rock_evento=pedido.rock_evento,
+            pedido=pedido,
+            nome=nome,
+            telefone=pedido.telefone,
+            quantidade_ingressos=1,
+            valor_unitario=lote.preco,
+            status_pagamento='pago',
+            observacao=f'Lote: {lote.nome}',
+            codigo=novo_codigo_ingresso(),
+        )
+        for nome in pedido.nomes_ingressos
+    ]
+    lote.quantidade_vendida = lote.quantidade_vendida + len(ingressos)
+    lote.save(update_fields=['quantidade_vendida'])
+    recalcular_quantidade_pessoas_evento(pedido.rock_evento)
+    return ingressos
+
+
+def _enviar_ingressos_sem_travar(pedido_id):
+    """O pagamento já está gravado; se o email falhar, fica registrado no log e na tela do pedido."""
+    from core.services.ingressos import enviar_ingressos_por_email
+
+    try:
+        enviar_ingressos_por_email(PedidoIngressoRock.todas_as_organizacoes.get(pk=pedido_id))
+    except Exception:  # noqa: BLE001 - email não pode desfazer a venda
+        logger.exception('Falha ao enviar os ingressos por email.', extra={'event': 'ingressos.email.falhou', 'pedido_id': pedido_id})

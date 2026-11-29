@@ -1,0 +1,16 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<h1>Entrar</h1>
+<section class="card">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% if form.non_field_errors %}<div class="form-error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <p>{{ form.email.label_tag }} {{ form.email }}</p>
+        <p>{{ form.senha.label_tag }} {{ form.senha }}</p>
+        <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+    <p class="muted">Primeira vez? <a href="{% url 'loja_cadastro' org=loja.slug %}{% if next %}?next={{ next|urlencode }}{% endif %}">Criar conta</a></p>
+</section>
+{% endblock %}

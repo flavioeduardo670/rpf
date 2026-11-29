@@ -1,0 +1,24 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Meus ingressos{% endblock %}
+{% block content %}
+<h1>Meus ingressos</h1>
+{% if pendentes %}
+<section class="card">
+    <h2>Aguardando pagamento</h2>
+    <ul>{% for p in pendentes %}<li><a href="{% url 'loja_pedido' org=loja.slug pedido_id=p.pk %}">{{ p.rock_evento.nome }} — pedido {{ p.pk }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<div class="loja-grade">
+    {% for ingresso in ingressos %}
+    <article class="card loja-evento">
+        <h2>{{ ingresso.rock_evento.nome }}</h2>
+        <span class="loja-data">{{ ingresso.rock_evento.data|date:"d/m/Y" }}</span>
+        <span>{{ ingresso.nome }}</span>
+        {% if ingresso.presente_em %}<span class="loja-status loja-status--pago">Entrou {{ ingresso.presente_em|date:"d/m H:i" }}</span>{% endif %}
+        <a class="btn btn-primary" href="{% url 'loja_ingresso' org=loja.slug codigo=ingresso.codigo %}">Ver QR Code</a>
+    </article>
+    {% empty %}
+    <p class="muted">Você ainda não tem ingressos. <a href="{% url 'loja_vitrine' org=loja.slug %}">Ver eventos</a></p>
+    {% endfor %}
+</div>
+{% endblock %}

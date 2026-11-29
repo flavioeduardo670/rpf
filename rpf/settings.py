@@ -134,6 +134,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'core.organizacao_atual.LojaPorDominioMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -319,6 +320,17 @@ LOGOUT_REDIRECT_URL = '/login/'
 # Nome do produto (o ERP), independente do cliente. Provisório até a marca
 # ser definida; o nome de cada cliente vem do modelo Organizacao.
 PRODUTO_NOME = os.getenv('PRODUTO_NOME', 'ERP')
+
+# Endereço público do sistema, para links em emails (ingressos). Sem ele, o email sai sem link.
+SITE_URL = (os.getenv('SITE_URL', '') or (f'https://{render_host}' if render_host else '')).rstrip('/')
+
+# Loja de ingressos num (sub)domínio próprio: "ingressos.exemplo.com.br=portao-dos-fundos,outro.host=slug".
+# Cada host também precisa estar em DJANGO_ALLOWED_HOSTS e apontado para o Render.
+LOJA_HOSTS = {
+    host.strip().lower(): slug.strip()
+    for host, _, slug in (item.partition('=') for item in os.getenv('LOJA_HOSTS', '').split(','))
+    if host.strip() and slug.strip()
+}
 
 # Chave (Fernet, base64) para cifrar as credenciais de cada cliente no banco
 # (core/credenciais.py). Gere com: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"

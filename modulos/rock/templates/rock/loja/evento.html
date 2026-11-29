@@ -1,0 +1,58 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}{{ evento.nome }}{% endblock %}
+{% block content %}
+<h1>{{ evento.nome }}</h1>
+<p class="loja-data">{{ evento.data|date:"l, d/m/Y" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% if evento.horario_fim %} às {{ evento.horario_fim|time:"H:i" }}{% endif %}{% endif %}</p>
+{% if evento.observacoes %}<p>{{ evento.observacoes|linebreaksbr }}</p>{% endif %}
+
+<section class="card">
+    <h2>Comprar ingressos</h2>
+    {% if not form.fields.lote.queryset.exists %}
+    <p class="muted">Ingressos esgotados.</p>
+    {% else %}
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <p>{{ form.lote.label_tag }} {{ form.lote }}</p>
+        <p><label for="quantidade">Quantos ingressos?</label>
+            <select id="quantidade">{% for n in faixa_ingressos %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></p>
+        <div class="loja-nomes">
+            <p class="muted">Nome de quem vai usar cada ingresso (vai para a lista de presença):</p>
+            {% for n in faixa_ingressos %}
+            <p data-ingresso="{{ n }}"{% if n > 1 %} hidden{% endif %}><label for="nome_{{ n }}">Pessoa {{ n }}</label>
+                <input type="text" id="nome_{{ n }}" name="nome_{{ n }}" maxlength="150" autocomplete="off"
+                       value="{% if not form.is_bound and n == 1 and user.is_authenticated %}{{ user.get_full_name }}{% endif %}"></p>
+            {% endfor %}
+        </div>
+        {% if user.is_authenticated %}
+        <button class="btn btn-primary" type="submit">Ir para o pagamento (PIX)</button>
+        {% else %}
+        <p class="muted">Para comprar, <a href="{% url 'loja_cadastro' org=loja.slug %}?next={{ request.path|urlencode }}">crie sua conta</a> ou <a href="{% url 'loja_entrar' org=loja.slug %}?next={{ request.path|urlencode }}">entre</a>.</p>
+        {% endif %}
+    </form>
+    {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+{{ nomes_enviados|json_script:"nomes-enviados" }}
+<script>
+(function () {
+    const seletor = document.getElementById('quantidade');
+    if (!seletor) return;
+    const linhas = document.querySelectorAll('[data-ingresso]');
+    const enviados = JSON.parse(document.getElementById('nomes-enviados').textContent);
+    linhas.forEach(function (linha, i) { if (enviados[i]) linha.querySelector('input').value = enviados[i]; });
+    if (enviados.length > 1) seletor.value = String(enviados.length);
+    function mostrar() {
+        const n = Number(seletor.value);
+        linhas.forEach(function (linha) {
+            const visivel = Number(linha.dataset.ingresso) <= n;
+            linha.hidden = !visivel;
+            if (!visivel) linha.querySelector('input').value = '';
+        });
+    }
+    seletor.addEventListener('change', mostrar);
+    mostrar();
+})();
+</script>
+{% endblock %}
