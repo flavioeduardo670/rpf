@@ -1,11 +1,13 @@
+"""Telas das ordens de serviço (manutenção)."""
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
-from core.forms import OrdemServicoForm, TransferirSituacaoOSForm
 from core.models import NotaFiscal, OrdemServico
 from core.services.estoque import remover_consumo_e_devolver_estoque
 
-from .common import can_edit, get_user_morador, setor_required
+from core.views.common import can_edit, get_user_morador, setor_required
+
+from .forms import OrdemServicoForm, TransferirSituacaoOSForm
 
 
 def _separar_ordens(ordens):
@@ -39,7 +41,7 @@ def manutencao(request):
 
     ordens = OrdemServico.objects.all().order_by('numero')
     ordens_ativas, ordens_finalizadas = _separar_ordens(ordens)
-    return render(request, 'core/manutencao.html', {
+    return render(request, 'manutencao/manutencao.html', {
         'os_form': os_form,
         'ordens_ativas': ordens_ativas,
         'ordens_finalizadas': ordens_finalizadas,
@@ -51,7 +53,7 @@ def manutencao(request):
 def lista_os(request):
     ordens = OrdemServico.objects.all().order_by('numero')
     ordens_ativas, ordens_finalizadas = _separar_ordens(ordens)
-    return render(request, 'core/lista_os.html', {
+    return render(request, 'manutencao/lista_os.html', {
         'ordens_ativas': ordens_ativas,
         'ordens_finalizadas': ordens_finalizadas,
     })
@@ -77,7 +79,7 @@ def editar_os(request, numero):
                 os_salva.gerar_despesa()
         return redirect('manutencao')
 
-    return render(request, 'core/editar_os.html', {'os_form': os_form, 'os': os_obj})
+    return render(request, 'manutencao/editar_os.html', {'os_form': os_form, 'os': os_obj})
 
 
 @setor_required(group_name='Manutencao', morador_edit_attr='acesso_manutencao_editar')
@@ -90,4 +92,4 @@ def transferir_situacao_os(request, numero):
             if os_salva.status == 'finalizada' and not os_salva.despesa_gerada:
                 os_salva.gerar_despesa()
         return redirect('manutencao')
-    return render(request, 'core/transferir_situacao_os.html', {'os': os_obj, 'form': form})
+    return render(request, 'manutencao/transferir_situacao_os.html', {'os': os_obj, 'form': form})

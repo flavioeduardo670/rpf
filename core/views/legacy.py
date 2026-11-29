@@ -17,9 +17,7 @@ from core.forms import (
     ConsumoForm,
     ContaFixaForm,
     DescontoMensalForm,
-    MaterialUtilizadoForm,
     MovimentacaoForm,
-    OrdemServicoForm,
     PerfilFotoForm,
     ProdutoForm,
     RockEventoForm,
@@ -27,6 +25,7 @@ from core.forms import (
 from core.models import Andar, ChoiceList, ChoiceOption, Comodo, FormFieldConfig, LocalArmazenamento, Setor
 from core.views.financeiro import NotaFiscalForm
 from core.forms import MoradorEdicaoForm
+from modulos.manutencao.forms import MaterialUtilizadoForm, OrdemServicoForm
 
 
 @login_required
