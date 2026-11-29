@@ -79,7 +79,7 @@ jobs:
           coverage run --rcfile=.coveragerc manage.py test
           coverage report
           coverage report \
-            --include='core/views/pix.py,core/services/rock.py,core/views/estoque.py' \
+            --include='core/views/pix.py,core/services/rock.py,modulos/almoxarifado/views.py' \
             --fail-under=80
 
   deploy_staging:

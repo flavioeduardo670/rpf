@@ -14,16 +14,14 @@ from core.forms import (
     AjusteMoradorForm,
     CadastroForm,
     ConfiguracaoFinanceiraForm,
-    ConsumoForm,
     ContaFixaForm,
     DescontoMensalForm,
-    MovimentacaoForm,
     PerfilFotoForm,
-    ProdutoForm,
 )
 from core.models import Andar, ChoiceList, ChoiceOption, Comodo, FormFieldConfig, LocalArmazenamento, Setor
 from core.views.financeiro import NotaFiscalForm
 from core.forms import MoradorEdicaoForm
+from modulos.almoxarifado.forms import ConsumoForm, MovimentacaoForm, ProdutoForm
 from modulos.manutencao.forms import MaterialUtilizadoForm, OrdemServicoForm
 from modulos.rock.forms import RockEventoForm
 

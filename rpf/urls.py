@@ -31,6 +31,7 @@ urlpatterns = [
     path('calendario/', include('modulos.calendario.urls')),
     path('os/', include('modulos.manutencao.urls')),
     path('rock/', include('modulos.rock.urls')),
+    path('almoxarifado/', include('modulos.almoxarifado.urls')),
 ]
 
 if settings.DEBUG and settings.MEDIA_STORAGE_BACKEND == 'local':

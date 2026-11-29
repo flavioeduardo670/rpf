@@ -25,14 +25,6 @@ from .financeiro import (
 )
 
 from .compras_nfce import compras_nfce_receber, compras_qrcode, pwa_manifest, pwa_service_worker
-from .estoque import (
-    almoxarifado,
-    consumo_historico,
-    editar_produto,
-    exportar_consumo_csv,
-    exportar_estoque_csv,
-    registrar_consumo,
-)
 from .legacy import configurar_formularios, configurar_listas
 from .moradores import exportar_moradores_csv, moradores, perfil
 from .pix import webhook_pix

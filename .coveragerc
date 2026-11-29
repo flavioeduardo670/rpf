@@ -1,6 +1,8 @@
 [run]
 branch = True
-source = core
+source =
+    core
+    modulos
 
 [report]
 skip_empty = True

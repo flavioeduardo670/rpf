@@ -127,6 +127,7 @@ INSTALLED_APPS = [
     'modulos.calendario',
     'modulos.manutencao',
     'modulos.rock',
+    'modulos.almoxarifado',
 ]
 
 MIDDLEWARE = [
