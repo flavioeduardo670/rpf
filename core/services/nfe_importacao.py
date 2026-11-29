@@ -27,7 +27,7 @@ TAMANHO_MAXIMO_ANEXO = 2 * 1024 * 1024
 def registrar_compra_automatica(dados: DadosNFCe, origem: str) -> list[NotaFiscal]:
     """Registra a compra com os padrões do Compras. Não duplica: se a chave já
     existe, devolve []."""
-    from core.views.compras_nfce import _descricao_padrao, registrar_compra_nfce
+    from modulos.compras.nfce import _descricao_padrao, registrar_compra_nfce
 
     if not dados.chave_acesso or dados.valor_total is None or dados.valor_total <= 0:
         return []

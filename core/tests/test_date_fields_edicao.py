@@ -4,7 +4,7 @@ from django.test import TestCase
 
 from modulos.calendario.forms import EventoCalendarioForm
 from core.models import EventoCalendario, NotaFiscal
-from core.views.financeiro import NotaFiscalForm
+from modulos.compras.forms import NotaFiscalForm
 
 
 class DateFieldEdicaoTests(TestCase):

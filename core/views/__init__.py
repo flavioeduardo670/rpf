@@ -1,12 +1,9 @@
 from .acessos import gerenciar_acessos
 from .auth_cadastro import cadastro, home
 from .financeiro import (
-    compras,
     anexar_comprovante_pagamento,
-    editar_nota_compra,
     editar_parcela,
     editar_rateio_parcela,
-    exportar_compras_csv,
     exportar_boleto_aluguel_morador_pdf,
     exportar_extrato_morador_pdf,
     exportar_financeiro_csv,
@@ -24,7 +21,7 @@ from .financeiro import (
     confirmar_pagamento_aluguel_morador,
 )
 
-from .compras_nfce import compras_nfce_receber, compras_qrcode, pwa_manifest, pwa_service_worker
+from .pwa import pwa_manifest, pwa_service_worker
 from .legacy import configurar_formularios, configurar_listas
 from .moradores import exportar_moradores_csv, moradores, perfil
 from .pix import webhook_pix
