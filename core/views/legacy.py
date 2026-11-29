@@ -11,16 +11,13 @@ from django.shortcuts import redirect, render
 
 from core.forms import (
     AcessoMoradorForm,
-    AjusteMoradorForm,
     CadastroForm,
-    ConfiguracaoFinanceiraForm,
-    ContaFixaForm,
-    DescontoMensalForm,
     PerfilFotoForm,
 )
 from core.models import Andar, ChoiceList, ChoiceOption, Comodo, FormFieldConfig, LocalArmazenamento, Setor
 from core.forms import MoradorEdicaoForm
 from modulos.compras.forms import NotaFiscalForm
+from modulos.financeiro.forms import AjusteMoradorForm, ConfiguracaoFinanceiraForm, ContaFixaForm, DescontoMensalForm
 from modulos.almoxarifado.forms import ConsumoForm, MovimentacaoForm, ProdutoForm
 from modulos.manutencao.forms import MaterialUtilizadoForm, OrdemServicoForm
 from modulos.rock.forms import RockEventoForm

@@ -75,7 +75,7 @@ class ConfirmacaoPagamentoTests(TestCase):
         self.assertTrue(Mensalidade.objects.get(morador=self.morador, mes_referencia=date(2026, 5, 1)).pago)
 
     def test_falha_no_email_fica_pendente_e_e_reenviada(self):
-        with patch('core.views.financeiro.EmailMessage.send', side_effect=OSError('smtp fora')):
+        with patch('modulos.financeiro.views.EmailMessage.send', side_effect=OSError('smtp fora')):
             confirmar_pagamento_aluguel(self.cobranca)
         self.cobranca.refresh_from_db()
         self.assertEqual(self.cobranca.status, 'pago')
@@ -106,7 +106,7 @@ class ConfirmacaoPagamentoTests(TestCase):
                 status='pago', pago_em=timezone.now(),
             ))
         CobrancaAluguel.objects.filter(pk=self.cobranca.pk).update(status='pago', pago_em=timezone.now())
-        with patch('core.views.financeiro.EmailMessage.send', side_effect=TimeoutError('smtp bloqueado')) as send:
+        with patch('modulos.financeiro.views.EmailMessage.send', side_effect=TimeoutError('smtp bloqueado')) as send:
             verificar_pagamentos_pendentes()
         self.assertEqual(send.call_count, 1)
 
@@ -186,8 +186,8 @@ class BoletoAluguelTests(TestCase):
         self.assertIn(b'Comprovante de Pagamento', response.content)
 
     @override_settings(MERCADOPAGO_ACCESS_TOKEN='TEST-123')
-    @patch('core.views.financeiro.cancelar_pagamento_mercado_pago')
-    @patch('core.views.financeiro.criar_cobranca_pix_avulsa')
+    @patch('modulos.financeiro.views.cancelar_pagamento_mercado_pago')
+    @patch('modulos.financeiro.views.criar_cobranca_pix_avulsa')
     @patch('core.services.aluguel.consultar_status_por_txid')
     def test_pix_expirado_e_regerado_e_o_antigo_cancelado(self, consultar, criar, cancelar):
         CobrancaAluguel.objects.create(
@@ -229,7 +229,7 @@ class BoletoAluguelTests(TestCase):
         self.assertContains(pagina, reverse('confirmar_pagamento_aluguel_morador', args=[self.morador.id]))
 
     @override_settings(MERCADOPAGO_ACCESS_TOKEN='TEST-123')
-    @patch('core.views.financeiro.criar_cobranca_pix_avulsa')
+    @patch('modulos.financeiro.views.criar_cobranca_pix_avulsa')
     @patch('core.services.aluguel.consultar_status_por_txid')
     def test_gerar_boleto_detecta_pagamento_que_o_webhook_perdeu(self, consultar, criar):
         CobrancaAluguel.objects.create(

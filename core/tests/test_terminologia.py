@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from core.models import CobrancaAluguel, Morador, NotificacaoMorador, Organizacao
 from core.terminologia import PRESETS, Termos, validar_termos
-from core.views.financeiro import _gerar_pdf_comprovante_aluguel, enviar_comprovante_aluguel_por_email
+from modulos.financeiro.views import _gerar_pdf_comprovante_aluguel, enviar_comprovante_aluguel_por_email
 
 
 class VocabularioEmDocumentosTests(TestCase):

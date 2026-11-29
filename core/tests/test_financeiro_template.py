@@ -224,7 +224,7 @@ class FinanceiroTemplateTests(TestCase):
         self.assertIn('br.gov.bcb.pix', cobranca.payload_pix)
         self.assertIn('+5515998509135', cobranca.payload_pix)
 
-    @patch('core.views.financeiro.criar_cobranca_pix_avulsa')
+    @patch('modulos.financeiro.views.criar_cobranca_pix_avulsa')
     def test_exportar_boleto_aluguel_morador_pdf_reutiliza_cobranca_pix_existente(self, criar_cobranca_pix_avulsa):
         ConfiguracaoFinanceira.objects.create(
             valor_aluguel=Decimal('1000.00'),

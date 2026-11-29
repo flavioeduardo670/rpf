@@ -40,7 +40,7 @@ def _tentar_enviar_comprovante(cobranca: CobrancaAluguel) -> str:
     """Resultado: 'enviado', 'sem_email', 'erro' ou 'nada' (já enviado/não pago)."""
     if cobranca.status != 'pago' or cobranca.comprovante_enviado_em:
         return 'nada'
-    from core.views.financeiro import enviar_comprovante_aluguel_por_email
+    from modulos.financeiro.views import enviar_comprovante_aluguel_por_email
 
     try:
         with _no_cliente_da(cobranca):

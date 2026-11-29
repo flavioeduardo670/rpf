@@ -92,7 +92,7 @@ class ConsultasFiltradasTests(DoisClientes):
         self.assertEqual(DescontoMensal.objects.count(), 2)
 
     def test_formulario_montado_ao_iniciar_o_sistema_filtra_por_organizacao(self):
-        from core.forms import AjusteMoradorForm
+        from modulos.financeiro.forms import AjusteMoradorForm
 
         # A lista do campo foi montada sem organização (ao importar o módulo)...
         self.assertEqual(AjusteMoradorForm.base_fields['morador'].queryset.count(), 2)

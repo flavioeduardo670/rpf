@@ -18,17 +18,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from core.forms import (
-    AjusteMoradorForm,
-    ConfiguracaoFinanceiraForm,
-    ContaFixaMensalForm,
-    ContaCasaForm,
-    DescontoMensalForm,
-    PendenciaMensalItemForm,
-    apply_form_config,
-    get_choice_options,
-    termos_do_cliente,
-)
+from core.forms import apply_form_config, get_choice_options, termos_do_cliente
 from core.models import (
     AjusteMorador,
     Comodo,
@@ -72,8 +62,16 @@ from core.services.financeiro import (
     salvar_registro_financeiro_mensal,
 )
 
-from .common import can_edit, setor_required
-from .common import get_user_morador
+from core.views.common import can_edit, get_user_morador, setor_required
+
+from .forms import (
+    AjusteMoradorForm,
+    ConfiguracaoFinanceiraForm,
+    ContaCasaForm,
+    ContaFixaMensalForm,
+    DescontoMensalForm,
+    PendenciaMensalItemForm,
+)
 
 
 ContaFixaMensalFormSet = forms.modelformset_factory(ContaFixaMensal, form=ContaFixaMensalForm, extra=1, can_delete=True)
@@ -136,7 +134,7 @@ def financeiro_home(request):
             'status': 'Em breve',
         },
     ]
-    return render(request, 'core/financeiro_home.html', {'modulos': modulos})
+    return render(request, 'financeiro/financeiro_home.html', {'modulos': modulos})
 
 
 
@@ -984,7 +982,7 @@ def financeiro_fluxo_caixa(request):
         for nome, valores in sorted(categorias.items())
     ]
 
-    return render(request, 'core/financeiro_fluxo_caixa.html', {
+    return render(request, 'financeiro/financeiro_fluxo_caixa.html', {
         'mes_referencia': mes_referencia,
         'mes_anterior': (mes_referencia - timedelta(days=1)).replace(day=1),
         'mes_proximo': (mes_referencia + timedelta(days=32)).replace(day=1),
@@ -1146,7 +1144,7 @@ def financeiro_prestacao_contas(request):
         bucket['total'] += parcela.valor or Decimal('0.00')
         bucket['qtd'] += 1
 
-    return render(request, 'core/financeiro_prestacao_contas.html', {
+    return render(request, 'financeiro/financeiro_prestacao_contas.html', {
         'mes_referencia': mes_referencia,
         'mes_anterior': (mes_referencia - timedelta(days=1)).replace(day=1),
         'mes_proximo': (mes_referencia + timedelta(days=32)).replace(day=1),
@@ -1159,7 +1157,7 @@ def financeiro_prestacao_contas(request):
 @login_required
 def financeiro_prestacao_contas_morador(request, morador_id):
     contexto = _contexto_extrato_morador(request, morador_id)
-    return render(request, 'core/financeiro_prestacao_contas_detalhe.html', contexto)
+    return render(request, 'financeiro/financeiro_prestacao_contas_detalhe.html', contexto)
 
 
 @login_required
@@ -1324,7 +1322,7 @@ def financeiro(request):
         mes_referencia=mes_referencia,
         nota__setor='compras',
     ).select_related('nota').annotate(total_valor=total_expr).order_by('-vencimento', '-id')
-    return render(request, 'core/financeiro.html', {
+    return render(request, 'financeiro/financeiro.html', {
         'total_recebido': total_recebido,
         'total_a_arrecadar': total_a_arrecadar,
         'notas': parcelas_notas,
@@ -1363,7 +1361,7 @@ def financeiro_registros_mensais(request):
     if registro_selecionado is None:
         registro_selecionado = registros.first()
 
-    return render(request, 'core/financeiro_registros_mensais.html', {
+    return render(request, 'financeiro/financeiro_registros_mensais.html', {
         'registros': registros,
         'registro_selecionado': registro_selecionado,
         'moradores_registro': registro_selecionado.moradores.all() if registro_selecionado else [],
@@ -1539,7 +1537,7 @@ def editar_parcela(request, parcela_id):
     if request.method == 'POST' and form.is_valid():
         form.save()
         return redirect('financeiro_aluguel')
-    return render(request, 'core/editar_parcela.html', {'form': form, 'parcela': parcela})
+    return render(request, 'financeiro/editar_parcela.html', {'form': form, 'parcela': parcela})
 
 
 @setor_required(group_name='Financeiro', morador_edit_attr='acesso_financeiro_editar')
@@ -1561,7 +1559,7 @@ def editar_rateio_parcela(request, parcela_id):
 
     excluidos_ids = set(ParcelaRateioExclusao.objects.filter(parcela=parcela).values_list('morador_id', flat=True))
     moradores_contexto = [{'morador': morador, 'selecionado': morador.id not in excluidos_ids} for morador in moradores_ativos]
-    return render(request, 'core/editar_rateio_parcela.html', {
+    return render(request, 'financeiro/editar_rateio_parcela.html', {
         'parcela': parcela,
         'moradores_contexto': moradores_contexto,
     })
