@@ -195,6 +195,13 @@ class MoradorEdicaoForm(forms.ModelForm):
         apply_form_config(self, 'morador_edicao_form')
 
 
+ATTRS_SEM_AUTOPREENCHIMENTO = {
+    'autocomplete': 'new-password', 'spellcheck': 'false',
+    'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-bwignore': 'true',
+}
+PREFIXOS_TOKEN_MERCADO_PAGO = ('APP_USR-', 'TEST-')
+
+
 class OrganizacaoForm(forms.ModelForm):
     """Dados, módulos e credenciais de uma organização (Admin e tela do gestor).
 
@@ -206,13 +213,15 @@ class OrganizacaoForm(forms.ModelForm):
         help_text='Desmarcar tudo = pacote padrão do segmento. Pessoas fica sempre ligado.',
     )
     # Credenciais: nunca são mostradas; em branco = mantém a atual.
+    # "new-password" impede o navegador de colocar aqui a senha salva de quem está logado
+    # (e o login no campo de texto anterior); os data-* fazem o mesmo nos gerenciadores de senha.
     novo_mercadopago_access_token = forms.CharField(
-        label='Token do Mercado Pago (Access Token de produção)', required=False,
-        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
+        label='Token do Mercado Pago (Access Token de produção)', required=False, strip=True,
+        widget=forms.PasswordInput(render_value=False, attrs=ATTRS_SEM_AUTOPREENCHIMENTO),
     )
     novo_mercadopago_webhook_secret = forms.CharField(
-        label='Assinatura secreta do webhook do Mercado Pago', required=False,
-        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
+        label='Assinatura secreta do webhook do Mercado Pago', required=False, strip=True,
+        widget=forms.PasswordInput(render_value=False, attrs=ATTRS_SEM_AUTOPREENCHIMENTO),
     )
     apagar_credenciais_mercadopago = forms.BooleanField(
         label='Apagar token e assinatura do Mercado Pago', required=False,
@@ -242,6 +251,27 @@ class OrganizacaoForm(forms.ModelForm):
             f'Atual: {atual_segredo or "nenhuma"}. No painel do Mercado Pago, cadastre o webhook '
             f'{("em " + url) if url else "(defina MERCADOPAGO_NOTIFICATION_URL no servidor)"}.'
         )
+        # O navegador costuma pôr o login salvo no campo de texto antes de um campo de senha.
+        if 'email_contato' in self.fields:
+            self.fields['email_contato'].widget.attrs.update({'autocomplete': 'off', 'data-lpignore': 'true', 'data-1p-ignore': 'true'})
+
+    def clean_novo_mercadopago_access_token(self):
+        token = (self.cleaned_data.get('novo_mercadopago_access_token') or '').strip()
+        if token and (not token.startswith(PREFIXOS_TOKEN_MERCADO_PAGO) or len(token) < 20 or any(c.isspace() for c in token)):
+            raise forms.ValidationError(
+                'Isso não parece um token do Mercado Pago (começa com APP_USR- ou TEST-). '
+                'Se o navegador preencheu sozinho, apague o campo para manter o token atual.'
+            )
+        return token
+
+    def clean_novo_mercadopago_webhook_secret(self):
+        segredo = (self.cleaned_data.get('novo_mercadopago_webhook_secret') or '').strip()
+        if segredo and (len(segredo) < 20 or any(c.isspace() for c in segredo)):
+            raise forms.ValidationError(
+                'Isso não parece a assinatura secreta do Mercado Pago (um código longo, sem espaços). '
+                'Se o navegador preencheu sozinho, apague o campo para manter a atual.'
+            )
+        return segredo
 
     def save(self, commit=True):
         org = super().save(commit=False)
