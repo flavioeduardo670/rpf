@@ -1,3 +1,4 @@
+"""Telas do almoxarifado: produtos, consumo e exportações."""
 import csv
 
 from django.db import transaction
@@ -5,11 +6,12 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from core.forms import ConsumoForm, ProdutoForm
 from core.models import Comodo, ConsumoEstoque, LocalArmazenamento, Produto
 from core.services.estoque import ajustar_estoque_produto, garantir_setores_e_locais_base
 
-from .common import can_edit, setor_required
+from core.views.common import can_edit, setor_required
+
+from .forms import ConsumoForm, ProdutoForm
 
 
 @setor_required(group_name='Estoque', morador_view_attr='acesso_estoque_visualizar', morador_edit_attr='acesso_estoque_editar')
@@ -27,7 +29,7 @@ def almoxarifado(request):
         'comodos': Comodo.objects.select_related('andar').order_by('andar__nome', 'nome'),
         'locais': LocalArmazenamento.objects.select_related('comodo').order_by('nome'),
     }
-    return render(request, 'core/almoxarifado.html', context)
+    return render(request, 'almoxarifado/almoxarifado.html', context)
 
 
 @setor_required(group_name='Estoque', morador_edit_attr='acesso_estoque_editar')
@@ -40,7 +42,7 @@ def editar_produto(request, produto_id):
     if request.method == 'POST' and form.is_valid():
         form.save()
         return redirect('almoxarifado')
-    return render(request, 'core/editar_produto.html', {'form': form, 'produto': produto})
+    return render(request, 'almoxarifado/editar_produto.html', {'form': form, 'produto': produto})
 
 
 @setor_required(group_name='Estoque', morador_edit_attr='acesso_estoque_editar')
@@ -56,12 +58,12 @@ def registrar_consumo(request):
                 ajustar_estoque_produto(produto.id, -consumo.quantidade)
                 consumo.save()
                 return redirect('consumo_historico')
-    return render(request, 'core/registrar_consumo.html', {'form': form})
+    return render(request, 'almoxarifado/registrar_consumo.html', {'form': form})
 
 
 @setor_required(group_name='Estoque', morador_view_attr='acesso_estoque_visualizar')
 def consumo_historico(request):
-    return render(request, 'core/consumo_historico.html', {'consumos': ConsumoEstoque.objects.select_related('morador', 'produto').order_by('-data', '-id')})
+    return render(request, 'almoxarifado/consumo_historico.html', {'consumos': ConsumoEstoque.objects.select_related('morador', 'produto').order_by('-data', '-id')})
 
 
 @setor_required(group_name='Estoque', morador_view_attr='acesso_estoque_visualizar')

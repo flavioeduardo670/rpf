@@ -56,10 +56,4 @@ urlpatterns = [
     # Um endereço por cliente: o Mercado Pago avisa no da organização dona do pagamento.
     path('rock/pix/webhook/<slug:organizacao>/', views.webhook_pix, name='webhook_pix_organizacao_rock'),
     path('financeiro/pix/webhook/<slug:organizacao>/', views.webhook_pix, name='webhook_pix_organizacao'),
-    path('almoxarifado/', views.almoxarifado, name='almoxarifado'),
-    path('almoxarifado/editar/<int:produto_id>/', views.editar_produto, name='editar_produto'),
-    path('almoxarifado/exportar/', views.exportar_estoque_csv, name='exportar_estoque_csv'),
-    path('almoxarifado/consumo/', views.registrar_consumo, name='registrar_consumo'),
-    path('almoxarifado/consumo/historico/', views.consumo_historico, name='consumo_historico'),
-    path('almoxarifado/consumo/exportar/', views.exportar_consumo_csv, name='exportar_consumo_csv'),
 ]
