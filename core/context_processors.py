@@ -49,7 +49,9 @@ SECOES = [
     ('/perfil', 'perfil', 'Meu perfil', 'perfil', None),
     ('/acessos', 'acessos', 'Acessos', 'gerenciar_acessos', 'superuser'),
     ('/configuracoes', 'configuracoes', 'Configurações', 'configurar_casa', 'superuser'),
+    ('/organizacao/pessoas', 'configuracoes', 'Pessoas', 'pessoas_da_organizacao', 'superuser'),
     ('/organizacao', 'configuracoes', 'Minha organização', 'minha_organizacao', 'superuser'),
+    ('/senha', 'perfil', 'Trocar senha', 'trocar_senha', None),
 ]
 
 # Ordem do menu do topo.

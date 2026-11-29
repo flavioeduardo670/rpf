@@ -1,0 +1,66 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Pessoas{% endblock %}
+{% block page_title %}Pessoas{% endblock %}
+{% block page_subtitle %}Quem entra em {{ organizacao.nome }} e com qual papel.{% endblock %}
+{% block header_actions %}<a class="btn light" href="{% url 'gerenciar_acessos' %}">Acessos por módulo</a>{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <section class="card">
+        <h2>Nova pessoa</h2>
+        <p class="muted">Cria o login já dentro desta organização. Depois, em Acessos, escolha o que ela vê em cada módulo (gestores veem tudo).</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="criar">
+            {{ form.as_p }}
+            <div class="actions"><button type="submit" class="btn btn-primary">Cadastrar</button></div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Com acesso agora</h2>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Login</th><th>{{ termos.Membro }}</th><th>Papel</th><th></th></tr></thead>
+            <tbody>
+            {% for pessoa in pessoas %}
+            <tr>
+                <td>{{ pessoa.vinculo.usuario.username }}</td>
+                <td>{% if pessoa.membro %}{{ pessoa.membro.nome }}{% else %}<span class="muted">visitante</span>{% endif %}</td>
+                <td>
+                    {% if pessoa.vinculo.usuario_id == user.pk %}
+                    {{ pessoa.vinculo.get_papel_display }} <small class="muted">(você)</small>
+                    {% else %}
+                    <form method="post" class="rpf-form-linha">
+                        {% csrf_token %}
+                        <input type="hidden" name="acao" value="papel">
+                        <input type="hidden" name="vinculo" value="{{ pessoa.vinculo.pk }}">
+                        <select name="papel" aria-label="Papel de {{ pessoa.vinculo.usuario.username }}">
+                            <option value="membro"{% if pessoa.vinculo.papel == 'membro' %} selected{% endif %}>Membro</option>
+                            <option value="gestor"{% if pessoa.vinculo.papel == 'gestor' %} selected{% endif %}>Gestor</option>
+                        </select>
+                        <button type="submit" class="btn light">Salvar</button>
+                    </form>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if pessoa.vinculo.usuario_id != user.pk %}
+                    <form method="post" onsubmit="return confirm('Tirar o acesso de {{ pessoa.vinculo.usuario.username|escapejs }} a esta organização? O cadastro e o histórico continuam.');">
+                        {% csrf_token %}
+                        <input type="hidden" name="acao" value="remover">
+                        <input type="hidden" name="vinculo" value="{{ pessoa.vinculo.pk }}">
+                        <button type="submit" class="btn light btn-danger">Tirar acesso</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">Ninguém além de você ainda.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
