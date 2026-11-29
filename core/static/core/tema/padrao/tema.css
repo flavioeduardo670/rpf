@@ -1,0 +1,46 @@
+/* Tema padrão do ERP (clientes sem identidade própria; ver core/temas.py).
+   Mesmos componentes do tema da Portão, sem boneco nem quadriculado.
+   Destaque azul-claro no lugar do dourado: texto preto continua com contraste AA. */
+:root {
+    --amarelo: #6cb8dc;
+    --amarelo-claro: #e4f2f9;
+    --quadro: #f4f5f7;
+    --quadro-linha: #f4f5f7;
+    --marca-escura: #1d2b3a;
+}
+
+body.tema-padrao { background-color: var(--quadro); }
+
+/* Sigla da organização no lugar do logo */
+.rpf-marca__sigla {
+    display: grid;
+    place-items: center;
+    min-width: 46px;
+    height: 46px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: var(--marca-escura);
+    color: var(--branco);
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.tema-padrao .rpf-entrada__arte { background: var(--marca-escura); }
+.rpf-entrada__sigla {
+    display: grid;
+    place-items: center;
+    min-width: 96px;
+    height: 96px;
+    padding: 0 18px;
+    border-radius: 20px;
+    background: var(--amarelo);
+    color: var(--marca-escura);
+    font-weight: 800;
+    font-size: 2rem;
+    text-transform: uppercase;
+}
+
+/* Atalhos da página inicial sem o boneco: o nome ganha o espaço */
+.tema-padrao .rpf-atalho__nome { margin-top: var(--espaco-4); }

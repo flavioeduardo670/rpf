@@ -3,24 +3,25 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="{{ tema.cor }}">
     <title>Entrar | {{ organizacao.nome }}</title>
-    <link rel="icon" href="{% static 'core/brand/favicon.svg' %}" type="image/svg+xml">
+    <link rel="icon" href="{{ tema.favicon }}" type="image/svg+xml">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.tokens.css' %}">
     <link rel="stylesheet" href="{% static 'core/base.css' %}">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.components.css' %}">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.boneco.css' %}">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.paginas.css' %}">
+    {% if tema.css %}<link rel="stylesheet" href="{{ tema.css }}">{% endif %}
 </head>
-<body>
+<body class="{% if not tema.boneco %}{{ tema.classe_corpo }}{% endif %}">
     <main class="rpf-entrada">
         <section class="rpf-entrada__arte" aria-hidden="true">
-            <img class="rpf-entrada__logo" src="{% static 'core/boneco/marca-branco.svg' %}" alt="" width="590" height="452">
+            {% if tema.boneco %}<img class="rpf-entrada__logo" src="{% static 'core/boneco/marca-branco.svg' %}" alt="" width="590" height="452">{% else %}<span class="rpf-entrada__sigla">{{ organizacao.nome_curto }}</span>{% endif %}
             <p class="rpf-entrada__marca">{% with partes=organizacao.nome_partes %}{% if partes.0 %}<span>{{ partes.0 }}</span>{% endif %}{{ partes.1 }}{% endwith %}</p>
         </section>
         <section class="rpf-entrada__form">
             <h1 class="rpf-entrada__titulo"><span class="rpf-bloco">Entrar</span></h1>
-            <p class="rpf-entrada__subtitulo"><span class="rpf-subtitulo">Pela porta da frente, desta vez.</span></p>
+            <p class="rpf-entrada__subtitulo"><span class="rpf-subtitulo">{{ tema.frase_entrada }}</span></p>
 
             <form method="post" novalidate>
                 {% csrf_token %}

@@ -108,7 +108,7 @@ def home(request):
         'saudacao': _saudacao(timezone.localtime()),
         'avisos': _avisos_casa(termos, ativos),
         'resumo_areas': _resumo_areas(termos, ativos),
-        'loop_inicio': imagens_boneco('inicio')['loop'],
+        'loop_inicio': imagens_boneco('inicio')['loop'] if organizacao.tema == 'portao' else None,
     })
 
 

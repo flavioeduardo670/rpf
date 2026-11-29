@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#000000">
     <title>Sem organização | {{ produto_nome }}</title>
-    <link rel="icon" href="{% static 'core/brand/favicon.svg' %}" type="image/svg+xml">
+    <link rel="icon" href="{{ tema.favicon }}" type="image/svg+xml">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.tokens.css' %}">
     <link rel="stylesheet" href="{% static 'core/base.css' %}">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.components.css' %}">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.paginas.css' %}">
+    {% if tema.css %}<link rel="stylesheet" href="{{ tema.css }}">{% endif %}
 </head>
-<body>
+<body class="{% if not tema.boneco %}{{ tema.classe_corpo }}{% endif %}">
     <main class="rpf-entrada">
         <section class="rpf-entrada__form">
             <h1 class="rpf-entrada__titulo"><span class="rpf-bloco">Sem organização</span></h1>
