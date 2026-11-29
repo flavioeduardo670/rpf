@@ -39,4 +39,3 @@ from .moradores import exportar_moradores_csv, moradores, perfil
 from .pix import webhook_pix
 from .plataforma import trocar_organizacao
 from .rock import comprar_rocks, editar_rock, exportar_ingressos_rock_pdf, ingressos_rock, lotes_rock, rock
-from .reunioes import adicionar_ata_reuniao, baixar_ata_pdf, editar_ata_reuniao, reunioes

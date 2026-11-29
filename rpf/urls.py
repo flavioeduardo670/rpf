@@ -27,6 +27,7 @@ urlpatterns = [
     path('healthz', healthz, name='healthz'),
     path('admin/', admin.site.urls),
     path('', include('core.urls')),
+    path('reunioes/', include('modulos.reunioes.urls')),
 ]
 
 if settings.DEBUG and settings.MEDIA_STORAGE_BACKEND == 'local':

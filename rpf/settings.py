@@ -122,7 +122,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'storages',
-    'core'
+    'core',
+    'modulos.reunioes',
 ]
 
 MIDDLEWARE = [

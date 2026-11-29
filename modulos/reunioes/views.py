@@ -1,10 +1,11 @@
+"""Telas do módulo Reuniões: agenda, ata e PDF da ata."""
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from core.forms import (
+from .forms import (
     AtaBaseInlineFormSet,
     AtaLinha5W2HForm,
     AtaParticipanteForm,
@@ -14,7 +15,7 @@ from core.forms import (
 )
 from core.models import AtaLinha5W2H, AtaParticipante, AtaReuniao, AtaTopico, Reuniao
 
-from .common import can_edit, setor_required
+from core.views.common import can_edit, setor_required
 
 
 AtaParticipanteFormSet = inlineformset_factory(
@@ -55,7 +56,7 @@ def reunioes(request):
     reunioes_cadastradas = Reuniao.objects.select_related('ata').all().order_by('-data', '-horario_marcado')
     return render(
         request,
-        'core/reunioes.html',
+        'reunioes/reunioes.html',
         {
             'form': form,
             'reunioes': reunioes_cadastradas,
@@ -131,7 +132,7 @@ def editar_ata_reuniao(request, reuniao_id):
 
     return render(
         request,
-        'core/ata_reuniao.html',
+        'reunioes/ata_reuniao.html',
         {
             'reuniao': reuniao,
             'ata': ata,
