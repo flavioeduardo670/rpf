@@ -45,8 +45,8 @@
         <section class="card">
             <h2>Mercado Pago</h2>
             <p class="muted">Conta que recebe os PIX {{ termos.do_cobranca }} e dos ingressos. O token fica cifrado e nunca é mostrado.</p>
-            <p>{{ form.novo_mercadopago_access_token.label_tag }} {{ form.novo_mercadopago_access_token }}<br><small class="muted">{{ form.novo_mercadopago_access_token.help_text }}</small></p>
-            <p>{{ form.novo_mercadopago_webhook_secret.label_tag }} {{ form.novo_mercadopago_webhook_secret }}<br><small class="muted">{{ form.novo_mercadopago_webhook_secret.help_text }}</small></p>
+            <p>{{ form.novo_mercadopago_access_token.label_tag }} {{ form.novo_mercadopago_access_token }}<br><small class="muted">{{ form.novo_mercadopago_access_token.help_text }}</small>{{ form.novo_mercadopago_access_token.errors }}</p>
+            <p>{{ form.novo_mercadopago_webhook_secret.label_tag }} {{ form.novo_mercadopago_webhook_secret }}<br><small class="muted">{{ form.novo_mercadopago_webhook_secret.help_text }}</small>{{ form.novo_mercadopago_webhook_secret.errors }}</p>
             <p>{{ form.apagar_credenciais_mercadopago }} {{ form.apagar_credenciais_mercadopago.label_tag }}</p>
             {% if url_webhook %}<p><small class="muted">Endereço do webhook para cadastrar no painel do Mercado Pago: <code>{{ url_webhook }}</code></small></p>{% endif %}
         </section>

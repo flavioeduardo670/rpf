@@ -135,5 +135,5 @@ class ApagarCredenciaisTests(TestCase):
 
     def test_cadastrar_token_novo_volta_a_funcionar(self):
         self._salvar(apagar_credenciais_mercadopago='on')
-        self._salvar(novo_mercadopago_access_token='TOKEN-NOVO')
-        self.assertEqual(credenciais_mercado_pago()[1], 'TOKEN-NOVO')
+        self._salvar(novo_mercadopago_access_token='APP_USR-TOKEN-NOVO-123456')
+        self.assertEqual(credenciais_mercado_pago()[1], 'APP_USR-TOKEN-NOVO-123456')

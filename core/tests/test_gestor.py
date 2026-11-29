@@ -89,3 +89,35 @@ class MinhaOrganizacaoTests(TestCase):
         self.assertNotIn('APP_USR-SEGREDO-123456', self.org.mercadopago_access_token_cifrado)
         self.assertEqual(credenciais_mercado_pago()[1], 'APP_USR-SEGREDO-123456')
         self.assertNotContains(self.client.get(reverse('minha_organizacao')), 'APP_USR-SEGREDO-123456')
+
+
+class AutopreenchimentoDoNavegadorTests(TestCase):
+    """O navegador não pode trocar o token do Mercado Pago pela senha de quem está logado."""
+
+    def setUp(self):
+        self.org = Organizacao.objects.get()
+        self.org.mercadopago_access_token = 'APP_USR-TOKEN-ATUAL-123456'
+        self.org.save()
+        gestor = User.objects.create_user('gestora', password='x')
+        Vinculo.objects.filter(usuario=gestor).update(papel='gestor')
+        self.client.force_login(gestor)
+
+    def _dados(self, **extra):
+        dados = {'nome': self.org.nome, 'nome_curto': self.org.nome_curto, 'modulos': ['moradores', 'financeiro']}
+        dados.update(extra)
+        return dados
+
+    def test_campos_pedem_para_o_navegador_nao_preencher(self):
+        pagina = self.client.get(reverse('minha_organizacao'))
+        self.assertContains(pagina, 'name="novo_mercadopago_access_token" autocomplete="new-password"', html=False)
+        self.assertContains(pagina, 'name="novo_mercadopago_webhook_secret" autocomplete="new-password"', html=False)
+        self.assertContains(pagina, 'name="email_contato" maxlength="254" autocomplete="off"', html=False)
+
+    def test_senha_no_lugar_do_token_e_recusada(self):
+        resposta = self.client.post(reverse('minha_organizacao'), self._dados(
+            email_contato='Moedas', novo_mercadopago_access_token='minhasenha123', novo_mercadopago_webhook_secret='abc',
+        ))
+        self.assertContains(resposta, 'não parece um token do Mercado Pago')
+        self.assertContains(resposta, 'não parece a assinatura secreta')
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.mercadopago_access_token, 'APP_USR-TOKEN-ATUAL-123456')
