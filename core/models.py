@@ -205,6 +205,25 @@ class Vinculo(models.Model):
         return f'{self.usuario} em {self.organizacao}'
 
 
+class PerfilCliente(models.Model):
+    """Cliente da loja de ingressos: compra pela internet, não é membro de nenhuma organização.
+
+    O login é o email (User.username = email). Não tem Vinculo, então não entra
+    no sistema interno; só na loja (/ingressos/<organização>/).
+    """
+    usuario = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil_cliente')
+    cpf = models.CharField('CPF', max_length=11, unique=True, help_text='Só números.')
+    telefone = models.CharField(max_length=30, blank=True, default='')
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Cliente da loja'
+        verbose_name_plural = 'Clientes da loja'
+
+    def __str__(self):
+        return f'{self.usuario.get_full_name() or self.usuario.username} ({self.usuario.username})'
+
+
 @receiver(post_save, sender=User)
 def vincular_usuario_novo(sender, instance, created, raw=False, **kwargs):
     """Usuário criado (cadastro, Admin, create_admin) entra na organização do acesso.
@@ -212,7 +231,7 @@ def vincular_usuario_novo(sender, instance, created, raw=False, **kwargs):
     Sem organização definida (ex.: várias ativas e nenhuma escolhida), fica sem
     vínculo e alguém vincula pelo Admin.
     """
-    if not created or raw:
+    if not created or raw or getattr(instance, '_cliente_loja', False):
         return
     org = Organizacao.atual()
     if org.pk:
@@ -878,6 +897,12 @@ class IngressoRock(ModeloDaOrganizacao):
     status_pagamento = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pendente')
     observacao = models.CharField(max_length=200, blank=True, null=True)
     criado_em = models.DateTimeField(auto_now_add=True)
+    # Ingresso digital (loja): um por pessoa, com código do QR Code e entrada na portaria.
+    pedido = models.ForeignKey(
+        'PedidoIngressoRock', on_delete=models.SET_NULL, null=True, blank=True, related_name='ingressos',
+    )
+    codigo = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False)
+    presente_em = models.DateTimeField('Entrou em', null=True, blank=True)
 
     @property
     def valor_total(self):
@@ -914,6 +939,11 @@ class PedidoIngressoRock(ModeloDaOrganizacao):
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     nome_comprador = models.CharField(max_length=150)
     telefone = models.CharField(max_length=30, blank=True, null=True)
+    email = models.EmailField(blank=True, default='')
+    cpf = models.CharField(max_length=11, blank=True, default='')
+    # Loja: um nome por ingresso; cada nome vira um IngressoRock com QR Code ao pagar.
+    nomes_ingressos = models.JSONField(default=list, blank=True)
+    email_enviado_em = models.DateTimeField(blank=True, null=True)
     quantidade = models.PositiveIntegerField(default=1)
     valor_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='aguardando_pagamento')
@@ -1508,7 +1538,7 @@ def _registrar_auditoria_evento(*, tipo, descricao, entidade='', entidade_id=Non
 def garantir_acesso_usuario_para_user(sender, instance, created, raw=False, **kwargs):
     # Na organização do acesso em andamento (a mesma do Vínculo criado acima).
     # Sem organização definida, fica para quando alguém vincular o usuário.
-    if created and not raw and Organizacao.atual().pk:
+    if created and not raw and not getattr(instance, '_cliente_loja', False) and Organizacao.atual().pk:
         AcessoUsuario.objects.get_or_create(user=instance)
 
 

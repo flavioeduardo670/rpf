@@ -1,0 +1,9 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block content %}
+<h1>Ingressos</h1>
+{% for org in lojas %}
+<p><a class="btn btn-primary" href="{% url 'loja_vitrine' org=org.slug %}">{{ org.nome }}</a></p>
+{% empty %}
+<p class="muted">Nenhuma venda de ingressos aberta.</p>
+{% endfor %}
+{% endblock %}

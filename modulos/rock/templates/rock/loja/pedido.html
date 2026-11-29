@@ -1,0 +1,31 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Pedido {{ pedido.pk }}{% endblock %}
+{% block content %}
+<h1>{{ pedido.rock_evento.nome }}</h1>
+<p>Pedido {{ pedido.pk }} · {{ pedido.quantidade }} ingresso{{ pedido.quantidade|pluralize }} · <strong>R$ {{ pedido.valor_total|floatformat:2 }}</strong>
+    · <span class="loja-status{% if pedido.status == 'pago' %} loja-status--pago{% endif %}">{{ pedido.get_status_display }}</span></p>
+
+{% if pedido.status == 'pago' %}
+<section class="card">
+    <h2>Pagamento confirmado!</h2>
+    <p>Seus ingressos {% if pedido.email_enviado_em %}foram enviados para <strong>{{ pedido.email }}</strong>{% else %}estão abaixo (o email pode levar alguns minutos){% endif %}. Cada QR Code vale uma entrada.</p>
+    <ul>
+        {% for ingresso in ingressos %}
+        <li><a href="{% url 'loja_ingresso' org=loja.slug codigo=ingresso.codigo %}">{{ ingresso.nome }}</a></li>
+        {% endfor %}
+    </ul>
+</section>
+{% else %}
+<section class="card">
+    <h2>Pague com PIX</h2>
+    {% if qr_pix %}
+    <img class="loja-qr" src="{{ qr_pix }}" alt="QR Code do PIX">
+    <p><label for="copia-cola">PIX copia e cola</label>
+        <textarea id="copia-cola" rows="3" readonly onclick="this.select()">{{ pedido.payload_pix }}</textarea></p>
+    {% endif %}
+    <p class="muted">Assim que o pagamento for confirmado, esta página mostra seus ingressos e eles chegam no seu email. Ela se atualiza sozinha.</p>
+    <p>Ingressos para: {{ pedido.nomes_ingressos|join:", " }}</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block extra_js %}{% if pedido.status != 'pago' %}<script>setTimeout(function () { location.reload(); }, 10000);</script>{% endif %}{% endblock %}

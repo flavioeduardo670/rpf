@@ -1,0 +1,17 @@
+from django.urls import path
+
+from . import loja
+
+# Loja de ingressos: /ingressos/<organização>/... (páginas dos clientes, fora do sistema interno).
+urlpatterns = [
+    path('', loja.loja_inicio, name='loja_inicio'),
+    path('<slug:org>/', loja.vitrine, name='loja_vitrine'),
+    path('<slug:org>/cadastro/', loja.cadastro, name='loja_cadastro'),
+    path('<slug:org>/entrar/', loja.entrar, name='loja_entrar'),
+    path('<slug:org>/sair/', loja.sair, name='loja_sair'),
+    path('<slug:org>/evento/<int:evento_id>/', loja.evento, name='loja_evento'),
+    path('<slug:org>/pedido/<int:pedido_id>/', loja.pedido, name='loja_pedido'),
+    path('<slug:org>/meus-ingressos/', loja.meus_ingressos, name='loja_meus_ingressos'),
+    path('<slug:org>/ingresso/<str:codigo>/', loja.ingresso, name='loja_ingresso'),
+    path('<slug:org>/ingresso/<str:codigo>/qr.png', loja.ingresso_qr, name='loja_ingresso_qr'),
+]

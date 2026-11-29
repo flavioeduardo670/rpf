@@ -1,0 +1,14 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Criar conta{% endblock %}
+{% block content %}
+<h1>Criar conta</h1>
+<section class="card">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {{ form.as_p }}
+        <button class="btn btn-primary" type="submit">Criar conta</button>
+    </form>
+    <p class="muted">Já tem conta? <a href="{% url 'loja_entrar' org=loja.slug %}{% if next %}?next={{ next|urlencode }}{% endif %}">Entrar</a></p>
+</section>
+{% endblock %}
