@@ -1,0 +1,203 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Portaria {{ termos.do_evento }}{% endblock %}
+{% block page_title %}Portaria - {{ evento.nome }}{% endblock %}
+{% block page_subtitle %}Leia o QR Code do ingresso ou procure pelo nome.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .portaria { display: grid; gap: 16px; }
+    .portaria [hidden] { display: none !important; }
+    .portaria-contagem { font-size: 1.25rem; font-weight: 800; }
+    .portaria-video { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 3; max-width: 480px; width: 100%; }
+    .portaria-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .portaria-video::after { content: ''; position: absolute; inset: 18%; border: 3px solid var(--amarelo); border-radius: 8px; pointer-events: none; }
+    .portaria-video[hidden] { display: none; }
+    .portaria-resultado { border-radius: 10px; padding: 16px; font-size: 1.15rem; border: 2px solid var(--preto); }
+    .portaria-resultado[hidden] { display: none; }
+    .portaria-resultado strong { display: block; font-size: 1.6rem; }
+    .portaria-resultado--ok { background: var(--verde-fundo); color: var(--verde); border-color: var(--verde); }
+    .portaria-resultado--alerta { background: var(--amarelo-claro); }
+    .portaria-resultado--erro { background: var(--vermelho-fundo); color: var(--vermelho); border-color: var(--vermelho); }
+    .portaria-linha--entrou td { opacity: 0.55; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap portaria">
+    <div class="top">
+        <div class="actions">
+            <a class="btn light" href="{% url 'ingressos_rock' evento.id %}">Lista de ingressos</a>
+        </div>
+    </div>
+
+    <section class="panel">
+        <p class="portaria-contagem">Entraram <span id="portaria-entraram">{{ total_entraram }}</span> de <span id="portaria-pagos">{{ total_pagos }}</span></p>
+        <div id="portaria-resultado" class="portaria-resultado" role="status" aria-live="assertive" hidden></div>
+    </section>
+
+    {% if pode_registrar %}
+    <section class="panel">
+        <h2>Ler QR Code</h2>
+        <div class="actions">
+            <button type="button" class="btn btn-primary" id="portaria-abrir">Abrir câmera</button>
+            <button type="button" class="btn light" id="portaria-fechar" hidden>Fechar câmera</button>
+        </div>
+        <div class="portaria-video" id="portaria-video-wrap" hidden><video id="portaria-video" playsinline muted></video></div>
+        <canvas id="portaria-canvas" hidden></canvas>
+        <form id="portaria-form-codigo" class="rpf-form-linha" autocomplete="off">
+            <label for="portaria-codigo">Ou digite o código do ingresso</label>
+            <input type="text" id="portaria-codigo" name="codigo" placeholder="ex.: 3546B6B7" inputmode="text">
+            <button type="submit" class="btn">Registrar</button>
+        </form>
+    </section>
+    {% else %}
+    <section class="panel"><p class="muted">Você pode ver a lista, mas não registrar entradas (precisa da permissão de editar {{ termos.eventos }}).</p></section>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Lista de presença</h2>
+        <table>
+            <thead><tr><th>Nome</th><th>Qtd</th><th>Pagamento</th><th>Entrada</th></tr></thead>
+            <tbody>
+            {% for ingresso in ingressos %}
+            <tr id="ingresso-{{ ingresso.pk }}" class="{% if ingresso.presente_em %}portaria-linha--entrou{% endif %}">
+                <td>{{ ingresso.nome }}</td>
+                <td>{{ ingresso.quantidade_ingressos }}</td>
+                <td>{{ ingresso.get_status_pagamento_display }}</td>
+                <td data-entrada>
+                    {% if ingresso.presente_em %}Entrou {{ ingresso.presente_em|time:"H:i" }}
+                    {% elif pode_registrar and ingresso.status_pagamento == 'pago' %}<button type="button" class="btn light" data-registrar="{{ ingresso.pk }}">Entrou</button>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">Ninguém na lista ainda.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% csrf_token %}
+{% endblock %}
+
+{% block extra_js %}
+{% if pode_registrar %}
+<script src="{% static 'core/vendor/jsQR.js' %}"></script>
+<script>
+(() => {
+    const urlRegistrar = '{% url "portaria_rock_registrar" evento.id %}';
+    const csrf = document.querySelector('input[name=csrfmiddlewaretoken]').value;
+    const caixa = document.getElementById('portaria-resultado');
+    const video = document.getElementById('portaria-video');
+    const videoWrap = document.getElementById('portaria-video-wrap');
+    const canvas = document.getElementById('portaria-canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const btnAbrir = document.getElementById('portaria-abrir');
+    const btnFechar = document.getElementById('portaria-fechar');
+    let stream = null, lendo = false, ocupado = false, ultimo = '', ultimoEm = 0;
+
+    let detector = null;
+    try { if ('BarcodeDetector' in window) detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+
+    const CLASSES = { ok: 'portaria-resultado--ok', ja_entrou: 'portaria-resultado--alerta', ambiguo: 'portaria-resultado--alerta' };
+    const mostrar = (dados) => {
+        caixa.hidden = false;
+        caixa.className = 'portaria-resultado ' + (CLASSES[dados.resultado] || 'portaria-resultado--erro');
+        caixa.innerHTML = '';
+        const titulo = document.createElement('strong');
+        titulo.textContent = dados.nome ? dados.nome + (dados.quantidade > 1 ? ' (' + dados.quantidade + ')' : '') : (dados.resultado === 'ok' ? 'OK' : 'Atenção');
+        const texto = document.createElement('span');
+        texto.textContent = dados.mensagem;
+        caixa.append(titulo, texto);
+        if (dados.total_entraram !== undefined) document.getElementById('portaria-entraram').textContent = dados.total_entraram;
+        if (dados.resultado === 'ok' && dados.id) {
+            const linha = document.getElementById('ingresso-' + dados.id);
+            if (linha) {
+                linha.classList.add('portaria-linha--entrou');
+                linha.querySelector('[data-entrada]').textContent = 'Entrou ' + dados.presente_em;
+            }
+        }
+        if (navigator.vibrate) navigator.vibrate(dados.resultado === 'ok' ? 120 : [80, 60, 80]);
+    };
+
+    const registrar = async (campos) => {
+        ocupado = true;
+        try {
+            const corpo = new URLSearchParams(campos);
+            const resposta = await fetch(urlRegistrar, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: corpo, credentials: 'same-origin' });
+            mostrar(await resposta.json());
+        } catch (e) {
+            mostrar({ resultado: 'erro', mensagem: 'Sem conexão. Tente de novo.' });
+        } finally {
+            setTimeout(() => { ocupado = false; }, 1500);
+        }
+    };
+
+    const decodificar = async (fonte, largura, altura) => {
+        if (detector) {
+            try { const achados = await detector.detect(fonte); if (achados.length) return achados[0].rawValue; } catch (e) { /* jsQR */ }
+        }
+        if (typeof jsQR !== 'function') return null;
+        canvas.width = largura; canvas.height = altura;
+        ctx.drawImage(fonte, 0, 0, largura, altura);
+        const codigo = jsQR(ctx.getImageData(0, 0, largura, altura).data, largura, altura, { inversionAttempts: 'dontInvert' });
+        return codigo ? codigo.data : null;
+    };
+
+    const lerQuadro = async () => {
+        if (!lendo) return;
+        if (!ocupado && video.readyState >= 2 && video.videoWidth) {
+            const escala = Math.min(1, 800 / video.videoWidth);
+            const texto = await decodificar(video, Math.round(video.videoWidth * escala), Math.round(video.videoHeight * escala));
+            const agora = Date.now();
+            // O mesmo QR parado na frente da câmera não é lido de novo por alguns segundos.
+            if (texto && !(texto === ultimo && agora - ultimoEm < 4000)) {
+                ultimo = texto; ultimoEm = agora;
+                await registrar({ codigo: texto });
+            }
+        }
+        setTimeout(lerQuadro, 200);
+    };
+
+    const pararCamera = () => {
+        lendo = false;
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        stream = null; videoWrap.hidden = true; btnFechar.hidden = true; btnAbrir.hidden = false;
+    };
+
+    btnAbrir.addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            mostrar({ resultado: 'erro', mensagem: 'Este navegador não libera a câmera aqui (é preciso HTTPS). Digite o código.' });
+            return;
+        }
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        } catch (e) {
+            mostrar({ resultado: 'erro', mensagem: 'Não foi possível abrir a câmera. Permita o acesso ou digite o código.' });
+            return;
+        }
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        videoWrap.hidden = false; btnFechar.hidden = false; btnAbrir.hidden = true;
+        lendo = true;
+        lerQuadro();
+    });
+    btnFechar.addEventListener('click', pararCamera);
+
+    document.getElementById('portaria-form-codigo').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const campo = document.getElementById('portaria-codigo');
+        if (campo.value.trim()) registrar({ codigo: campo.value.trim() });
+        campo.value = '';
+    });
+
+    document.addEventListener('click', (e) => {
+        const botao = e.target.closest('[data-registrar]');
+        if (botao) registrar({ ingresso: botao.dataset.registrar });
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}
