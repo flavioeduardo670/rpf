@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, DecimalField, ExpressionWrapper, F, Sum, When
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 
 from django.forms import inlineformset_factory
@@ -154,3 +155,47 @@ def comprar_rocks(request):
         pix_payload = pedido_pagamento.payload_pix
         logger.info('Pedido rock criado', extra={'pedido_id': pedido_pagamento.id})
     return render(request, 'rock/comprar_rocks.html', {'morador': morador, 'eventos': eventos, 'compra_form': compra_form, 'pedido_pagamento': pedido_pagamento, 'qr_code_data_uri': qr_code_data_uri, 'pix_recebimentos': pix_recebimentos, 'pix_payload': pix_payload, 'meus_pedidos': PedidoIngressoRock.objects.filter(usuario=request.user).order_by('-criado_em')[:10]})
+
+
+# =========================
+# PORTARIA
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def portaria(request, evento_id):
+    """Entrada no evento: lê o QR Code do ingresso pela câmera ou busca pelo nome."""
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    ingressos = IngressoRock.objects.filter(rock_evento=evento).order_by('nome')
+    pagos = [i for i in ingressos if i.status_pagamento == 'pago']
+    return render(request, 'rock/portaria.html', {
+        'evento': evento,
+        'ingressos': ingressos,
+        'total_pagos': sum(i.quantidade_ingressos for i in pagos),
+        'total_entraram': sum(i.quantidade_ingressos for i in pagos if i.presente_em),
+        'pode_registrar': can_edit(request, 'acesso_rock_editar'),
+    })
+
+
+@setor_required(group_name='Rock', morador_edit_attr='acesso_rock_editar')
+def portaria_registrar(request, evento_id):
+    """POST (código do QR, código curto ou id do ingresso) -> JSON com o resultado da entrada."""
+    from django.http import JsonResponse
+
+    from core.services.ingressos import registrar_entrada
+
+    if request.method != 'POST':
+        return JsonResponse({'resultado': 'erro', 'mensagem': 'Use POST.'}, status=405)
+    if not can_edit(request, 'acesso_rock_editar'):
+        raise PermissionDenied('Voce nao tem permissao para registrar entradas.')
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    retorno = registrar_entrada(evento, texto=request.POST.get('codigo', ''), ingresso_id=request.POST.get('ingresso') or None)
+    ingresso = retorno.pop('ingresso')
+    if ingresso is not None:
+        retorno.update({
+            'id': ingresso.pk, 'nome': ingresso.nome, 'quantidade': ingresso.quantidade_ingressos,
+            'presente_em': timezone.localtime(ingresso.presente_em).strftime('%H:%M') if ingresso.presente_em else '',
+        })
+    pagos = IngressoRock.objects.filter(rock_evento=evento, status_pagamento='pago')
+    retorno['total_entraram'] = sum(i.quantidade_ingressos for i in pagos if i.presente_em)
+    retorno['total_pagos'] = sum(i.quantidade_ingressos for i in pagos)
+    return JsonResponse(retorno)

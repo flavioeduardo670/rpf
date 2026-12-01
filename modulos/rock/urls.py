@@ -11,4 +11,6 @@ urlpatterns = [
     path('<int:evento_id>/lotes/', views.lotes_rock, name='lotes_rock'),
     path('<int:evento_id>/ingressos/', views.ingressos_rock, name='ingressos_rock'),
     path('<int:evento_id>/ingressos/pdf/', views.exportar_ingressos_rock_pdf, name='exportar_ingressos_rock_pdf'),
+    path('<int:evento_id>/portaria/', views.portaria, name='portaria_rock'),
+    path('<int:evento_id>/portaria/registrar/', views.portaria_registrar, name='portaria_rock_registrar'),
 ]

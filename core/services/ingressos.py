@@ -73,3 +73,59 @@ def enviar_ingressos_por_email(pedido) -> bool:
     pedido.email_enviado_em = timezone.now()
     pedido.save(update_fields=['email_enviado_em'])
     return True
+
+
+# =========================
+# PORTARIA (entrada no evento)
+# =========================
+
+import re  # noqa: E402
+
+_CODIGO_COMPLETO = re.compile(r'([0-9a-f]{32})')
+
+
+def _extrair_codigo(texto: str) -> str:
+    """Aceita o conteúdo do QR Code, o link do ingresso ou os 8 caracteres impressos."""
+    texto = (texto or '').strip().lower()
+    achado = _CODIGO_COMPLETO.search(texto)
+    if achado:
+        return achado.group(1)
+    return re.sub(r'[^0-9a-f]', '', texto)
+
+
+def registrar_entrada(evento, texto: str = '', ingresso_id=None) -> dict:
+    """Marca a entrada de um ingresso no evento. Nunca deixa o mesmo ingresso entrar duas vezes.
+
+    Devolve {'resultado': ok | ja_entrou | outro_evento | nao_pago | nao_encontrado | ambiguo,
+             'mensagem': str, 'ingresso': IngressoRock | None}.
+    """
+    from django.db import transaction
+
+    from core.models import IngressoRock
+
+    with transaction.atomic():
+        base = IngressoRock.objects.select_for_update().select_related('rock_evento')
+        ingresso = None
+        if ingresso_id:
+            ingresso = base.filter(pk=ingresso_id, rock_evento=evento).first()
+        else:
+            codigo = _extrair_codigo(texto)
+            if len(codigo) == 32:
+                ingresso = base.filter(codigo=codigo).first()
+            elif len(codigo) >= 6:
+                candidatos = list(base.filter(rock_evento=evento, codigo__startswith=codigo)[:2])
+                if len(candidatos) > 1:
+                    return {'resultado': 'ambiguo', 'mensagem': 'Código curto bate com mais de um ingresso. Leia o QR Code.', 'ingresso': None}
+                ingresso = candidatos[0] if candidatos else None
+        if ingresso is None:
+            return {'resultado': 'nao_encontrado', 'mensagem': 'Ingresso não encontrado.', 'ingresso': None}
+        if ingresso.rock_evento_id != evento.pk:
+            return {'resultado': 'outro_evento', 'mensagem': f'Este ingresso é de outro evento: {ingresso.rock_evento.nome}.', 'ingresso': ingresso}
+        if ingresso.status_pagamento != 'pago':
+            return {'resultado': 'nao_pago', 'mensagem': 'Ingresso ainda não pago.', 'ingresso': ingresso}
+        if ingresso.presente_em:
+            hora = timezone.localtime(ingresso.presente_em).strftime('%H:%M')
+            return {'resultado': 'ja_entrou', 'mensagem': f'Já entrou às {hora}.', 'ingresso': ingresso}
+        ingresso.presente_em = timezone.now()
+        ingresso.save(update_fields=['presente_em'])
+        return {'resultado': 'ok', 'mensagem': 'Entrada liberada.', 'ingresso': ingresso}
