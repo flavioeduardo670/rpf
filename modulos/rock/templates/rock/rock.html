@@ -4,144 +4,230 @@
 
 {% block title %}{{ termos.Eventos }}{% endblock %}
 {% block page_title %}{{ termos.Eventos }}{% endblock %}
-{% block page_subtitle %}{{ termos.Os_eventos }} {{ termos.do_local }}: datas, ingressos e gastos.{% endblock %}
+{% block page_subtitle %}{{ termos.Os_eventos }} {{ termos.do_local }}: datas, ingressos, lotes e gastos.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .rock-topo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    @media (max-width: 900px) { .rock-topo { grid-template-columns: 1fr; } }
+    .rock-novo > summary { list-style: none; cursor: pointer; display: grid; place-items: center; min-height: 160px; font-size: clamp(1.4rem, 1rem + 1.5vw, 2rem); font-weight: 800; text-transform: uppercase; border: 2px dashed var(--cinza-borda); border-radius: 8px; color: var(--cinza-texto); }
+    .rock-novo > summary::-webkit-details-marker { display: none; }
+    .rock-novo[open] > summary { min-height: 0; padding: 8px; font-size: 1.1rem; border-style: solid; color: var(--preto); margin-bottom: 12px; }
+    .rock-proximos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .rock-proximos li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--cinza-linha); border-radius: 6px; }
+    .rock-proximos li[aria-current="true"] { border: 2px solid var(--preto); background: var(--amarelo-claro); }
+    .rock-proximos a.rock-nome { font-weight: 700; color: var(--preto); }
+    .rock-proximos .rock-data { font-variant-numeric: tabular-nums; color: var(--cinza-texto); }
+    .rock-numeros { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 12px; }
+    .rock-numeros strong { display: block; font-size: 1.3rem; }
+    .rock-abas { display: flex; gap: 6px; border-bottom: 2px solid var(--preto); margin: 12px 0; }
+    .rock-abas button { border: 2px solid var(--preto); border-bottom: none; border-radius: 8px 8px 0 0; background: var(--branco); color: var(--preto); padding: 6px 16px; font-weight: 700; cursor: pointer; }
+    .rock-abas button[aria-selected="true"] { background: var(--preto); color: var(--branco); }
+    .rock-aba[hidden] { display: none; }
+    .rock-lote-form { display: contents; }
+    .rock-lote-form input { width: 100%; min-width: 70px; }
+    .rock-link-loja { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .rock-link-loja input { flex: 1 1 260px; }
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="wrap app-wrap">
-    <div class="top app-topbar">
+    <div class="rock-topo">
+        <section class="panel app-card">
+            {% if can_edit_rock %}
+            <details class="rock-novo"{% if abrir_rock_novo %} open{% endif %}>
+                <summary>+ {{ termos.Novo_evento }}</summary>
+                <form method="post">
+                    {% csrf_token %}
+                    <h3>Dados da festa</h3>
+                    {{ evento_form.as_p }}
+
+                    <h3>Bebidas e itens {{ termos.do_evento }}</h3>
+                    {{ itens_formset.management_form }}
+                    <div class="table-wrap">
+                        <table data-no-enhance="true">
+                            <tr><th>Despesas</th><th>Quantidade</th><th>Valor unitario</th><th>Observacao</th><th>Excluir</th></tr>
+                            <tbody id="rock-itens-body">
+                            {% for form in itens_formset %}
+                            <tr>
+                                <td>{{ form.produto }}</td>
+                                <td>{{ form.quantidade }}</td>
+                                <td>{{ form.valor_unitario }}</td>
+                                <td>{{ form.observacao }}</td>
+                                <td class="row-actions">
+                                    <button type="button" class="btn btn-danger" data-remove-row>Excluir</button>
+                                    <span style="display:none;">{{ form.DELETE }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" class="btn btn-add" id="add-rock-item">Adicionar linha</button>
+                    <button type="submit" class="btn btn-primary">Salvar {{ termos.evento }}</button>
+                </form>
+            </details>
+            {% else %}
+            <h2>{{ termos.Novo_evento }}</h2>
+            <p class="muted">Somente visualização. Para cadastrar {{ termos.evento }}, peça acesso de edição.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel app-card">
+            <h2>{{ termos.Proximos_eventos }}</h2>
+            <ul class="rock-proximos">
+                {% for evento in proximos %}
+                <li{% if painel and painel.evento.pk == evento.pk %} aria-current="true"{% endif %}>
+                    <a class="rock-nome" href="?rock={{ evento.pk }}#painel">{{ evento.nome }}</a>
+                    <span class="rock-data">{{ evento.data|date:"d/m" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% endif %}</span>
+                    {% if can_edit_rock %}<a class="btn light" href="{% url 'editar_rock' evento.id %}">Editar</a>{% endif %}
+                </li>
+                {% empty %}
+                <li>{{ termos.Nenhum_evento }} {% concorda 'marcado' 'evento' %}.</li>
+                {% endfor %}
+            </ul>
+            {% if anteriores %}
+            <details>
+                <summary>{{ termos.Eventos }} anteriores ({{ anteriores|length }})</summary>
+                <ul class="rock-proximos">
+                    {% for evento in anteriores %}
+                    <li{% if painel and painel.evento.pk == evento.pk %} aria-current="true"{% endif %}>
+                        <a class="rock-nome" href="?rock={{ evento.pk }}#painel">{{ evento.nome }}</a>
+                        <span class="rock-data">{{ evento.data|date:"d/m/Y" }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+        </section>
     </div>
 
-    <section class="panel app-card">
-        <h2>{{ termos.Novo_evento }}</h2>
-        {% if can_edit_rock %}
-        <form method="post">
-            {% csrf_token %}
-            <h3>Dados da festa</h3>
-            {{ evento_form.as_p }}
+    {% if painel %}
+    {% with evento=painel.evento %}
+    <section class="panel app-card" id="painel">
+        <h2>{{ evento.nome }}</h2>
+        <p class="muted">{{ evento.data|date:"l, d/m/Y" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% if evento.horario_fim %} às {{ evento.horario_fim|time:"H:i" }}{% endif %}{% endif %} · {{ evento.get_tipo_display }}</p>
+        <div class="rock-numeros">
+            <span><strong>{{ painel.pessoas_pagas }}</strong>ingressos pagos</span>
+            <span><strong>{{ painel.pessoas_pendentes }}</strong>pendentes</span>
+            <span><strong>{{ painel.entraram }}</strong>entraram</span>
+            <span><strong>R$&nbsp;{{ painel.arrecadado|floatformat:2 }}</strong>arrecadado</span>
+            <span><strong>R$&nbsp;{{ painel.total_gasto|floatformat:2 }}</strong>gasto</span>
+        </div>
+        <div class="actions">
+            <a class="btn" href="{% url 'ingressos_rock' evento.id %}">Gerenciar lista</a>
+            <a class="btn" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
+            <a class="btn" href="{% url 'exportar_planilha_rock' evento.id %}">Exportar planilha</a>
+            <a class="btn light" href="{% url 'exportar_planilha_rock' evento.id %}?modelo=1">Modelo em branco</a>
+            {% if 'calendario' in modulos_ativos %}<a class="btn light" href="{% url 'calendario' %}?mes={{ painel.mes_calendario }}">Ver no calendário</a>{% endif %}
+            <a class="btn light" href="{% url 'agenda_rock' evento.id %}">Adicionar à minha agenda</a>
+            {% if can_edit_rock %}<a class="btn light" href="{% url 'editar_rock' evento.id %}">Editar</a>{% endif %}
+        </div>
+        {% if evento.tipo == 'nosso' %}
+        <p class="rock-link-loja"><label for="rock-link-loja">Link da loja para divulgar:</label>
+            <input id="rock-link-loja" type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'loja_evento' org=organizacao.slug evento_id=evento.pk %}">
+            <button type="button" class="btn light" data-copiar="rock-link-loja">Copiar</button></p>
+        {% endif %}
 
-            <h3>Bebidas e itens {{ termos.do_evento }}</h3>
-            {{ itens_formset.management_form }}
+        <h3>Modelo da planilha</h3>
+        <div class="rock-abas" role="tablist">
+            <button type="button" role="tab" id="aba-lista" aria-controls="lista" aria-selected="true">Lista</button>
+            <button type="button" role="tab" id="aba-lotes" aria-controls="lotes" aria-selected="false">Lotes</button>
+        </div>
+
+        <div class="rock-aba" id="lista" role="tabpanel" aria-labelledby="aba-lista">
             <div class="table-wrap">
                 <table>
+                    <thead><tr><th>Nome</th><th>Qtd</th><th>Lote</th><th>Pagamento</th><th>Entrada</th></tr></thead>
+                    <tbody>
+                    {% for ingresso in painel.ingressos %}
                     <tr>
-                        <th>Despesas</th>
-                        <th>Quantidade</th>
-                        <th>Valor unitario</th>
-                        <th>Total</th>
-                        <th>Observacao</th>
-                        <th>Excluir</th>
+                        <td>{{ ingresso.nome }}</td>
+                        <td>{{ ingresso.quantidade_ingressos }}</td>
+                        <td>{{ ingresso.observacao|default:""|cut:"Lote: " }}</td>
+                        <td>{{ ingresso.get_status_pagamento_display }}</td>
+                        <td>{% if ingresso.presente_em %}{{ ingresso.presente_em|date:"d/m H:i" }}{% else %}—{% endif %}</td>
                     </tr>
-                    <tbody id="rock-itens-body">
-                    {% for form in itens_formset %}
-                    <tr>
-                        <td>{{ form.produto }}</td>
-                        <td>{{ form.quantidade }}</td>
-                        <td>{{ form.valor_unitario }}</td>
-                        <td>-</td>
-                        <td>{{ form.observacao }}</td>
-                        <td class="row-actions">
-                            <button type="button" class="btn btn-danger" data-remove-row>Excluir</button>
-                            <span style="display:none;">{{ form.DELETE }}</span>
-                        </td>
-                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="empty">Ninguém na lista ainda.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
-            <button type="button" class="btn btn-add" id="add-rock-item">Adicionar linha</button>
-
-            <button type="submit">Salvar {{ termos.evento }}</button>
-        </form>
-        {% else %}
-        <p>Somente visualizacao. Para cadastrar {{ termos.evento }}, solicite acesso de edicao.</p>
-        {% endif %}
-    </section>
-
-    <section class="panel app-card">
-        <h2>{{ termos.Eventos }} {% concorda 'registrado' 'eventos' %}</h2>
-        <div class="table-wrap">
-            <table>
-                <tr>
-                    <th>Nome</th>
-                    <th>Tipo</th>
-                    <th>Pessoas</th>
-                    <th>Data</th>
-                    <th>Horario</th>
-                    <th>Valor arrecadado</th>
-                    <th>Total gasto</th>
-                    <th>Lotes</th>
-                    <th>Acoes</th>
-                </tr>
-                {% for evento in eventos %}
-                <tr>
-                    <td>{{ evento.nome }}</td>
-                    <td>{{ evento.get_tipo_display }}</td>
-                    <td>{{ evento.quantidade_pessoas }}</td>
-                    <td>{{ evento.data }}</td>
-                    <td>
-                        {% if evento.horario_inicio %}{{ evento.horario_inicio }}{% else %}-{% endif %}
-                        {% if evento.horario_fim %} - {{ evento.horario_fim }}{% endif %}
-                    </td>
-                    <td>R$&nbsp;{{ evento.valor_arrecadado }}</td>
-                    <td>R$&nbsp;{{ evento.total_gasto|floatformat:2 }}</td>
-                    <td>
-                        {% for lote in evento.lotes_resumo %}
-                        <div>{{ lote.nome }} - Qtd: {{ lote.quantidade_total }} -&nbsp;R$&nbsp;{{ lote.preco }}</div>
-                        {% empty %}
-                        <div>-</div>
-                        {% endfor %}
-                    </td>
-                    <td>
-                        <div class="evento-actions">
-                        <a class="btn" href="{% url 'ingressos_rock' evento.id %}">Ingressos</a>
-                        <a class="btn" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
-                        {% if can_edit_rock %}
-                        <a class="btn" href="{% url 'lotes_rock' evento.id %}">Lotes</a>
-                        {% endif %}
-                        {% if can_edit_rock %}
-                        <a class="btn" href="{% url 'editar_rock' evento.id %}">Editar</a>
-                        {% endif %}
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="9" class="empty">{{ termos.Nenhum_evento }} {% concorda 'registrado' 'evento' %}.</td></tr>
-                {% endfor %}
-            </table>
         </div>
-        <p class="muted">Total gasto (todos {{ termos.os_eventos }}): R$&nbsp;{{ total_gasto|floatformat:2 }}</p>
-    </section>
 
-    <section class="panel app-card">
-        <h2>Gastos por {{ termos.evento }} (almoxarifado)</h2>
+        <div class="rock-aba" id="lotes" role="tabpanel" aria-labelledby="aba-lotes" hidden>
+            <p class="muted">Valores e quantidade de cada lote. A quantidade não pode ficar menor que o já vendido.</p>
+            <div class="table-wrap">
+                <table data-no-enhance="true">
+                    <thead><tr><th>Lote</th><th>Quantidade</th><th>Preço (R$)</th><th>Vendidos</th><th>Disponíveis</th><th></th></tr></thead>
+                    <tbody>
+                    {% for lote in painel.lotes %}
+                    <tr>
+                        {% if can_edit_rock %}
+                        <td><input form="lote-{{ lote.pk }}" type="text" name="nome" value="{{ lote.nome }}" maxlength="100" required aria-label="Nome do lote"></td>
+                        <td><input form="lote-{{ lote.pk }}" type="number" name="quantidade_total" value="{{ lote.quantidade_total }}" min="{{ lote.quantidade_vendida|default:1 }}" required aria-label="Quantidade de {{ lote.nome }}"></td>
+                        <td><input form="lote-{{ lote.pk }}" type="number" name="preco" value="{{ lote.preco|stringformat:'.2f' }}" min="0" step="0.01" required aria-label="Preço de {{ lote.nome }}"></td>
+                        {% else %}
+                        <td>{{ lote.nome }}</td><td>{{ lote.quantidade_total }}</td><td>{{ lote.preco|floatformat:2 }}</td>
+                        {% endif %}
+                        <td>{{ lote.quantidade_vendida }}</td>
+                        <td>{{ lote.quantidade_disponivel }}</td>
+                        <td>
+                            {% if can_edit_rock %}
+                            <form id="lote-{{ lote.pk }}" method="post" action="{% url 'salvar_lote_rock' evento.id %}" class="rpf-form-linha">
+                                {% csrf_token %}<input type="hidden" name="lote" value="{{ lote.pk }}">
+                                <button type="submit" class="btn">Salvar</button>
+                            </form>
+                            {% if not lote.quantidade_vendida %}
+                            <form method="post" action="{% url 'salvar_lote_rock' evento.id %}" onsubmit="return confirm('Excluir o lote {{ lote.nome|escapejs }}?');">
+                                {% csrf_token %}<button type="submit" class="btn light btn-danger" name="excluir" value="{{ lote.pk }}">Excluir</button>
+                            </form>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if can_edit_rock %}
+                    <tr>
+                        <td><input form="lote-novo" type="text" name="nome" maxlength="100" placeholder="Novo lote" required aria-label="Nome do novo lote"></td>
+                        <td><input form="lote-novo" type="number" name="quantidade_total" min="1" required aria-label="Quantidade do novo lote"></td>
+                        <td><input form="lote-novo" type="number" name="preco" min="0" step="0.01" required aria-label="Preço do novo lote"></td>
+                        <td colspan="2"></td>
+                        <td><form id="lote-novo" method="post" action="{% url 'salvar_lote_rock' evento.id %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Adicionar</button></form></td>
+                    </tr>
+                    {% elif not painel.lotes %}
+                    <tr><td colspan="6" class="empty">Nenhum lote cadastrado.</td></tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    {% endwith %}
+    {% endif %}
+
+    <details class="panel app-card">
+        <summary><strong>Gastos por {{ termos.evento }} (almoxarifado)</strong> · total geral R$&nbsp;{{ total_gasto|floatformat:2 }}</summary>
         <div class="table-wrap">
             <table>
-                <tr>
-                    <th>{{ termos.Evento }}</th>
-                    <th>Item</th>
-                    <th>Quantidade</th>
-                    <th>Data</th>
-                </tr>
+                <tr><th>{{ termos.Evento }}</th><th>Item</th><th>Quantidade</th><th>Data</th></tr>
                 {% for consumo in consumos_rock %}
-                <tr>
-                    <td>{{ consumo.rock_evento.nome }}</td>
-                    <td>{{ consumo.produto.nome }}</td>
-                    <td>{{ consumo.quantidade }}</td>
-                    <td>{{ consumo.data }}</td>
-                </tr>
+                <tr><td>{{ consumo.rock_evento.nome }}</td><td>{{ consumo.produto.nome }}</td><td>{{ consumo.quantidade }}</td><td>{{ consumo.data }}</td></tr>
                 {% empty %}
                 <tr><td colspan="4" class="empty">Nenhum gasto registrado.</td></tr>
                 {% endfor %}
             </table>
         </div>
-    </section>
+    </details>
 </div>
+{% if can_edit_rock %}
 <template id="rock-item-template">
     <tr>
         <td>{{ itens_formset.empty_form.produto }}</td>
         <td>{{ itens_formset.empty_form.quantidade }}</td>
         <td>{{ itens_formset.empty_form.valor_unitario }}</td>
-        <td>-</td>
         <td>{{ itens_formset.empty_form.observacao }}</td>
         <td class="row-actions">
             <button type="button" class="btn btn-danger" data-remove-row>Excluir</button>
@@ -149,49 +235,62 @@
         </td>
     </tr>
 </template>
+{% endif %}
 <script>
-const rockBody = document.getElementById('rock-itens-body');
-const addRockItemBtn = document.getElementById('add-rock-item');
-const rockTemplate = document.getElementById('rock-item-template');
-const totalForms = document.getElementById('id_rockitem_set-TOTAL_FORMS') || document.querySelector('input[name$=\"-TOTAL_FORMS\"]');
-
-const addRow = () => {
-    if (!rockBody || !rockTemplate || !totalForms) return;
-    const formCount = Number.parseInt(totalForms.value, 10) || rockBody.querySelectorAll('tr').length;
-    const clone = rockTemplate.content.cloneNode(true);
-    clone.querySelectorAll('input, select, textarea').forEach(input => {
-        input.name = input.name.replace('__prefix__', formCount);
-        input.id = input.id.replace('__prefix__', formCount);
-        if (input.type === 'checkbox') {
-            input.checked = false;
-        } else {
-            input.value = '';
-        }
-    });
-    rockBody.appendChild(clone);
-    totalForms.value = formCount + 1;
-};
-
-const removeRow = (row) => {
-    const deleteInput = row.querySelector('input[type=\"checkbox\"]');
-    if (deleteInput) {
-        deleteInput.checked = true;
-        row.style.display = 'none';
-    } else {
-        row.remove();
+(() => {
+    // Abas Lista / Lotes (o endereço guarda a aba: #lista, #lotes).
+    const abas = document.querySelectorAll('.rock-abas [role=tab]');
+    const mostrar = (id) => {
+        abas.forEach((aba) => {
+            const ativa = aba.getAttribute('aria-controls') === id;
+            aba.setAttribute('aria-selected', ativa ? 'true' : 'false');
+            document.getElementById(aba.getAttribute('aria-controls')).hidden = !ativa;
+        });
+    };
+    abas.forEach((aba) => aba.addEventListener('click', () => {
+        mostrar(aba.getAttribute('aria-controls'));
+        history.replaceState(null, '', '#' + aba.getAttribute('aria-controls'));
+    }));
+    if (location.hash === '#lotes') mostrar('lotes');
+    if (location.hash === '#lotes' || location.hash === '#lista') {
+        const painel = document.getElementById('painel');
+        if (painel) painel.scrollIntoView();
     }
-};
 
-if (rockBody) {
-    rockBody.addEventListener('click', (event) => {
-        const btn = event.target.closest('[data-remove-row]');
-        if (!btn) return;
-        removeRow(btn.closest('tr'));
+    document.addEventListener('click', (e) => {
+        const botao = e.target.closest('[data-copiar]');
+        if (!botao) return;
+        const campo = document.getElementById(botao.dataset.copiar);
+        campo.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(campo.value) : Promise.reject()).then(
+            () => { botao.textContent = 'Copiado!'; }, () => { document.execCommand('copy'); botao.textContent = 'Copiado!'; });
     });
-}
 
-if (addRockItemBtn) {
-    addRockItemBtn.addEventListener('click', addRow);
-}
+    // Linhas de bebidas/itens do rock novo.
+    const corpo = document.getElementById('rock-itens-body');
+    const modelo = document.getElementById('rock-item-template');
+    const total = document.querySelector('input[name$="-TOTAL_FORMS"]');
+    const botaoAdd = document.getElementById('add-rock-item');
+    if (botaoAdd && corpo && modelo && total) {
+        botaoAdd.addEventListener('click', () => {
+            const n = Number.parseInt(total.value, 10) || corpo.querySelectorAll('tr').length;
+            const copia = modelo.content.cloneNode(true);
+            copia.querySelectorAll('input, select, textarea').forEach((campo) => {
+                campo.name = campo.name.replace('__prefix__', n);
+                campo.id = campo.id.replace('__prefix__', n);
+                if (campo.type === 'checkbox') campo.checked = false; else campo.value = '';
+            });
+            corpo.appendChild(copia);
+            total.value = n + 1;
+        });
+        corpo.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-remove-row]');
+            if (!btn) return;
+            const linha = btn.closest('tr');
+            const apagar = linha.querySelector('input[type="checkbox"]');
+            if (apagar) { apagar.checked = true; linha.style.display = 'none'; } else { linha.remove(); }
+        });
+    }
+})();
 </script>
 {% endblock %}

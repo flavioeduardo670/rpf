@@ -12,5 +12,8 @@ urlpatterns = [
     path('<int:evento_id>/ingressos/', views.ingressos_rock, name='ingressos_rock'),
     path('<int:evento_id>/ingressos/pdf/', views.exportar_ingressos_rock_pdf, name='exportar_ingressos_rock_pdf'),
     path('<int:evento_id>/portaria/', views.portaria, name='portaria_rock'),
+    path('<int:evento_id>/lotes/salvar/', views.salvar_lote_rock, name='salvar_lote_rock'),
+    path('<int:evento_id>/planilha.xlsx', views.exportar_planilha_rock, name='exportar_planilha_rock'),
+    path('<int:evento_id>/agenda.ics', views.agenda_rock, name='agenda_rock'),
     path('<int:evento_id>/portaria/registrar/', views.portaria_registrar, name='portaria_rock_registrar'),
 ]

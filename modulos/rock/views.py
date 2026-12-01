@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, DecimalField, ExpressionWrapper, F, Sum, When
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 
@@ -42,32 +43,136 @@ def _sync_consumo_rock(item, data_consumo):
         item.save(update_fields=['consumo'])
 
 
+def _totais_gastos_por_rock():
+    total_expr = ExpressionWrapper(Case(When(quantidade__gt=0, then=F('quantidade') * F('valor')), default=F('valor'), output_field=DecimalField(max_digits=12, decimal_places=2)), output_field=DecimalField(max_digits=12, decimal_places=2))
+    return {i['rock_evento_id']: i['total'] for i in NotaFiscal.objects.filter(setor='compras', categoria_compra='rock', rock_evento__isnull=False, tipo_item='Bem de Troca').annotate(total_valor=total_expr).values('rock_evento_id').annotate(total=Sum('total_valor'))}
+
+
+def _painel_do_rock(evento, total_gasto):
+    """Números e listas do rock selecionado (abas Lista e Lotes)."""
+    ingressos = list(IngressoRock.objects.filter(rock_evento=evento).order_by('nome'))
+    pagos = [i for i in ingressos if i.status_pagamento == 'pago']
+    return {
+        'evento': evento,
+        'ingressos': ingressos,
+        'lotes': list(LoteIngressoRock.objects.filter(rock_evento=evento).order_by('id')),
+        'pessoas_pagas': sum(i.quantidade_ingressos for i in pagos),
+        'pessoas_pendentes': sum(i.quantidade_ingressos for i in ingressos if i.status_pagamento != 'pago'),
+        'entraram': sum(i.quantidade_ingressos for i in pagos if i.presente_em),
+        'arrecadado': sum((i.valor_total for i in pagos), Decimal('0.00')),
+        'total_gasto': total_gasto,
+        'mes_calendario': evento.data.strftime('%Y-%m'),
+    }
+
+
 @setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
 def rock(request):
+    """Página do rock: rock novo + próximos rocks, e o painel do rock escolhido (lista, lotes, planilha, agenda)."""
     can_edit_rock = can_edit(request, 'acesso_rock_editar')
     evento_form = RockEventoForm(request.POST or None)
     itens_formset = RockItemFormSet(request.POST or None)
-    if request.method == 'POST' and evento_form.is_valid() and itens_formset.is_valid():
-        evento = evento_form.save()
-        itens_formset.instance = evento
-        for item in itens_formset.deleted_objects:
-            remover_consumo_e_devolver_estoque(getattr(item, 'consumo', None)); item.delete()
-        for item in itens_formset.save(commit=False):
-            item.rock_evento = evento
-            item.save()
-            _sync_consumo_rock(item, evento.data)
-        return redirect('rock')
+    if request.method == 'POST':
+        if not can_edit_rock:
+            raise PermissionDenied('Voce nao tem permissao para cadastrar rocks.')
+        if evento_form.is_valid() and itens_formset.is_valid():
+            evento = evento_form.save()
+            itens_formset.instance = evento
+            for item in itens_formset.deleted_objects:
+                remover_consumo_e_devolver_estoque(getattr(item, 'consumo', None)); item.delete()
+            for item in itens_formset.save(commit=False):
+                item.rock_evento = evento
+                item.save()
+                _sync_consumo_rock(item, evento.data)
+            messages.success(request, f'{evento.nome} cadastrado.')
+            return redirect(f"{reverse('rock')}?rock={evento.pk}#painel")
 
-    eventos = RockEvento.objects.prefetch_related('itens', 'lotes').order_by('-data')
+    hoje = timezone.localdate()
+    proximos = list(RockEvento.objects.filter(data__gte=hoje).order_by('data', 'horario_inicio'))
+    anteriores = list(RockEvento.objects.filter(data__lt=hoje).order_by('-data')[:30])
+    gastos = _totais_gastos_por_rock()
+    escolhido_id = request.GET.get('rock')
+    selecionado = None
+    if escolhido_id and str(escolhido_id).isdigit():
+        selecionado = RockEvento.objects.filter(pk=escolhido_id).first()
+    if selecionado is None:
+        selecionado = proximos[0] if proximos else (anteriores[0] if anteriores else None)
+
     consumos_rock = ConsumoEstoque.objects.filter(setor='rock', rock_evento__isnull=False).select_related('rock_evento', 'produto').order_by('-data', '-id')
-    total_expr = ExpressionWrapper(Case(When(quantidade__gt=0, then=F('quantidade') * F('valor')), default=F('valor'), output_field=DecimalField(max_digits=12, decimal_places=2)), output_field=DecimalField(max_digits=12, decimal_places=2))
-    total_por_rock = {i['rock_evento_id']: i['total'] for i in NotaFiscal.objects.filter(setor='compras', categoria_compra='rock', rock_evento__isnull=False, tipo_item='Bem de Troca').annotate(total_valor=total_expr).values('rock_evento_id').annotate(total=Sum('total_valor'))}
-    total_gasto = Decimal('0.00')
-    for evento in eventos:
-        evento.total_gasto = total_por_rock.get(evento.id) or Decimal('0.00')
-        evento.lotes_resumo = list(evento.lotes.all())
-        total_gasto += evento.total_gasto
-    return render(request, 'rock/rock.html', {'evento_form': evento_form, 'itens_formset': itens_formset, 'eventos': eventos, 'consumos_rock': consumos_rock, 'can_edit_rock': can_edit_rock, 'total_gasto': total_gasto})
+    return render(request, 'rock/rock.html', {
+        'evento_form': evento_form,
+        'itens_formset': itens_formset,
+        'proximos': proximos,
+        'anteriores': anteriores,
+        'painel': _painel_do_rock(selecionado, gastos.get(selecionado.pk) or Decimal('0.00')) if selecionado else None,
+        'consumos_rock': consumos_rock,
+        'can_edit_rock': can_edit_rock,
+        'total_gasto': sum(gastos.values(), Decimal('0.00')),
+        'abrir_rock_novo': request.method == 'POST' or not (proximos or anteriores),
+    })
+
+
+@setor_required(group_name='Rock', morador_edit_attr='acesso_rock_editar')
+def salvar_lote_rock(request, evento_id):
+    """Aba Lotes: cria, edita (nome, quantidade, preço) ou exclui um lote, sem sair da página do rock."""
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    destino = f"{reverse('rock')}?rock={evento.pk}#lotes"
+    if request.method != 'POST':
+        return redirect(destino)
+    if request.POST.get('excluir'):
+        lote = get_object_or_404(LoteIngressoRock, id=request.POST['excluir'], rock_evento=evento)
+        if lote.quantidade_vendida or lote.pedidos.exists():
+            messages.error(request, f'O lote {lote.nome} já tem ingressos vendidos ou pedidos e não pode ser excluído.')
+        else:
+            lote.delete()
+            messages.success(request, 'Lote excluído.')
+        return redirect(destino)
+    lote = None
+    if request.POST.get('lote'):
+        lote = get_object_or_404(LoteIngressoRock, id=request.POST['lote'], rock_evento=evento)
+    form = LoteIngressoRockForm(request.POST, instance=lote)
+    if form.is_valid():
+        novo = form.save(commit=False)
+        if novo.quantidade_total < novo.quantidade_vendida:
+            messages.error(request, f'{novo.nome}: já foram vendidos {novo.quantidade_vendida}; a quantidade não pode ser menor.')
+            return redirect(destino)
+        novo.rock_evento = evento
+        novo.save()
+        messages.success(request, f'Lote {novo.nome} salvo.')
+    else:
+        erros = '; '.join(f'{campo}: {", ".join(lista)}' for campo, lista in form.errors.items())
+        messages.error(request, f'Lote não salvo ({erros}).')
+    return redirect(destino)
+
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def exportar_planilha_rock(request, evento_id):
+    """Planilha Excel do rock (Resumo, Lista, Lotes, Gastos). ?modelo=1 = só a estrutura."""
+    from django.utils.text import slugify
+
+    from .planilha import planilha_do_rock
+
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    modelo = request.GET.get('modelo') == '1'
+    nome = f"{'modelo-' if modelo else ''}{slugify(evento.nome) or 'rock'}-{evento.data:%Y-%m-%d}.xlsx"
+    resposta = HttpResponse(
+        planilha_do_rock(evento, modelo=modelo),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    resposta['Content-Disposition'] = f'attachment; filename="{nome}"'
+    return resposta
+
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def agenda_rock(request, evento_id):
+    """Arquivo .ics: "Adicionar à minha agenda" (Google Agenda, iPhone, Outlook)."""
+    from django.utils.text import slugify
+
+    from .planilha import agenda_do_rock
+
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    resposta = HttpResponse(agenda_do_rock(evento), content_type='text/calendar; charset=utf-8')
+    resposta['Content-Disposition'] = f'attachment; filename="{slugify(evento.nome) or "rock"}.ics"'
+    return resposta
 
 
 @setor_required(group_name='Rock', morador_edit_attr='acesso_rock_editar')

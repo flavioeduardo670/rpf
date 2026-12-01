@@ -41,8 +41,10 @@ class ConcordanciaNasTelasTests(TestCase):
         self.assertNotContains(inicio, 'Nenhum festa')
         eventos = self.client.get(reverse('rock'))
         self.assertContains(eventos, 'Nova festa')
-        self.assertContains(eventos, 'Nenhuma festa registrada.')
-        self.assertContains(eventos, 'Festas registradas')
+        self.assertContains(eventos, 'Nenhuma festa marcada.')
+        self.assertContains(eventos, 'Próximas festas')
+        self.assertNotContains(eventos, 'Próximos festas')
+        self.assertNotContains(eventos, 'Nenhum festa')
 
     def test_proxima_festa_marcada(self):
         RockEvento.objects.create(nome='Junina', tipo='nosso', data=date(2099, 6, 20))
