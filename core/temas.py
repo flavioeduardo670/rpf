@@ -35,6 +35,28 @@ TEMAS = {
 }
 
 
+# Visual da loja de ingressos (campo ``Organizacao.tema_loja``): só as páginas dos clientes.
+TEMAS_LOJA = {
+    'por_do_samba': {
+        'css': 'core/loja/temas/por-do-samba/tema.css',
+        'favicon': 'core/loja/temas/por-do-samba/favicon.svg',
+        'cor': '#800020',
+        'classe': 'loja-tema-por-do-samba',
+    },
+}
+
+
+def tema_da_loja(organizacao):
+    """Tema da loja ou None (usa o tema do sistema)."""
+    base = TEMAS_LOJA.get(getattr(organizacao, 'tema_loja', '') or '')
+    if not base:
+        return None
+    tema = dict(base)
+    for chave in ('css', 'favicon'):
+        tema[chave] = static(tema[chave])
+    return tema
+
+
 def tema_da_organizacao(organizacao):
     """Configuração do tema da organização, com os arquivos já como URL."""
     base = TEMAS.get(getattr(organizacao, 'tema', ''), TEMAS['padrao'])

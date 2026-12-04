@@ -45,6 +45,14 @@ class Organizacao(models.Model):
     slug = models.SlugField(unique=True, help_text='Identificador na URL (sem espaços nem acentos).')
     segmento = models.CharField(max_length=20, choices=SEGMENTO_CHOICES, default='outro')
     tema = models.CharField('Tema visual', max_length=20, choices=TEMA_CHOICES, default='padrao')
+    TEMA_LOJA_CHOICES = [
+        ('', 'Igual ao sistema'),
+        ('por_do_samba', 'Pôr do Samba (bordô e creme)'),
+    ]
+    tema_loja = models.CharField(
+        'Visual da loja de ingressos', max_length=30, choices=TEMA_LOJA_CHOICES, blank=True, default='',
+        help_text='Cara das páginas que os clientes veem (cadastro, compra, conta, ingressos).',
+    )
     termos = models.JSONField(
         'Ajustes de vocabulário', default=dict, blank=True,
         help_text=(
@@ -214,6 +222,10 @@ class PerfilCliente(models.Model):
     usuario = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil_cliente')
     cpf = models.CharField('CPF', max_length=11, unique=True, help_text='Só números.')
     telefone = models.CharField(max_length=30, blank=True, default='')
+    # Loja onde a pessoa se cadastrou (a equipe dessa organização vê o cadastro).
+    organizacao_origem = models.ForeignKey(
+        'Organizacao', on_delete=models.SET_NULL, null=True, blank=True, related_name='clientes_da_loja',
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -32,6 +32,8 @@
 .nav__links .pilula:nth-child(1) { transform: rotate(-4deg); }
 .nav__links .pilula:nth-child(2) { transform: rotate(3deg); }
 .nav__links .pilula:nth-child(3) { transform: rotate(-2deg); }
+.nav__links .pilula:nth-child(4) { transform: rotate(3deg); }
+[data-conta][hidden] { display: none !important; }
 @media (hover: hover) {
   .nav__links .pilula:hover { transform: rotate(0) scale(1.06); }
 }

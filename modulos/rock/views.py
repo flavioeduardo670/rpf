@@ -219,6 +219,72 @@ def vendas_rock(request, evento_id):
 
 
 # =========================
+# CLIENTES DA LOJA
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def clientes_loja(request):
+    """Quem se cadastrou na loja desta organização ou comprou nela, com o histórico de compras."""
+    import csv
+
+    from django.db.models import Count, Max, Q
+
+    from core.models import Organizacao, PerfilCliente
+    from core.services.clientes_loja import mascarar_cpf
+
+    org = Organizacao.atual()
+    pode_exportar = can_edit(request, 'acesso_rock_editar')
+    compras = {
+        linha['usuario']: linha
+        for linha in PedidoIngressoRock.objects.filter(usuario__perfil_cliente__isnull=False)
+        .exclude(status='aguardando_pagamento').values('usuario')
+        .annotate(pedidos=Count('id', filter=Q(status='pago')), total=Sum('valor_total', filter=Q(status='pago')),
+                  estornos=Count('id', filter=Q(status='estornado')), ultima=Max('criado_em'))
+    }
+    perfis = (
+        PerfilCliente.objects.filter(Q(organizacao_origem=org) | Q(usuario_id__in=list(compras)))
+        .select_related('usuario').order_by('usuario__first_name', 'usuario__last_name')
+    )
+    busca = (request.GET.get('q') or '').strip()
+    if busca:
+        digitos = ''.join(c for c in busca if c.isdigit())
+        filtro = Q(usuario__first_name__icontains=busca) | Q(usuario__last_name__icontains=busca) | Q(usuario__email__icontains=busca)
+        if digitos:
+            filtro |= Q(cpf__contains=digitos) | Q(telefone__contains=digitos)
+        perfis = perfis.filter(filtro)
+    clientes = []
+    for perfil in perfis:
+        dados = compras.get(perfil.usuario_id, {})
+        clientes.append({
+            'perfil': perfil, 'nome': perfil.usuario.get_full_name() or perfil.usuario.username,
+            'email': perfil.usuario.email or perfil.usuario.username, 'cpf_mascarado': mascarar_cpf(perfil.cpf),
+            'pedidos': dados.get('pedidos', 0), 'total': dados.get('total') or Decimal('0.00'),
+            'estornos': dados.get('estornos', 0), 'ultima': dados.get('ultima'),
+        })
+
+    if request.GET.get('formato') == 'csv':
+        if not pode_exportar:
+            raise PermissionDenied('Voce nao tem permissao para exportar os clientes.')
+        resposta = HttpResponse(content_type='text/csv; charset=utf-8')
+        resposta['Content-Disposition'] = 'attachment; filename="clientes_loja.csv"'
+        resposta.write('﻿')  # Excel abre com acentos
+        escritor = csv.writer(resposta, delimiter=';')
+        escritor.writerow(['Nome', 'Email', 'Telefone', 'CPF', 'Cadastro', 'Pedidos pagos', 'Total pago', 'Estornos', 'Última compra'])
+        for c in clientes:
+            escritor.writerow([
+                c['nome'], c['email'], c['perfil'].telefone, c['perfil'].cpf,
+                timezone.localtime(c['perfil'].criado_em).strftime('%d/%m/%Y'), c['pedidos'], f"{c['total']:.2f}".replace('.', ','),
+                c['estornos'], timezone.localtime(c['ultima']).strftime('%d/%m/%Y') if c['ultima'] else '',
+            ])
+        return resposta
+
+    return render(request, 'rock/clientes_loja.html', {
+        'clientes': clientes, 'busca': busca, 'pode_exportar': pode_exportar,
+        'total_clientes': len(clientes), 'com_compra': sum(1 for c in clientes if c['pedidos']),
+    })
+
+
+# =========================
 # PORTARIA
 # =========================
 

@@ -1,0 +1,49 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Minha conta{% endblock %}
+{% block content %}
+<h1>Minha conta</h1>
+<p class="muted">Estes dados preenchem suas compras: você não precisa digitar de novo.</p>
+<div class="loja-duas">
+    <section class="card">
+        <h2>Meus dados</h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="dados">
+            {{ form.as_p }}
+            <button class="btn btn-primary" type="submit">Salvar dados</button>
+        </form>
+    </section>
+    <section class="card">
+        <h2>{% if tem_senha %}Trocar senha{% else %}Criar senha{% endif %}</h2>
+        <p class="muted">{% if tem_senha %}Você pode entrar com a senha ou pelo link no email.{% else %}Hoje você entra pelo link no email. Se preferir, crie uma senha.{% endif %}</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="senha">
+            {{ senha_form.as_p }}
+            <button class="btn" type="submit">Salvar senha</button>
+        </form>
+    </section>
+</div>
+
+{% if pessoas %}
+<section class="card">
+    <h2>Quem já foi com você</h2>
+    <p class="muted">Aparecem para escolher com um toque na hora de comprar.</p>
+    <div class="loja-chips">{% for nome in pessoas %}<span class="loja-chip">{{ nome }}</span>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="card">
+    <h2>Minhas compras</h2>
+    {% if compras %}
+    <ul>
+        {% for p in compras %}
+        <li><a href="{% url 'loja_pedido' org=loja.slug pedido_id=p.pk %}">{{ p.rock_evento.nome }}</a> — {{ p.quantidade }} ingresso{{ p.quantidade|pluralize }} · {{ p.get_status_display }}</li>
+        {% endfor %}
+    </ul>
+    <a class="btn" href="{% url 'loja_meus_ingressos' org=loja.slug %}">Ver meus ingressos</a>
+    {% else %}
+    <p class="muted">Nenhuma compra ainda. <a href="{% url 'loja_vitrine' org=loja.slug %}">Ver eventos</a></p>
+    {% endif %}
+</section>
+{% endblock %}
