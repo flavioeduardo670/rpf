@@ -10,7 +10,7 @@ import logging
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.db.models import Exists, F, OuterRef
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -99,10 +99,61 @@ def sair(request, org):
     return redirect('loja_vitrine', org=organizacao.slug)
 
 
+def vitrine_json(request, org):
+    """Próximos rocks e seus lotes em JSON, para o site da festa (página estática em outro domínio).
+
+    Só leitura e só dados públicos (nome, data, preço, disponibilidade), por isso aceita
+    qualquer origem (CORS *), sem cookies. Os botões do site levam para a página do evento
+    na loja (url_compra), onde a compra e o PIX acontecem como sempre.
+    ?evento=<id> limita a um rock.
+    """
+    organizacao = _organizacao_da_loja()
+    eventos = RockEvento.objects.filter(tipo='nosso', data__gte=timezone.localdate()).prefetch_related('lotes').order_by('data', 'horario_inicio')
+    evento_id = request.GET.get('evento', '')
+    if evento_id.isdigit():
+        eventos = eventos.filter(pk=int(evento_id))
+
+    def _hora(valor):
+        return valor.strftime('%H:%M') if valor else None
+
+    dados = {
+        'loja': {'nome': organizacao.nome, 'url': request.build_absolute_uri(reverse('loja_vitrine', kwargs={'org': organizacao.slug}))},
+        'eventos': [
+            {
+                'id': rock.pk,
+                'nome': rock.nome,
+                'data': rock.data.isoformat(),
+                'horario_inicio': _hora(rock.horario_inicio),
+                'horario_fim': _hora(rock.horario_fim),
+                'url_compra': request.build_absolute_uri(
+                    reverse('loja_evento', kwargs={'org': organizacao.slug, 'evento_id': rock.pk})
+                ),
+                'lotes': [
+                    {
+                        'id': lote.pk,
+                        'nome': lote.nome,
+                        'preco': f'{lote.preco:.2f}',
+                        'disponivel': lote.quantidade_disponivel,
+                        'esgotado': lote.quantidade_disponivel == 0,
+                    }
+                    for lote in sorted(rock.lotes.all(), key=lambda lote: (lote.preco, lote.pk))
+                ],
+            }
+            for rock in eventos
+        ],
+    }
+    resposta = JsonResponse(dados, json_dumps_params={'ensure_ascii': False})
+    resposta['Access-Control-Allow-Origin'] = '*'
+    resposta['Cache-Control'] = 'public, max-age=60'
+    return resposta
+
+
 def evento(request, org, evento_id):
     organizacao = _organizacao_da_loja()
     rock = get_object_or_404(RockEvento, pk=evento_id, tipo='nosso', data__gte=timezone.localdate())
-    form = CompraLojaForm(request.POST or None, evento=rock)
+    # ?lote=<id> (link do site da festa) já deixa o lote escolhido.
+    lote_inicial = request.GET.get('lote', '')
+    form = CompraLojaForm(request.POST or None, evento=rock, initial={'lote': lote_inicial} if lote_inicial.isdigit() else None)
     if request.method == 'POST':
         precisa_login = _exige_login(request, organizacao)
         if precisa_login:

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pôr do Samba · Dia dos Namorados · 12 de junho · Viçosa</title>
+  <meta name="description" content="Pôr do Samba, edição Dia dos Namorados. Sábado, 12 de junho, em Viçosa – MG. Pagode ao vivo, open caipirinha e Cerveja Original, pôr do sol às 17h30. Ingresso casal à venda.">
+  <meta name="theme-color" content="#9B1D30">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pôr do Samba · Dia dos Namorados">
+  <meta property="og:description" content="12 de junho em Viçosa. Pagode ao vivo, open caipirinha e Cerveja Original, pôr do sol às 17h30. Ingresso casal à venda.">
+  <!-- og:image: falta a arte 1200 × 630 (PNG/JPG). Quando existir, coloque em public/og.png e o endereço completo aqui:
+  <meta property="og:image" content="https://SEU-DOMINIO/og.png"> -->
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+
+  <!-- Paleta (?tema=claro | ?tema=noite) e fundo da abertura antes de qualquer arquivo -->
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      var t = p.get('tema');
+      if (t === 'claro' || t === 'noite') document.documentElement.setAttribute('data-tema', t);
+      if (p.has('pronto')) document.documentElement.classList.add('pronto');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('reduz');
+    })();
+  </script>
+  <!-- Estilo crítico: a abertura cobre tudo desde o primeiro quadro e o desenho nasce escondido -->
+  <style>
+    html { background: #5E0F1A; }
+    html[data-tema="claro"] { background: #9B1D30; }
+    html[data-tema="noite"] { background: #2A0710; }
+    .loader { position: fixed; inset: 0; z-index: 100; background: var(--cor-fria, #5E0F1A); }
+    .loader [data-passo] { opacity: 0; }
+    .loader__legenda span { display: none; }
+    .loader__legenda span:first-child { display: inline; }
+    html.pronto .loader { display: none; }
+  </style>
+  <link rel="stylesheet" href="/src/styles/site.css">
+</head>
+
+<!-- data-loja-api: o JSON da loja de ingressos do ERP (lotes, preços e o link de compra vêm de lá).
+     data-evento: id do rock no ERP (vazio = o próximo rock com "samba" no nome).
+     data-link-ingresso: só se quiser forçar outro link de compra (sem ERP). -->
+<!-- data-whatsapp: número do WhatsApp de vendas, só dígitos com DDI (ex.: 5531999999999). -->
+<!-- data-pixel / data-ga: IDs de Meta Pixel e Google Analytics. Vazio = nada é instalado. -->
+<body data-loja-api="https://rpf-njbs.onrender.com/ingressos/portao-dos-fundos/eventos.json" data-evento="" data-link-ingresso="" data-whatsapp="" data-pixel="" data-ga="" data-data-festa="2027-06-12T15:00:00-03:00">
+
+<!-- ===================== 00 · ABERTURA ===================== -->
+<div class="loader" aria-hidden="true">
+  <div class="loader__centro">
+    <svg class="loader__desenho" viewBox="0 0 400 460" role="img">
+      <!-- Cada parte diz a ordem (data-passo) e o jeito de entrar (sobe | estala | cai | desce). -->
+      <g data-passo="1" data-jeito="sobe">
+        <circle cx="200" cy="250" r="170" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="10"/>
+        <circle cx="200" cy="250" r="138" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="8"/>
+        <circle cx="200" cy="250" r="118" fill="none" stroke="var(--cor-warm)" stroke-width="4" stroke-dasharray="6 10"/>
+      </g>
+      <g data-passo="2" data-jeito="estala">
+        <g transform="rotate(0 200 250)"><rect x="176" y="72" width="48" height="26" rx="7" fill="var(--cor-tinta)"/><circle cx="188" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/><circle cx="212" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/></g>
+        <g transform="rotate(72 200 250)"><rect x="176" y="72" width="48" height="26" rx="7" fill="var(--cor-tinta)"/><circle cx="188" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/><circle cx="212" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/></g>
+        <g transform="rotate(144 200 250)"><rect x="176" y="72" width="48" height="26" rx="7" fill="var(--cor-tinta)"/><circle cx="188" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/><circle cx="212" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/></g>
+        <g transform="rotate(216 200 250)"><rect x="176" y="72" width="48" height="26" rx="7" fill="var(--cor-tinta)"/><circle cx="188" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/><circle cx="212" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/></g>
+        <g transform="rotate(288 200 250)"><rect x="176" y="72" width="48" height="26" rx="7" fill="var(--cor-tinta)"/><circle cx="188" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/><circle cx="212" cy="85" r="11" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/></g>
+      </g>
+      <g data-passo="3" data-jeito="cai">
+        <path d="M200 296 C 150 262 132 236 132 212 C 132 190 150 176 170 176 C 184 176 194 184 200 196 C 206 184 216 176 230 176 C 250 176 268 190 268 212 C 268 236 250 262 200 296 Z" fill="var(--cor-hero)" stroke="var(--cor-tinta)" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M156 206 C 158 196 166 190 174 190" fill="none" stroke="var(--cor-papel)" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g data-passo="4" data-jeito="desce">
+        <path d="M40 356 L360 356 L344 384 L360 412 L40 412 L56 384 Z" fill="var(--cor-tinta)"/>
+        <path d="M34 346 L366 346 L350 374 L366 402 L34 402 L50 374 Z" fill="var(--cor-hero)" stroke="var(--cor-tinta)" stroke-width="6" stroke-linejoin="round"/>
+        <text x="200" y="385" text-anchor="middle" font-family="'Dela Gothic One', sans-serif" font-size="30" fill="var(--cor-papel)">PÔR DO SAMBA</text>
+      </g>
+    </svg>
+    <p class="loader__legenda">
+      <span>Afinando o cavaco…</span>
+      <span>Gelando a caipirinha…</span>
+      <span>Chamando o mozão…</span>
+      <span>Pôr do Samba!</span>
+    </p>
+  </div>
+  <svg class="loader__onda" viewBox="0 0 1440 80" preserveAspectRatio="none"><path d="M0 0 H1440 V30 C1320 80 1200 80 1080 40 C960 0 840 0 720 40 C600 80 480 80 360 40 C240 0 120 0 0 40 Z" fill="var(--cor-fria)"/></svg>
+</div>
+
+<!-- ===================== NAV ===================== -->
+<header class="nav">
+  <a class="nav__logo" href="#topo" aria-label="Pôr do Samba, voltar ao topo">PÔR DO SAMBA <small>♥ 12/06</small></a>
+  <nav class="nav__links" aria-label="Seções">
+    <a class="pilula" href="#lineup">Line-up</a>
+    <a class="pilula" href="#ingressos">Ingressos</a>
+    <a class="pilula" href="#local">Local</a>
+  </nav>
+  <a class="botao botao--escuro nav__cta" data-comprar="nav" href="#ingressos">Comprar ingresso</a>
+</header>
+
+<main>
+<!-- ===================== 01 · HERO ===================== -->
+<section class="hero" id="topo" data-forma="petala" aria-label="Pôr do Samba, edição Dia dos Namorados">
+  <div class="hero__sol" aria-hidden="true"></div>
+  <canvas class="petalas petalas--tras" aria-hidden="true"></canvas>
+
+  <div class="hero__moldura" aria-hidden="true">
+    <span class="leg leg--esq-cima">Edição [N] · Dia dos Namorados</span>
+    <span class="leg leg--esq-baixo">pagode · samba · amor</span>
+    <span class="leg leg--dir-cima">Sábado, 12 de junho</span>
+    <span class="leg leg--dir-baixo">Viçosa · MG</span>
+  </div>
+
+  <h1 class="hero__nome">
+    <span class="hero__pre">PÔR DO</span>
+    <span class="hero__samba" data-fit="0.95" aria-label="Samba"><span>S</span><span>A</span><span>M</span><span>B</span><span>A</span></span>
+    <span class="sr-only">Pôr do Samba, edição Dia dos Namorados</span>
+  </h1>
+
+  <canvas class="petalas petalas--meio" aria-hidden="true"></canvas>
+
+  <!-- Recortes: cada um é uma linha na tabela de hero.js. Tirar um é só apagar o bloco. -->
+  <div class="recortes" aria-hidden="true">
+    <div class="recorte r-baqueta-esq" data-peca="baqueta-esq"><div class="recorte__in" data-arrasta><svg class="arte" viewBox="0 0 70 560"><use href="#arte-baqueta"/></svg></div></div>
+    <div class="recorte r-copos" data-peca="copos"><div class="recorte__in"><svg class="arte" viewBox="0 0 380 320"><use href="#arte-copos"/></svg></div></div>
+    <div class="recorte r-pandeiro" data-peca="pandeiro"><div class="recorte__in"><svg class="arte" viewBox="0 0 420 420"><use href="#arte-pandeiro"/></svg></div></div>
+    <div class="recorte r-garrafa" data-peca="garrafa"><div class="recorte__in"><svg class="arte" viewBox="0 0 130 440"><use href="#arte-garrafa"/></svg></div></div>
+    <div class="recorte r-bilhete" data-peca="bilhete"><div class="recorte__in"><svg class="arte" viewBox="0 0 280 190"><use href="#arte-bilhete"/></svg></div></div>
+    <div class="recorte r-baqueta-dir" data-peca="baqueta-dir"><div class="recorte__in" data-arrasta><svg class="arte" viewBox="0 0 70 560"><use href="#arte-baqueta"/></svg></div></div>
+  </div>
+
+  <p class="hero__etiqueta" data-peca="etiqueta">Open caipirinha + Original</p>
+  <div class="selo hero__selo" data-peca="selo" aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <defs><path id="selo-circulo" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0"/></defs>
+      <circle cx="100" cy="100" r="96" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="5"/>
+      <text class="selo__texto"><textPath href="#selo-circulo">12 DE JUNHO • DIA DOS NAMORADOS • PÔR DO SOL ÀS 17H30 •</textPath></text>
+      <path d="M100 128 C 78 112 70 102 70 92 C 70 82 78 76 86 76 C 92 76 97 80 100 86 C 103 80 108 76 114 76 C 122 76 130 82 130 92 C 130 102 122 112 100 128 Z" fill="var(--cor-hero)" stroke="var(--cor-tinta)" stroke-width="4"/>
+    </svg>
+  </div>
+
+  <canvas class="petalas petalas--frente" aria-hidden="true"></canvas>
+
+  <div class="hero__rodape">
+    <p class="hero__frase">Roda de samba com o sol alto, [atração principal] no pôr do sol e o resto da noite é de vocês dois.</p>
+    <div class="hero__compra">
+      <p class="hero__status"><span class="ponto" aria-hidden="true"></span> <span><span data-status-lote>[2º lote] · ingresso casal com [X]% off · </span><b data-contagem>faltam — dias</b></span></p>
+      <a class="botao botao--claro" data-comprar="hero" href="#ingressos">Garantir nosso ingresso</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 02 · FAIXAS ===================== -->
+<section class="faixas" aria-label="O que tem na festa">
+  <div class="faixa faixa--escura" data-faixa="1">
+    <ul class="faixa__trilho">
+      <li data-mini="pandeiro">Pagode</li>
+      <li data-mini="pandeiro">Samba de raiz</li>
+      <li data-mini="copo">Open caipirinha</li>
+      <li data-mini="garrafa">Cerveja Original</li>
+      <li data-mini="sol">Pôr do sol</li>
+      <li data-mini="coracao">Dia dos Namorados</li>
+      <li data-mini="rosa">[Grupo 1]</li>
+      <li data-mini="rosa">[Grupo 2]</li>
+    </ul>
+  </div>
+  <div class="faixa faixa--clara" data-faixa="-1" aria-hidden="true"><ul class="faixa__trilho"></ul></div>
+</section>
+
+<!-- ===================== 03 · A TARDE A DOIS (line-up) ===================== -->
+<section class="tarde" id="lineup" aria-label="Line-up: a tarde a dois">
+  <div class="tarde__palco">
+    <p class="tarde__rotulo">A tarde a dois · line-up</p>
+    <!-- Cada hora diz o fundo e o texto pelo nome do papel. Qualquer número de horas funciona. -->
+    <div class="tarde__horas">
+      <article class="hora" data-cor="warm" data-texto="tinta" data-rotulo="[15h]">
+        <div class="hora__bloco">
+          <p class="hora__num">[15h]</p>
+          <h3 class="hora__titulo">Portão abre</h3>
+          <p class="hora__texto">[Grupo de abertura] puxa a primeira roda. Caipirinha e Original liberadas desde a entrada.</p>
+        </div>
+        <div class="hora__fotos">
+          <figure class="foto" data-cena="roda" data-ceu="15" data-bora><figcaption>Foto: a roda começando</figcaption></figure>
+          <figure class="foto" data-cena="copos" data-ceu="15" data-bora><figcaption>Foto: o primeiro brinde</figcaption></figure>
+        </div>
+      </article>
+      <article class="hora" data-cor="quente" data-texto="papel" data-rotulo="[16h30]">
+        <div class="hora__bloco">
+          <p class="hora__num">[16h30]</p>
+          <h3 class="hora__titulo">A roda esquenta</h3>
+          <p class="hora__texto">[Grupo 2]. Chega cedo: dá tempo de pegar um lugar bom pra ver o sol com quem você trouxe.</p>
+        </div>
+        <div class="hora__fotos">
+          <figure class="foto" data-cena="palco" data-ceu="16" data-bora><figcaption>Foto: [Grupo 2] no palco</figcaption></figure>
+          <figure class="foto" data-cena="casal" data-ceu="16" data-bora><figcaption>Foto: casal na pista</figcaption></figure>
+        </div>
+      </article>
+      <article class="hora" data-cor="hero" data-texto="papel" data-rotulo="17h30">
+        <div class="hora__bloco">
+          <p class="hora__num">17h30</p>
+          <h3 class="hora__titulo">O sol se põe</h3>
+          <p class="hora__texto">[Atração principal] toca no pôr do sol. Todo mundo para, olha pro céu e abraça alguém. É por isso que a festa tem esse nome.</p>
+        </div>
+        <div class="hora__fotos">
+          <figure class="foto" data-cena="casal" data-ceu="17" data-bora><figcaption>Foto: o pôr do sol</figcaption></figure>
+          <figure class="foto" data-cena="palco" data-ceu="17" data-bora><figcaption>Foto: [atração principal]</figcaption></figure>
+        </div>
+      </article>
+      <article class="hora" data-cor="tinta" data-texto="papel" data-rotulo="[22h]">
+        <div class="hora__bloco">
+          <p class="hora__num">[22h]</p>
+          <h3 class="hora__titulo">Saideira</h3>
+          <p class="hora__texto">[Último grupo] fecha a noite. Quem chegou sozinho talvez não volte.</p>
+        </div>
+        <div class="hora__fotos">
+          <figure class="foto" data-cena="roda" data-ceu="22" data-bora><figcaption>Foto: a saideira</figcaption></figure>
+          <figure class="foto" data-cena="casal" data-ceu="22" data-bora><figcaption>Foto: o casal indo embora</figcaption></figure>
+        </div>
+      </article>
+    </div>
+    <div class="tarde__pe">
+      <nav class="tarde__pilulas" aria-label="Escolher a hora"></nav>
+      <a class="botao botao--escuro" data-comprar="lineup" href="#ingressos">Comprar ingresso</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 04 · PANORAMA DO LOCAL ===================== -->
+<section class="panorama" id="local" aria-label="O local ao pôr do sol">
+  <div class="panorama__palco">
+    <div class="panorama__trilho">
+      <!-- Troque pela foto 3:1 do local: <img src="./img/panorama.webp" width="3000" height="1000" alt="..."> -->
+      <div class="panorama__foto" data-panorama role="img" aria-label="Ilustração do local ao pôr do sol: palco, pista cheia e bar"></div>
+      <p class="etiqueta-ponto" style="left:14%;top:38%"><b>A roda</b> [grupos] ao vivo</p>
+      <p class="etiqueta-ponto" style="left:50%;top:30%"><b>O bar</b> Open caipirinha e Cerveja Original</p>
+      <p class="etiqueta-ponto" style="left:82%;top:24%"><b>O céu</b> Pôr do sol às 17h30</p>
+    </div>
+    <div class="panorama__texto">
+      <p class="panorama__kicker">é samba, amor</p>
+      <h2 class="panorama__titulo">Pôr do Samba!</h2>
+      <p class="panorama__legenda">Ao ar livre, com o sol caindo atrás da roda. Dia 12 de junho, traz quem faz seu coração bater no ritmo do tantã. <a href="[link do Google Maps]" data-mapa>[Local] · ver no mapa</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 05 · INGRESSOS ===================== -->
+<section class="ingressos" id="ingressos" aria-label="Ingressos">
+  <div class="ingressos__palco">
+    <p class="ingressos__fundo" aria-hidden="true"><span data-fit="0.96">INGRESSOS</span></p>
+    <h2 class="sr-only">Ingressos</h2>
+    <!-- Qualquer número de cards funciona: a distância da rolagem é medida da fila. -->
+    <ul class="ingressos__fila">
+      <li class="card card--esgotado" data-icone="pulseira">
+        <span class="card__carimbo">Esgotado</span>
+        <div class="card__img"></div>
+        <h3 class="card__nome">Lote 1 · individual</h3>
+        <p class="card__preco">R$ [X]</p>
+        <p class="card__qtd">open bar · esgotou em [N] dias</p>
+      </li>
+      <li class="card" data-icone="casal">
+        <span class="card__selo">Mais vendido</span>
+        <div class="card__img"></div>
+        <h3 class="card__nome">Ingresso casal</h3>
+        <p class="card__preco">R$ [X]</p>
+        <p class="card__qtd">2 pessoas · sai R$ [X] cada</p>
+        <p class="card__desc">Open caipirinha e Original pros dois. À venda.</p>
+        <a class="botao botao--escuro" data-comprar="card-casal" href="#">Comprar o nosso</a>
+      </li>
+      <li class="card" data-icone="pulseira">
+        <div class="card__img"></div>
+        <h3 class="card__nome">Lote 2 · individual</h3>
+        <p class="card__preco">R$ [X]</p>
+        <p class="card__qtd">1 pessoa · open bar</p>
+        <p class="card__desc">Vem sozinho? A roda apresenta. À venda.</p>
+        <a class="botao botao--escuro" data-comprar="card-individual" href="#">Comprar</a>
+      </li>
+      <li class="card" data-icone="galera">
+        <div class="card__img"></div>
+        <h3 class="card__nome">Combo galera</h3>
+        <p class="card__preco">R$ [X]</p>
+        <p class="card__qtd">4 ingressos · open bar</p>
+        <p class="card__desc">Pros solteiros e pros casais que andam em bando.</p>
+        <a class="botao botao--escuro" data-comprar="card-galera" href="#">Comprar combo</a>
+      </li>
+      <li class="card" data-icone="camarote">
+        <div class="card__img"></div>
+        <h3 class="card__nome">Camarote casal</h3>
+        <p class="card__preco">R$ [X]</p>
+        <p class="card__qtd">2 pessoas · área reservada</p>
+        <p class="card__desc">[O que inclui: vista do pôr do sol, kit, foto do casal].</p>
+        <a class="botao botao--escuro" data-comprar="card-camarote" href="#">Reservar camarote</a>
+      </li>
+      <li class="card card--breve" data-icone="pulseira">
+        <div class="card__img"></div>
+        <h3 class="card__nome">Lote 3</h3>
+        <p class="card__preco">R$ [X]</p>
+        <p class="card__qtd">em breve</p>
+        <p class="card__desc">Vira em [data] ou quando acabar o lote 2.</p>
+      </li>
+    </ul>
+    <div class="ingressos__pe">
+      <a class="botao botao--acento" data-comprar="ver-todos" href="#">Ver todos os ingressos</a>
+      <a class="ingressos__zap" data-zap href="#">Dúvidas? Chama no WhatsApp</a>
+      <p class="aviso-legal">Proibida a venda para menores de 18 anos · Beba com moderação</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 06 · MURAL DOS CASAIS ===================== -->
+<section class="mural" aria-label="Mural dos casais">
+  <div class="mural__topo">
+    <h2 class="mural__titulo">Mural dos casais</h2>
+    <p class="mural__sub">Quem se conheceu, se reencontrou ou se casou numa roda do Pôr do Samba. Marca a gente com seu mozão que a sua foto entra aqui. <span class="so-mouse">Arraste para mexer.</span></p>
+  </div>
+  <!-- Troque cada ilustração pela foto real (com autorização do casal) e a frase pelos nomes. -->
+  <div class="mural__quadro">
+    <figure class="polaroid" style="--x:4%;--y:6%;--r:-7deg" data-bora><div class="polaroid__foto" data-cena="casal" data-ceu="17"></div><figcaption><b>"Foi na saideira."</b><span>[Nome] e [Nome] · [bairro]</span></figcaption></figure>
+    <figure class="polaroid" style="--x:27%;--y:22%;--r:5deg" data-bora><div class="polaroid__foto" data-cena="copos" data-ceu="16"></div><figcaption><b>"Primeiro brinde de muitos."</b><span>[Nome] e [Nome] · [curso UFV]</span></figcaption></figure>
+    <figure class="polaroid" style="--x:50%;--y:4%;--r:-3deg" data-bora><div class="polaroid__foto" data-cena="roda" data-ceu="17"></div><figcaption><b>"Ele não sabia sambar. Ainda não sabe."</b><span>[Nome] e [Nome] · [cidade]</span></figcaption></figure>
+    <figure class="polaroid" style="--x:73%;--y:18%;--r:8deg" data-bora><div class="polaroid__foto" data-cena="casal" data-ceu="22"></div><figcaption><b>"Juntos desde a 3ª edição."</b><span>[Nome] e [Nome] · [bairro]</span></figcaption></figure>
+    <figure class="polaroid" style="--x:14%;--y:54%;--r:4deg" data-bora><div class="polaroid__foto" data-cena="palco" data-ceu="16"></div><figcaption><b>"A música da gente tocou."</b><span>[Nome] e [Nome] · [curso UFV]</span></figcaption></figure>
+    <figure class="polaroid" style="--x:60%;--y:56%;--r:-6deg" data-bora><div class="polaroid__foto" data-cena="casal" data-ceu="15"></div><figcaption><b>"Sua foto aqui."</b><span>Marca @por_do_samba_</span></figcaption></figure>
+  </div>
+</section>
+
+<!-- ===================== PERGUNTAS RÁPIDAS ===================== -->
+<section class="faq" aria-label="Perguntas rápidas">
+  <h2 class="faq__titulo">Perguntas rápidas</h2>
+  <div class="faq__lista">
+    <details><summary>Qual a idade mínima?</summary><p>18 anos, com documento com foto na entrada. [Confirmar regra.]</p></details>
+    <details><summary>O que entra no open bar? Até que horas?</summary><p>Caipirinha e Cerveja Original, das [15h] às [22h]. [Confirmar.]</p></details>
+    <details><summary>Como funciona o ingresso casal?</summary><p>São dois ingressos num só pedido, com desconto. [Precisam chegar juntos? Confirmar.]</p></details>
+    <details><summary>Tem meia-entrada?</summary><p>[Regra de meia-entrada e documentos aceitos.]</p></details>
+    <details><summary>E se chover?</summary><p>[Plano de chuva: cobertura, tenda ou nova data.]</p></details>
+    <details><summary>Tem estacionamento ou transporte?</summary><p>[Estacionamento no local? Van saindo do centro de Viçosa?]</p></details>
+    <details><summary>Posso trocar ou devolver o ingresso?</summary><p>[Política da plataforma de venda.]</p></details>
+  </div>
+</section>
+
+<!-- ===================== 07 · FAIXA E FECHO ===================== -->
+<section class="fecho" aria-label="Ingresso e contatos">
+  <div class="faixa faixa--escura faixa--fecho" data-faixa="1">
+    <ul class="faixa__trilho">
+      <li data-mini="copo">Open caipirinha</li>
+      <li data-mini="garrafa">Cerveja Original gelada</li>
+      <li data-mini="sol">Pôr do sol às 17h30</li>
+      <li data-mini="coracao">12 de junho</li>
+      <li data-mini="rosa">Marque @por_do_samba_</li>
+    </ul>
+  </div>
+
+  <div class="fecho__grade">
+    <div class="fecho__arte" aria-hidden="true"><svg class="arte" viewBox="0 0 380 320"><use href="#arte-copos"/></svg></div>
+    <div class="ingresso" role="group" aria-label="Seu ingresso">
+      <div class="ingresso__papel">
+        <p class="ingresso__marca">PÔR DO SAMBA</p>
+        <p class="ingresso__ed">Edição Dia dos Namorados <span class="ingresso__admite">ADMITE 2</span></p>
+        <p class="ingresso__local">Sábado, 12 de junho · [Local], Viçosa – MG · <a href="[link do Google Maps]" data-mapa>ver no mapa</a></p>
+        <dl class="ingresso__linhas">
+          <div><dt>Portão</dt><dd>[15h]</dd></div>
+          <div><dt>Pôr do sol</dt><dd>17h30</dd></div>
+          <div><dt>Saideira</dt><dd>[22h]</dd></div>
+          <div data-lote-atual><dt>Ingresso casal</dt><dd>R$ [X]</dd></div>
+        </dl>
+        <nav class="ingresso__links" aria-label="Atalhos">
+          <a href="#lineup">Line-up</a><a href="#ingressos">Ingressos</a><a href="#local">Local</a><a data-zap href="#">WhatsApp</a><a data-mozao href="#">Manda pro mozão</a>
+        </nav>
+        <a class="botao botao--escuro ingresso__cta" data-comprar="fecho" href="#">Comprar ingresso</a>
+        <p class="ingresso__bora">Bora? O sol não espera, e o mozão também não.</p>
+        <p class="ingresso__copy">© 2027 Pôr do Samba · <a href="https://www.instagram.com/por_do_samba_/" target="_blank" rel="noopener">@por_do_samba_</a><br>Proibida a venda para menores de 18 anos · Beba com moderação</p>
+      </div>
+    </div>
+  </div>
+  <p class="fecho__gigante" aria-hidden="true"><span data-fit="0.98">SAMBA</span></p>
+</section>
+</main>
+
+<!-- Botão fixo no celular -->
+<a class="cta-fixo botao botao--escuro" data-comprar="fixo" href="#ingressos">Comprar ingresso casal · R$ [X]</a>
+<!-- Selo que segue o cursor sobre fotos, cards e polaroids -->
+<div class="bora" aria-hidden="true">Bora, mozão?</div>
+<div class="aviso-toast" role="status" aria-live="polite"></div>
+
+<!-- ===================== ARTES (recortes em SVG; troque por PNG/WebP com fundo transparente) ===================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="arte-pandeiro" viewBox="0 0 420 420">
+      <circle cx="210" cy="210" r="196" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="10"/>
+      <circle cx="210" cy="210" r="196" fill="none" stroke="var(--cor-warm)" stroke-width="3" stroke-dasharray="2 14"/>
+      <circle cx="210" cy="210" r="160" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="8"/>
+      <circle cx="210" cy="210" r="138" fill="none" stroke="var(--cor-soft)" stroke-width="5" stroke-dasharray="7 12"/>
+      <g id="plat"><rect x="184" y="10" width="52" height="30" rx="8" fill="var(--cor-tinta)"/><circle cx="197" cy="25" r="12" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/><circle cx="223" cy="25" r="12" fill="var(--cor-soft)" stroke="var(--cor-tinta)" stroke-width="4"/></g>
+      <use href="#plat" transform="rotate(72 210 210)"/><use href="#plat" transform="rotate(144 210 210)"/><use href="#plat" transform="rotate(216 210 210)"/><use href="#plat" transform="rotate(288 210 210)"/>
+      <path d="M210 270 C 156 234 136 206 136 180 C 136 156 156 140 178 140 C 194 140 204 150 210 162 C 216 150 226 140 242 140 C 264 140 284 156 284 180 C 284 206 264 234 210 270 Z" fill="var(--cor-hero)" stroke="var(--cor-tinta)" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M160 172 C 162 160 170 154 180 154" fill="none" stroke="var(--cor-papel)" stroke-width="7" stroke-linecap="round"/>
+      <!-- rosa atravessada -->
+      <path d="M96 340 C 150 300 220 290 300 300" fill="none" stroke="var(--cor-tinta)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M170 302 C 160 280 176 266 196 270 C 196 290 186 300 170 302 Z" fill="var(--cor-fria)" stroke="var(--cor-tinta)" stroke-width="5"/>
+      <path d="M232 296 C 246 316 236 334 214 330 C 214 312 220 300 232 296 Z" fill="var(--cor-fria)" stroke="var(--cor-tinta)" stroke-width="5"/>
+      <circle cx="310" cy="298" r="40" fill="var(--cor-quente)" stroke="var(--cor-tinta)" stroke-width="8"/>
+      <path d="M310 298 m-22 0 a22 22 0 1 1 44 0 a14 14 0 1 1 -28 0 a7 7 0 1 1 14 0" fill="none" stroke="var(--cor-tinta)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M284 270 C 300 262 322 262 338 276" fill="none" stroke="var(--cor-hero)" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="arte-baqueta" viewBox="0 0 70 560">
+      <path d="M22 60 L48 60 L54 548 C 54 554 16 554 16 548 Z" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M28 120 L32 520" stroke="var(--cor-papel)" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+      <rect x="15" y="440" width="40" height="60" rx="5" fill="var(--cor-hero)" stroke="var(--cor-tinta)" stroke-width="6"/>
+      <ellipse cx="35" cy="42" rx="20" ry="32" fill="var(--cor-warm)" stroke="var(--cor-tinta)" stroke-width="7"/>
+    </symbol>
+
+    <symbol id="arte-copos" viewBox="0 0 380 320">
+      <g transform="rotate(-10 120 200)">
+        <path d="M40 90 L200 90 L184 296 L56 296 Z" fill="var(--cor-papel)" fill-opacity=".55" stroke="var(--cor-tinta)" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M48 140 L192 140 L184 290 L56 290 Z" fill="var(--cor-soft)" stroke="none"/>
+        <rect x="72" y="150" width="40" height="36" rx="6" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="4" transform="rotate(12 92 168)"/>
+        <rect x="124" y="176" width="40" height="36" rx="6" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="4" transform="rotate(-18 144 194)"/>
+        <path d="M70 236 A 34 34 0 0 1 138 236 Z" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="5"/>
+        <path d="M150 86 A 40 40 0 0 1 222 96 Z" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="6"/>
+        <path d="M120 60 L 140 250" stroke="var(--cor-hero)" stroke-width="9" stroke-linecap="round"/>
+      </g>
+      <g transform="rotate(12 270 200)">
+        <path d="M180 90 L340 90 L324 296 L196 296 Z" fill="var(--cor-papel)" fill-opacity=".55" stroke="var(--cor-tinta)" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M188 140 L332 140 L324 290 L196 290 Z" fill="var(--cor-soft)"/>
+        <rect x="214" y="164" width="40" height="36" rx="6" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="4" transform="rotate(-10 234 182)"/>
+        <rect x="266" y="196" width="40" height="36" rx="6" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="4" transform="rotate(20 286 214)"/>
+        <path d="M290 86 A 40 40 0 0 1 356 104 Z" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="6"/>
+      </g>
+      <path d="M190 40 l8 -22 M210 46 l20 -16 M172 44 l-16 -18" stroke="var(--cor-papel)" stroke-width="7" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="arte-garrafa" viewBox="0 0 130 440">
+      <path d="M50 14 H80 V96 C 80 130 112 150 112 196 V420 C 112 430 104 434 96 434 H34 C 26 434 18 430 18 420 V196 C 18 150 50 130 50 96 Z" fill="var(--cor-fria)" stroke="var(--cor-tinta)" stroke-width="8" stroke-linejoin="round"/>
+      <rect x="44" y="6" width="42" height="20" rx="4" fill="var(--cor-acento)" stroke="var(--cor-tinta)" stroke-width="6"/>
+      <rect x="18" y="236" width="94" height="120" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="7"/>
+      <text x="65" y="290" text-anchor="middle" font-family="'Dela Gothic One',sans-serif" font-size="20" fill="var(--cor-hero)">GELADA</text>
+      <text x="65" y="318" text-anchor="middle" font-family="'Zen Kaku Gothic New',sans-serif" font-weight="700" font-size="13" fill="var(--cor-tinta)">PILSEN</text>
+      <path d="M34 190 V 400" stroke="var(--cor-papel)" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+      <circle cx="96" cy="380" r="5" fill="var(--cor-papel)" opacity=".6"/><circle cx="88" cy="404" r="4" fill="var(--cor-papel)" opacity=".6"/>
+    </symbol>
+
+    <symbol id="arte-bilhete" viewBox="0 0 280 190">
+      <path d="M14 22 L262 8 L270 168 L22 182 Z" fill="var(--cor-papel)" stroke="var(--cor-tinta)" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M18 100 L266 88" stroke="var(--cor-warm)" stroke-width="4"/>
+      <text x="140" y="80" text-anchor="middle" transform="rotate(-3 140 80)" font-family="'Brush Script MT','Segoe Script',cursive" font-size="40" fill="var(--cor-hero)">vem comigo?</text>
+      <text x="140" y="140" text-anchor="middle" transform="rotate(-3 140 140)" font-family="'Zen Kaku Gothic New',sans-serif" font-weight="700" font-size="18" fill="var(--cor-tinta)">( ) sim   ( ) claro</text>
+      <path d="M232 150 C 222 142 218 136 218 131 C 218 126 222 123 226 123 C 229 123 231 125 232 128 C 233 125 235 123 238 123 C 242 123 246 126 246 131 C 246 136 242 142 232 150 Z" fill="var(--cor-hero)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

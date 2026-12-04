@@ -1,0 +1,28 @@
+# Blueprint do Render — só o site estático da festa Pôr do Samba.
+# O serviço do ERP (rpf-njbs) continua configurado pelo painel e NÃO entra aqui:
+# aplicar este Blueprint cria apenas o site abaixo.
+#
+# O site lê os lotes da loja de ingressos do ERP (/ingressos/<organização>/eventos.json)
+# e manda o comprador para a página do evento no ERP (cadastro, PIX, ingresso com QR Code).
+services:
+  - type: web
+    runtime: static
+    name: por-do-samba
+    rootDir: site-por-do-samba
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    # Só reconstrói quando o site muda (mexer no ERP não refaz o site).
+    buildFilter:
+      paths:
+        - site-por-do-samba/**
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

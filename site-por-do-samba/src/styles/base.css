@@ -1,0 +1,67 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+body {
+  margin: 0;
+  background: var(--cor-hero);
+  color: var(--cor-papel);
+  font-family: var(--fonte-texto);
+  font-size: clamp(16px, 1.1vw, 18px);
+  line-height: 1.5;
+  overflow-x: clip;
+}
+html.carregando body { overflow: hidden; }
+img, svg, canvas { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.gigante {
+  font-family: var(--fonte-titulo);
+  font-weight: 400;
+  line-height: .86;
+  text-shadow: var(--sombra-dura);
+}
+
+/* ---------- Botões ---------- */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 48px; padding: .7em 1.5em;
+  border: 2.5px solid var(--cor-tinta); border-radius: 999px;
+  font: 700 1rem/1.1 var(--fonte-texto); text-decoration: none; white-space: nowrap;
+  box-shadow: 5px 5px 0 var(--cor-tinta);
+  transition: transform .18s ease, box-shadow .18s ease, background-color .3s, border-color .3s;
+  cursor: pointer;
+}
+.botao--escuro { background: var(--cor-tinta); color: var(--cor-papel); }
+.botao--claro { background: var(--cor-papel); color: var(--cor-tinta); }
+.botao--acento { background: var(--cor-acento); color: var(--cor-tinta); }
+.botao:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--cor-tinta); }
+@media (hover: hover) {
+  .botao:hover { transform: translateY(-2px); box-shadow: 7px 7px 0 var(--cor-tinta); }
+  .botao:hover:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--cor-tinta); }
+}
+
+.pilula {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .45em 1.2em;
+  background: var(--cor-papel); color: var(--cor-tinta);
+  border: 2.5px solid var(--cor-tinta); border-radius: 999px;
+  font-weight: 700; text-decoration: none;
+  box-shadow: 4px 4px 0 var(--cor-tinta);
+  transition: transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+:focus-visible { outline: 3px solid var(--cor-acento); outline-offset: 4px; border-radius: 6px; }
+.botao:focus-visible, .pilula:focus-visible { border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
+}
