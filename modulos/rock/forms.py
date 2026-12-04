@@ -33,6 +33,14 @@ class RockEventoForm(forms.ModelForm):
         apply_form_config(self, 'rock_evento_form')
 
 
+class LancamentoFaturamentoForm(forms.ModelForm):
+    """Só o que entra na conta do faturamento, editado direto na página de faturamento."""
+
+    class Meta:
+        model = RockEvento
+        fields = ['tipo', 'organizador', 'organizador_contato', 'comissao_percentual', 'valor_arrecadado']
+
+
 class RockItemForm(forms.ModelForm):
     class Meta:
         model = RockItem

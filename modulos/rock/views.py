@@ -7,6 +7,9 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, DecimalField, ExpressionWrapper, F, Sum, When
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 
@@ -19,7 +22,7 @@ from core.services.rock import EstornoRecusado, criar_ingresso_rock, estornar_pe
 
 from core.views.common import can_edit, get_user_morador, setor_required
 
-from .forms import CompraIngressoRockForm, IngressoRockForm, LoteIngressoRockForm, RockEventoForm, RockItemForm
+from .forms import CompraIngressoRockForm, IngressoRockForm, LancamentoFaturamentoForm, LoteIngressoRockForm, RockEventoForm, RockItemForm
 
 logger = logging.getLogger('core.views.rock')
 RockItemFormSet = inlineformset_factory(RockEvento, RockItem, form=RockItemForm, extra=1, can_delete=True)
@@ -322,7 +325,26 @@ def faturamento_rock(request):
         'dados': dados, 't': dados['totais'], 'linhas': dados['linhas'], 'por_tipo': dados['por_tipo'],
         'graficos': graficos, 'anos': anos, 'ano': ano, 'mes': mes, 'tipo': tipo, 'tipos': RockEvento.TIPO_CHOICES,
         'meses': list(enumerate(MESES, start=1)), 'filtros_texto': filtros_texto,
+        'pode_editar': can_edit(request, 'acesso_rock_editar'),
     })
+
+
+@setor_required(group_name='Rock', morador_edit_attr='acesso_rock_editar')
+@require_POST
+def lancar_faturamento(request, evento_id):
+    """Salva tipo, quem contratou, comissão e valor de uma operação (janela "Lançar valores")."""
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    form = LancamentoFaturamentoForm(request.POST, instance=evento)
+    voltar = request.POST.get('voltar', '')
+    if not (voltar.startswith('/') and url_has_allowed_host_and_scheme(voltar, allowed_hosts={request.get_host()})):
+        voltar = reverse('faturamento_rock')
+    if form.is_valid():
+        form.save()
+        messages.success(request, f'Valores de "{evento.nome}" salvos.')
+    else:
+        erros = '; '.join(f'{form.fields[c].label if c in form.fields else c}: {" ".join(e)}' for c, e in form.errors.items())
+        messages.error(request, f'Não deu para salvar "{evento.nome}". {erros}')
+    return redirect(f'{voltar.split("#")[0]}#op-{evento.id}')
 
 
 # =========================
