@@ -2,15 +2,38 @@
 {% block title %}Entrar{% endblock %}
 {% block content %}
 <h1>Entrar</h1>
-<section class="card">
-    <form method="post" novalidate>
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ next }}">
-        {% if form.non_field_errors %}<div class="form-error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-        <p>{{ form.email.label_tag }} {{ form.email }}</p>
-        <p>{{ form.senha.label_tag }} {{ form.senha }}</p>
-        <button class="btn btn-primary" type="submit">Entrar</button>
-    </form>
-    <p class="muted">Primeira vez? <a href="{% url 'loja_cadastro' org=loja.slug %}{% if next %}?next={{ next|urlencode }}{% endif %}">Criar conta</a></p>
-</section>
+<p class="muted">Você entra uma vez e fica conectado neste aparelho. Seus dados ficam salvos para as próximas compras.</p>
+<div class="loja-duas">
+    <section class="card">
+        <h2>Sem senha</h2>
+        {% if link_enviado %}
+        <p role="status"><strong>Enviamos um link para {{ link_enviado }}.</strong> Abra o email neste aparelho e toque em "Entrar". O link vale por 30 minutos.</p>
+        <p class="muted">Não chegou? Confira o spam ou peça de novo em um minuto.</p>
+        {% else %}
+        <p>Receba no email um link que entra direto.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <input type="hidden" name="modo" value="link">
+            <p>{{ link_form.email.label_tag }} {{ link_form.email }}</p>
+            {% if link_form.email.errors %}<div class="form-error-box" role="alert">{{ link_form.email.errors }}</div>{% endif %}
+            <button class="btn btn-primary" type="submit">Mandar link de entrada</button>
+        </form>
+        {% endif %}
+    </section>
+    <section class="card">
+        <h2>Com senha</h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <input type="hidden" name="modo" value="senha">
+            {% if form.non_field_errors %}<div class="form-error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <p>{{ form.email.label_tag }} {{ form.email }}</p>
+            <p>{{ form.senha.label_tag }} {{ form.senha }}</p>
+            <button class="btn" type="submit">Entrar</button>
+        </form>
+        <p class="muted">Esqueceu a senha? Use o link no email ao lado e troque a senha em "Minha conta".</p>
+    </section>
+</div>
+<p class="muted">Primeira vez? <a href="{% url 'loja_cadastro' org=loja.slug %}{% if next %}?next={{ next|urlencode }}{% endif %}">Criar conta</a> — leva menos de um minuto.</p>
 {% endblock %}

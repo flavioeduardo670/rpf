@@ -18,6 +18,10 @@
             <select id="quantidade">{% for n in faixa_ingressos %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></p>
         <div class="loja-nomes">
             <p class="muted">Nome de quem vai usar cada ingresso (vai para a lista de presença):</p>
+            {% if pessoas %}
+            <p class="muted">Toque para adicionar quem já foi com você:</p>
+            <div class="loja-chips" id="pessoas">{% for nome in pessoas %}<button type="button" class="loja-chip" data-pessoa="{{ nome }}">+ {{ nome }}</button>{% endfor %}</div>
+            {% endif %}
             {% for n in faixa_ingressos %}
             <p data-ingresso="{{ n }}"{% if n > 1 %} hidden{% endif %}><label for="nome_{{ n }}">Pessoa {{ n }}</label>
                 <input type="text" id="nome_{{ n }}" name="nome_{{ n }}" maxlength="150" autocomplete="off"
@@ -27,7 +31,8 @@
         {% if user.is_authenticated %}
         <button class="btn btn-primary" type="submit">Ir para o pagamento (PIX)</button>
         {% else %}
-        <p class="muted">Para comprar, <a href="{% url 'loja_cadastro' org=loja.slug %}?next={{ request.path|urlencode }}">crie sua conta</a> ou <a href="{% url 'loja_entrar' org=loja.slug %}?next={{ request.path|urlencode }}">entre</a>.</p>
+        <button class="btn btn-primary" type="submit">Continuar</button>
+        <p class="muted">No próximo passo você entra (sem senha, pelo link no email) ou cria sua conta. Sua escolha fica guardada.</p>
         {% endif %}
     </form>
     {% endif %}
@@ -53,6 +58,33 @@
     }
     seletor.addEventListener('change', mostrar);
     mostrar();
+
+    // "Quem já foi com você": um toque coloca o nome na próxima linha vazia.
+    const pessoas = document.getElementById('pessoas');
+    function marcarUsados() {
+        if (!pessoas) return;
+        const usados = Array.from(linhas).map(function (l) { return l.querySelector('input').value.trim().toLowerCase(); });
+        pessoas.querySelectorAll('[data-pessoa]').forEach(function (b) { b.disabled = usados.indexOf(b.dataset.pessoa.toLowerCase()) !== -1; });
+    }
+    if (pessoas) {
+        pessoas.addEventListener('click', function (e) {
+            const botao = e.target.closest('[data-pessoa]');
+            if (!botao || botao.disabled) return;
+            let vazia = Array.from(linhas).find(function (l) { return !l.hidden && !l.querySelector('input').value.trim(); });
+            if (!vazia) {
+                const n = Number(seletor.value);
+                if (n >= linhas.length) return;
+                seletor.value = String(n + 1);
+                mostrar();
+                vazia = linhas[n];
+            }
+            vazia.querySelector('input').value = botao.dataset.pessoa;
+            marcarUsados();
+        });
+        linhas.forEach(function (l) { l.querySelector('input').addEventListener('input', marcarUsados); });
+        seletor.addEventListener('change', marcarUsados);
+        marcarUsados();
+    }
 })();
 </script>
 {% endblock %}

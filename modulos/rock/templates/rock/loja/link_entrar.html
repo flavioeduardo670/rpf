@@ -1,0 +1,12 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<h1>Olá, {{ cliente.first_name|default:"tudo bem" }}!</h1>
+<section class="card">
+    <p>Toque para entrar na sua conta. Você fica conectado neste aparelho.</p>
+    <form method="post">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+</section>
+{% endblock %}

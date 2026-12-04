@@ -132,8 +132,12 @@ class CadastroClienteForm(forms.Form):
     email = forms.EmailField(label='Email', help_text='É o seu login e onde chegam os ingressos.')
     telefone = forms.CharField(max_length=30, label='Telefone (WhatsApp)')
     cpf = forms.CharField(max_length=14, label='CPF')
-    senha = forms.CharField(label='Senha', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
-    senha_confirmacao = forms.CharField(label='Repita a senha', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
+    senha = forms.CharField(
+        label='Senha (opcional)', required=False,
+        help_text='Sem senha, você entra pelo link que mandamos no seu email.',
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
+    senha_confirmacao = forms.CharField(label='Repita a senha', required=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
 
     def clean_email(self):
         from django.contrib.auth.models import User
@@ -159,7 +163,7 @@ class CadastroClienteForm(forms.Form):
 
         cleaned = super().clean()
         senha, repetida = cleaned.get('senha'), cleaned.get('senha_confirmacao')
-        if senha and repetida and senha != repetida:
+        if senha and senha != repetida:
             self.add_error('senha_confirmacao', 'As senhas não são iguais.')
         elif senha:
             try:
@@ -168,7 +172,7 @@ class CadastroClienteForm(forms.Form):
                 self.add_error('senha', erro)
         return cleaned
 
-    def save(self):
+    def save(self, organizacao=None):
         """Cria o login do cliente (sem organização) e o PerfilCliente."""
         from django.contrib.auth.models import User
         from django.db import transaction
@@ -176,13 +180,72 @@ class CadastroClienteForm(forms.Form):
         from core.models import PerfilCliente
 
         dados = self.cleaned_data
-        primeiro, _, resto = dados['nome'].strip().partition(' ')
+        primeiro, _, resto = ' '.join(dados['nome'].split()).partition(' ')
         with transaction.atomic():
             usuario = User(username=dados['email'], email=dados['email'], first_name=primeiro[:150], last_name=resto[:150])
-            usuario.set_password(dados['senha'])
+            if dados.get('senha'):
+                usuario.set_password(dados['senha'])
+            else:
+                usuario.set_unusable_password()  # entra pelo link no email
             usuario._cliente_loja = True  # não entra em organização nenhuma (sinais de User)
             usuario.save()
-            PerfilCliente.objects.create(usuario=usuario, cpf=dados['cpf'], telefone=dados['telefone'].strip())
+            PerfilCliente.objects.create(
+                usuario=usuario, cpf=dados['cpf'], telefone=dados['telefone'].strip(),
+                organizacao_origem=organizacao if getattr(organizacao, 'pk', None) else None,
+            )
+        return usuario
+
+
+class LinkEntrarForm(forms.Form):
+    email = forms.EmailField(label='Seu email')
+
+
+class ContaClienteForm(forms.Form):
+    """Dados salvos do cliente (preenchem as próximas compras)."""
+
+    nome = forms.CharField(max_length=150, label='Nome completo')
+    email = forms.EmailField(label='Email', help_text='É o seu login e onde chegam os ingressos.')
+    telefone = forms.CharField(max_length=30, label='Telefone (WhatsApp)')
+    cpf = forms.CharField(max_length=14, label='CPF')
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        self.usuario = usuario
+        perfil = usuario.perfil_cliente
+        kwargs.setdefault('initial', {
+            'nome': usuario.get_full_name(), 'email': usuario.email or usuario.username,
+            'telefone': perfil.telefone, 'cpf': perfil.cpf,
+        })
+        super().__init__(*args, **kwargs)
+
+    def clean_email(self):
+        from django.contrib.auth.models import User
+
+        email = self.cleaned_data['email'].strip().lower()
+        outros = User.objects.exclude(pk=self.usuario.pk)
+        if outros.filter(username__iexact=email).exists() or outros.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Este email já é de outra conta.')
+        return email
+
+    def clean_cpf(self):
+        from core.models import PerfilCliente
+
+        cpf = ''.join(c for c in self.cleaned_data['cpf'] if c.isdigit())
+        if not cpf_valido(cpf):
+            raise forms.ValidationError('CPF inválido.')
+        if PerfilCliente.objects.filter(cpf=cpf).exclude(usuario=self.usuario).exists():
+            raise forms.ValidationError('Este CPF já é de outra conta.')
+        return cpf
+
+    def save(self):
+        dados = self.cleaned_data
+        primeiro, _, resto = ' '.join(dados['nome'].split()).partition(' ')
+        usuario = self.usuario
+        usuario.first_name, usuario.last_name = primeiro[:150], resto[:150]
+        usuario.username = usuario.email = dados['email']
+        usuario.save(update_fields=['first_name', 'last_name', 'username', 'email'])
+        perfil = usuario.perfil_cliente
+        perfil.cpf, perfil.telefone = dados['cpf'], dados['telefone'].strip()
+        perfil.save(update_fields=['cpf', 'telefone'])
         return usuario
 
 

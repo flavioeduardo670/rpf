@@ -19,11 +19,12 @@ from core.views.common import GRUPO_POR_MODULO, eh_gestor, get_acesso_usuario, g
 
 def marca(request):
     from core.organizacao_atual import organizacoes_do_usuario
-    from core.temas import tema_da_organizacao
+    from core.temas import tema_da_loja, tema_da_organizacao
 
     organizacao = Organizacao.atual()
     user = getattr(request, 'user', None)
     return {
+        'tema_loja': tema_da_loja(organizacao),
         # Só aparece o seletor de organização para quem participa de mais de uma.
         'organizacoes_do_usuario': list(organizacoes_do_usuario(user)) if user is not None else [],
         'organizacao': organizacao,

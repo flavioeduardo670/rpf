@@ -22,11 +22,21 @@ export function carregaLoja(teto = 3000) {
   return fetch(url, { signal: ctrl.signal, credentials: 'omit' })
     .then((r) => (r.ok ? r.json() : null))
     .then((dados) => {
+      aplicaConta(dados?.loja);
       const eventos = dados?.eventos || [];
       return (/^\d+$/.test(b.evento || '') ? eventos[0] : eventos.find((e) => semAcento(e.nome).includes('samba'))) || null;
     })
     .catch(() => null)
     .finally(() => clearTimeout(t));
+}
+
+/* "Minha conta": cadastro, dados salvos e ingressos ficam no ERP (a pessoa entra uma vez e fica conectada lá). */
+function aplicaConta(loja) {
+  if (!loja?.url_conta) return;
+  document.querySelectorAll('[data-conta]').forEach((a) => {
+    a.href = loja.url_conta;
+    a.hidden = false;
+  });
 }
 
 function iconeDoLote(nome) {
