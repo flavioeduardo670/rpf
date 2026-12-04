@@ -3,6 +3,35 @@
 {% block content %}
 <h1>Minha conta</h1>
 <p class="muted">Estes dados preenchem suas compras: você não precisa digitar de novo.</p>
+
+<section class="card" id="foto">
+    <h2>Foto do perfil</h2>
+    <div class="loja-foto">
+        {% if perfil.tem_foto %}
+        <img class="loja-avatar loja-avatar--grande" src="{% url 'loja_conta_foto' org=loja.slug %}?v={{ perfil.foto_atualizada_em|date:'U' }}" alt="Sua foto" width="120" height="120">
+        {% else %}
+        <span class="loja-avatar loja-avatar--grande loja-avatar--vazio" aria-hidden="true">{{ user.first_name|first|upper|default:"?" }}</span>
+        {% endif %}
+        <div class="loja-foto__acoes">
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="foto">
+                {% if foto_form.errors %}<ul class="errorlist">{% for erro in foto_form.foto.errors %}<li>{{ erro }}</li>{% endfor %}</ul>{% endif %}
+                <label for="id_foto">{% if perfil.tem_foto %}Trocar a foto{% else %}Escolher uma foto{% endif %}</label>
+                <input type="file" name="foto" id="id_foto" accept="image/jpeg,image/png,image/webp" required>
+                <p class="muted" style="margin:6px 0 10px;">JPG, PNG ou WEBP até 8 MB. A gente corta quadrada e reduz.</p>
+                <button class="btn btn-primary" type="submit">Salvar foto</button>
+            </form>
+            {% if perfil.tem_foto %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="remover_foto">
+                <button class="btn" type="submit">Remover foto</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
 <div class="loja-duas">
     <section class="card">
         <h2>Meus dados</h2>

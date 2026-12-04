@@ -34,6 +34,13 @@
         .loja-chip[disabled] { opacity: .45; cursor: default; }
         .loja-duas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
         .loja-ou { text-align: center; font-weight: 700; margin: 8px 0; }
+        .loja-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin: -4px 6px -4px -4px; border: 1.5px solid currentColor; }
+        .loja-avatar--grande { width: 120px; height: 120px; margin: 0; border-width: 2px; }
+        .loja-avatar--vazio { display: inline-grid; place-items: center; background: var(--amarelo-claro); color: var(--preto); font-weight: 800; font-size: 2.6rem; }
+        .loja-foto { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+        .loja-foto form { margin: 0; }
+        .loja-foto__acoes { display: flex; flex-direction: column; gap: 8px; flex: 1 1 220px; }
+        .loja-foto__acoes input[type=file] { max-width: 100%; }
     </style>
     {% if tema_loja %}<link rel="stylesheet" href="{{ tema_loja.css }}">{% endif %}
 </head>
@@ -45,7 +52,7 @@
         <nav aria-label="Conta">
             {% if user.is_authenticated %}
             <a class="btn light" href="{% url 'loja_meus_ingressos' org=loja.slug %}">Meus ingressos</a>
-            {% if user.perfil_cliente %}<a class="btn light" href="{% url 'loja_conta' org=loja.slug %}">Minha conta</a>{% endif %}
+            {% if user.perfil_cliente %}<a class="btn light" href="{% url 'loja_conta' org=loja.slug %}">{% if user.perfil_cliente.tem_foto %}<img class="loja-avatar" src="{% url 'loja_conta_foto' org=loja.slug %}?v={{ user.perfil_cliente.foto_atualizada_em|date:'U' }}" alt="" width="28" height="28">{% endif %}Minha conta</a>{% endif %}
             <form method="post" action="{% url 'loja_sair' org=loja.slug %}">{% csrf_token %}<button class="btn light" type="submit">Sair</button></form>
             {% else %}
             <a class="btn light" href="{% url 'loja_entrar' org=loja.slug %}">Entrar</a>

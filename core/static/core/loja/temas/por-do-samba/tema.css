@@ -98,6 +98,8 @@
 
 .loja-tema-por-do-samba .messages { list-style: none; padding: 0; }
 .loja-tema-por-do-samba .message {
+  color: var(--pds-tinta);
+  font-weight: 700;
   background: var(--pds-areia);
   border: 2px solid var(--pds-tinta);
   border-radius: 14px;
@@ -105,6 +107,17 @@
   margin-bottom: 10px;
 }
 .loja-tema-por-do-samba .message.error { background: #f6d3d7; }
+.loja-tema-por-do-samba .message.success { background: #e6efd9; }
+.loja-tema-por-do-samba input[type="file"] {
+  background: #fffdf7;
+  border: 2px dashed var(--pds-tinta);
+  border-radius: 12px;
+  color: var(--pds-tinta);
+  font-family: var(--pds-texto);
+  padding: 10px;
+  width: 100%;
+}
+.loja-tema-por-do-samba .loja-avatar--vazio { background: var(--pds-dourado); color: var(--pds-bordo); font-family: var(--pds-titulo); }
 
 .loja-tema-por-do-samba .loja-chip {
   background: var(--pds-creme);

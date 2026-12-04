@@ -9,6 +9,7 @@ from django.core import signing
 from django.core.cache import cache
 from django.core.mail import EmailMessage
 from django.urls import reverse
+from django.utils.http import urlencode
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +81,7 @@ def enviar_link_entrar(request, organizacao, email, proximo=''):
     else:
         cadastro = reverse('loja_cadastro', kwargs={'org': organizacao.slug})
         if proximo:
-            cadastro += f'?next={proximo}'
+            cadastro += '?' + urlencode({'next': proximo})
         assunto = f'Crie sua conta de ingressos: {organizacao.nome}'
         corpo = (
             'Olá!\n\n'

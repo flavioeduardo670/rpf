@@ -219,6 +219,64 @@ def vendas_rock(request, evento_id):
 
 
 # =========================
+# PAINEL DE RESULTADOS
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def painel_rock(request):
+    """Resultados e indicadores dos rocks, com gráficos e a planilha para baixar."""
+    from core.models import Organizacao
+    from core.services.painel_rock import anos_com_eventos, montar_painel
+
+    anos = anos_com_eventos()
+    ano_txt = request.GET.get('ano')
+    if ano_txt is None:
+        ano = timezone.localdate().year if timezone.localdate().year in anos else (anos[0] if anos else None)
+    else:
+        ano = int(ano_txt) if ano_txt.isdigit() else None  # "" = todos os anos
+    tipo = request.GET.get('tipo', '')
+    if tipo not in dict(RockEvento.TIPO_CHOICES):
+        tipo = ''
+    evento_txt = request.GET.get('evento', '')
+    painel = montar_painel(ano=ano, tipo=tipo, evento_id=int(evento_txt) if evento_txt.isdigit() else None)
+    filtros_texto = ' · '.join([
+        f'Ano {ano}' if ano else 'Todos os anos',
+        dict(RockEvento.TIPO_CHOICES).get(tipo, 'Todos os tipos'),
+    ])
+
+    if request.GET.get('formato') == 'xlsx':
+        from core.services.planilha_painel_rock import gerar_planilha
+
+        conteudo = gerar_planilha(painel, filtros_texto, Organizacao.atual().nome)
+        resposta = HttpResponse(conteudo, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        nome = f"resultados-rock-{ano or 'todos'}{'-' + tipo if tipo else ''}.xlsx"
+        resposta['Content-Disposition'] = f'attachment; filename="{nome}"'
+        return resposta
+
+    linhas = painel['linhas']
+    graficos = {
+        'por_evento': [{
+            'id': l['id'], 'nome': l['nome'], 'data': l['data'].strftime('%d/%m/%y'),
+            'receita': float(l['receita_total']), 'gastos': float(l['gastos']), 'resultado': float(l['resultado']),
+            'vendidos': l['vendidos'], 'presentes': l['presentes'], 'realizado': l['realizado'],
+        } for l in linhas],
+        'canal': {'online': painel['totais']['vendidos_online'], 'equipe': painel['totais']['vendidos_equipe']},
+    }
+    foco = painel['foco']
+    if foco:
+        graficos['vendas_dia'] = [{'dia': d['dia'].strftime('%d/%m'), 'vendidos': d['vendidos'], 'acumulado': d['acumulado']} for d in foco['vendas_dia']]
+        graficos['lotes'] = [{'nome': l['nome'], 'vendidos': l['vendidos'], 'capacidade': l['capacidade']} for l in foco['lotes']]
+        graficos['antecedencia'] = foco['antecedencia']
+        graficos['capacidade_foco'] = sum(l['capacidade'] for l in foco['lotes'])
+    return render(request, 'rock/painel_rock.html', {
+        'painel': painel, 't': painel['totais'], 'clientes': painel['clientes'], 'foco': foco, 'linhas': linhas,
+        'foco_linha': next((l for l in linhas if foco and l['id'] == foco['evento'].pk), None),
+        'graficos': graficos, 'anos': anos, 'ano': ano, 'tipo': tipo, 'tipos': RockEvento.TIPO_CHOICES,
+        'filtros_texto': filtros_texto,
+    })
+
+
+# =========================
 # CLIENTES DA LOJA
 # =========================
 
@@ -243,7 +301,7 @@ def clientes_loja(request):
     }
     perfis = (
         PerfilCliente.objects.filter(Q(organizacao_origem=org) | Q(usuario_id__in=list(compras)))
-        .select_related('usuario').order_by('usuario__first_name', 'usuario__last_name')
+        .select_related('usuario').defer('foto').order_by('usuario__first_name', 'usuario__last_name')
     )
     busca = (request.GET.get('q') or '').strip()
     if busca:
@@ -282,6 +340,20 @@ def clientes_loja(request):
         'clientes': clientes, 'busca': busca, 'pode_exportar': pode_exportar,
         'total_clientes': len(clientes), 'com_compra': sum(1 for c in clientes if c['pedidos']),
     })
+
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def clientes_loja_foto(request, perfil_id):
+    """Foto de um cliente desta organização (cadastrado nela ou que comprou nela)."""
+    from django.db.models import Q
+
+    from core.models import Organizacao, PerfilCliente
+    from core.services.foto_cliente import resposta_foto
+
+    org = Organizacao.atual()
+    compradores = PedidoIngressoRock.objects.filter(usuario__isnull=False).values('usuario_id')
+    perfil = get_object_or_404(PerfilCliente, Q(organizacao_origem=org) | Q(usuario_id__in=compradores), pk=perfil_id)
+    return resposta_foto(perfil)
 
 
 # =========================
