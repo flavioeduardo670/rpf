@@ -6,6 +6,7 @@ from . import loja
 urlpatterns = [
     path('', loja.loja_inicio, name='loja_inicio'),
     path('<slug:org>/', loja.vitrine, name='loja_vitrine'),
+    path('<slug:org>/eventos.json', loja.vitrine_json, name='loja_vitrine_json'),
     path('<slug:org>/cadastro/', loja.cadastro, name='loja_cadastro'),
     path('<slug:org>/entrar/', loja.entrar, name='loja_entrar'),
     path('<slug:org>/sair/', loja.sair, name='loja_sair'),

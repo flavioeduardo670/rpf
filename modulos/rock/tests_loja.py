@@ -155,3 +155,33 @@ class PixIndisponivelTests(LojaTestCase):
         resposta = self.client.post(self.url('loja_evento', evento_id=self.rock.pk), {'lote': self.lote.pk, 'nome_1': 'Carla'}, follow=True)
         self.assertContains(resposta, 'Não foi possível gerar o PIX')
         self.assertFalse(PedidoIngressoRock.objects.exists())
+
+
+class VitrineJsonTests(LojaTestCase):
+    """O site da festa (página estática) lê os lotes daqui."""
+
+    def test_lista_proximos_rocks_com_lotes(self):
+        LoteIngressoRock.objects.create(rock_evento=self.rock, nome='Casal', quantidade_total=5, quantidade_vendida=5, preco=Decimal('50.00'))
+        resposta = self.client.get(self.url('loja_vitrine_json'))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta['Access-Control-Allow-Origin'], '*')
+        dados = resposta.json()
+        self.assertEqual([evento['nome'] for evento in dados['eventos']], ['Rock Junino'])
+        evento = dados['eventos'][0]
+        self.assertTrue(evento['url_compra'].endswith(self.url('loja_evento', evento_id=self.rock.pk)))
+        self.assertTrue(evento['url_compra'].startswith('http'))
+        self.assertEqual(evento['lotes'], [
+            {'id': self.lote.pk, 'nome': '1º lote', 'preco': '30.00', 'disponivel': 50, 'esgotado': False},
+            {'id': evento['lotes'][1]['id'], 'nome': 'Casal', 'preco': '50.00', 'disponivel': 0, 'esgotado': True},
+        ])
+
+    def test_filtra_um_evento(self):
+        outro = RockEvento.objects.create(nome='Pôr do Samba', tipo='nosso', data=date.today() + timedelta(days=20))
+        dados = self.client.get(self.url('loja_vitrine_json'), {'evento': outro.pk}).json()
+        self.assertEqual([evento['nome'] for evento in dados['eventos']], ['Pôr do Samba'])
+        self.assertEqual(dados['eventos'][0]['lotes'], [])
+
+    def test_link_do_site_ja_escolhe_o_lote(self):
+        caro = LoteIngressoRock.objects.create(rock_evento=self.rock, nome='Camarote', quantidade_total=5, preco=Decimal('90.00'))
+        resposta = self.client.get(self.url('loja_evento', evento_id=self.rock.pk), {'lote': caro.pk})
+        self.assertContains(resposta, f'value="{caro.pk}" selected')

@@ -1,0 +1,41 @@
+/* Cores em PAPÉIS, nunca pelo nome. A paleta inteira troca aqui.
+   Paleta da festa: bordô e creme. */
+:root {
+  --cor-hero: #9B1D30;     /* vintage burgundy: hero e fecho */
+  --cor-papel: #FFF5E1;    /* cream: texto sobre cor, papel, ingresso */
+  --cor-tinta: #3B0A12;    /* dark burgundy: sombra dura, texto, botão */
+  --cor-fria: #5E0F1A;     /* oxblood: abertura, ingressos */
+  --cor-quente: #B0303C;   /* wine red: mural, palavras gigantes */
+  --cor-acento: #DCC8A3;   /* dark cream: selo, foco */
+  --cor-destaque: #F7ECD4; /* ivory cream: selo que segue o cursor */
+  /* tons de apoio (horas do dia, cards) */
+  --cor-burgundy: #800020;
+  --cor-soft: #EFE2C6;
+  --cor-warm: #E6D7B9;
+
+  --fonte-titulo: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --fonte-texto: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --sombra-dura: 0.055em 0.055em 0 var(--cor-tinta);
+  --raio-card: 22px;
+  --margem: clamp(16px, 4vw, 56px);
+}
+
+/* ?tema=claro: tudo um tom acima, mais creme */
+:root[data-tema="claro"] {
+  --cor-hero: #B0303C;
+  --cor-fria: #9B1D30;
+  --cor-quente: #800020;
+  --cor-tinta: #3B0A12;
+  --cor-acento: #FFF5E1;
+  --cor-burgundy: #9B1D30;
+}
+
+/* ?tema=noite: fundo dark burgundy, títulos em creme */
+:root[data-tema="noite"] {
+  --cor-hero: #3B0A12;
+  --cor-fria: #2A0710;
+  --cor-quente: #5E0F1A;
+  --cor-tinta: #14030A;
+  --cor-burgundy: #5E0F1A;
+  --cor-warm: #9B1D30;
+}
