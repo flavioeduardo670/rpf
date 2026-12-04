@@ -12,6 +12,9 @@ class RockEventoForm(forms.ModelForm):
         fields = [
             'nome',
             'tipo',
+            'organizador',
+            'organizador_contato',
+            'comissao_percentual',
             'quantidade_pessoas',
             'horario_inicio',
             'horario_fim',

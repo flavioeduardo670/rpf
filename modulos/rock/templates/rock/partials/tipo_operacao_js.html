@@ -1,0 +1,27 @@
+<script>
+/* Formulário do evento: mostra só os campos que valem para o tipo de operação. */
+(function () {
+    var tipo = document.querySelector('select[name="tipo"]');
+    if (!tipo) return;
+    var form = tipo.form;
+    function linha(nome) { var campo = form.querySelector('[name="' + nome + '"]'); return campo ? campo.closest('p') : null; }
+    var rotuloValor = form.querySelector('label[for="id_valor_arrecadado"]');
+    var regras = {
+        nosso: { mostra: [], valor: 'Outras receitas (bar etc.):' },
+        aluguel: { mostra: ['organizador', 'organizador_contato', 'comissao_percentual'], valor: 'Valor do aluguel da casa:' },
+        plataforma: { mostra: ['organizador', 'organizador_contato', 'comissao_percentual'], valor: null },
+        equipamento: { mostra: ['organizador', 'organizador_contato'], valor: 'Valor do aluguel do equipamento:' }
+    };
+    function aplicar() {
+        var r = regras[tipo.value] || regras.nosso;
+        ['organizador', 'organizador_contato', 'comissao_percentual'].forEach(function (nome) {
+            var p = linha(nome); if (p) p.hidden = r.mostra.indexOf(nome) === -1;
+        });
+        var pValor = linha('valor_arrecadado');
+        if (pValor) pValor.hidden = r.valor === null;
+        if (rotuloValor && r.valor) rotuloValor.textContent = r.valor;
+    }
+    tipo.addEventListener('change', aplicar);
+    aplicar();
+})();
+</script>

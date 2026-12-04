@@ -1,5 +1,8 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models.signals import post_save, pre_save
@@ -68,6 +71,16 @@ class Organizacao(models.Model):
     email_contato = models.EmailField(
         'Email de contato', blank=True, default='',
         help_text='Recebe as respostas dos emails enviados aos membros (recibos).',
+    )
+    # Contato público (site oficial e loja de ingressos).
+    whatsapp = models.CharField(
+        'WhatsApp', max_length=20, blank=True, default='',
+        help_text='Com DDD, só números. Ex.: 31999990000. Aparece no site (aluguel de som e luz, morar, contato).',
+    )
+    instagram = models.CharField('Instagram', max_length=60, blank=True, default='', help_text='Sem o @. Ex.: portaodosfundos')
+    endereco_publico = models.CharField(
+        'Endereço (público)', max_length=200, blank=True, default='',
+        help_text='Como aparece no site. Pode ser só o bairro.',
     )
     # Cifrados (core/credenciais.py); use as propriedades mercadopago_*.
     mercadopago_access_token_cifrado = models.TextField(blank=True, default='', editable=False)
@@ -525,22 +538,58 @@ class ControleDistribuicaoNFe(ModeloDaOrganizacao):
 
 
 class RockEvento(ModeloDaOrganizacao):
+    """Uma operação: rock nosso, festa de terceiros (na casa ou só na plataforma) ou aluguel de equipamento.
+
+    Faturamento (core/services/faturamento.py):
+    - Nosso Rock: tudo é nosso (ingressos + valor arrecadado).
+    - Aluguel da Casa: valor do aluguel + comissão sobre cada ingresso vendido.
+    - Só a plataforma: só a comissão sobre cada ingresso.
+    - Aluguel de equipamento: o valor do aluguel (som, canhão de luz...).
+    """
     TIPO_CHOICES = [
         ('nosso', 'Nosso Rock'),
         ('aluguel', 'Aluguel da Casa'),
+        ('plataforma', 'Festa de terceiros (só a plataforma)'),
+        ('equipamento', 'Aluguel de equipamento'),
     ]
+    # Tipos que vendem ingresso (aparecem na loja), de terceiros (comissão) e com valor de aluguel.
+    TIPOS_COM_INGRESSO = ('nosso', 'aluguel', 'plataforma')
+    TIPOS_DE_TERCEIROS = ('aluguel', 'plataforma')
+    TIPOS_COM_ALUGUEL = ('aluguel', 'equipamento')
+    COMISSAO_PADRAO = Decimal('1.00')
 
     nome = models.CharField(max_length=200)
     tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    organizador = models.CharField(
+        'Quem contratou', max_length=150, blank=True, default='',
+        help_text='Organizador da festa ou cliente do aluguel (operações de terceiros).',
+    )
+    organizador_contato = models.CharField('Contato de quem contratou', max_length=120, blank=True, default='')
+    comissao_percentual = models.DecimalField(
+        'Comissão por ingresso (%)', max_digits=5, decimal_places=2, default=COMISSAO_PADRAO,
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
+        help_text='Festas de terceiros: quanto fica com a casa de cada ingresso vendido.',
+    )
     quantidade_pessoas = models.IntegerField(default=0)
     horario_inicio = models.TimeField(null=True, blank=True)
     horario_fim = models.TimeField(null=True, blank=True)
     observacoes = models.TextField(blank=True, null=True)
     data = models.DateField()
-    valor_arrecadado = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    valor_arrecadado = models.DecimalField(
+        'Valor arrecadado / do aluguel', max_digits=10, decimal_places=2, default=0,
+        help_text='Nosso Rock: outras receitas (bar etc.). Aluguel da casa ou de equipamento: o valor cobrado pelo aluguel.',
+    )
 
     def __str__(self):
         return self.nome
+
+    @property
+    def vende_ingresso(self):
+        return self.tipo in self.TIPOS_COM_INGRESSO
+
+    @property
+    def de_terceiros(self):
+        return self.tipo in self.TIPOS_DE_TERCEIROS
 
 
 

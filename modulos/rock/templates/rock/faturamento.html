@@ -1,0 +1,197 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Faturamento{% endblock %}
+{% block page_title %}Faturamento{% endblock %}
+{% block page_subtitle %}Cada rock ou aluguel é uma operação. Nossos rocks faturam o valor integral; nas festas de terceiros fica a comissão por ingresso.{% endblock %}
+{% block header_actions %}
+<a class="btn btn-light" href="{% url 'rock' %}">Voltar</a>
+<a class="btn btn-light" href="{% url 'painel_rock' %}">Painel de resultados</a>
+<a class="btn btn-primary" href="?ano={{ ano|default_if_none:'' }}{% if mes %}&mes={{ mes }}{% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}&formato=xlsx" download>Exportar planilha (Excel)</a>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/ui/rpf.graficos.css' %}">
+<link rel="stylesheet" href="{% static 'core/ui/rpf.painel.css' %}">
+<style>
+    .fat-tipo { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .fat-tipo__marca { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+    .fat-regra { color: var(--cinza-texto); font-size: .8125rem; white-space: nowrap; }
+    .painel-kpi__marca { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap painel">
+    <form method="get" class="painel-filtros" id="painel-filtros">
+        <label>Ano
+            <select name="ano">
+                <option value="" {% if not ano %}selected{% endif %}>Todos os anos</option>
+                {% for a in anos %}<option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Mês
+            <select name="mes" {% if not ano %}disabled title="Escolha um ano primeiro"{% endif %}>
+                <option value="">O ano todo</option>
+                {% for numero, nome in meses %}<option value="{{ numero }}" {% if numero == mes %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Operação
+            <select name="tipo">
+                <option value="">Todas</option>
+                {% for valor, rotulo in tipos %}<option value="{{ valor }}" {% if valor == tipo %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+            </select>
+        </label>
+        <noscript><button class="btn" type="submit">Aplicar</button></noscript>
+        <p class="painel-filtros__resumo">{{ t.operacoes }} operaç{{ t.operacoes|pluralize:"ão,ões" }} · {{ filtros_texto }}</p>
+    </form>
+
+    {% if not linhas %}
+    <section class="painel-card"><p class="painel-vazio">Nenhuma operação neste filtro. Escolha outro período ou tipo.</p></section>
+    {% else %}
+
+    <section class="painel-kpis" aria-label="Faturamento do período">
+        <article class="painel-kpi painel-kpi--destaque">
+            <p class="painel-kpi__rotulo">Faturamento</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ t.faturamento|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">Média de R$&nbsp;{{ t.media_por_operacao|floatformat:"2g" }} por operação</p>
+        </article>
+        {% for item in por_tipo %}
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo"><span class="painel-kpi__marca" style="background:var(--serie-{{ forloop.counter }})"></span>{{ item.rotulo }}</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ item.faturamento|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">{{ item.operacoes }} operaç{{ item.operacoes|pluralize:"ão,ões" }}{% if item.fatia is not None %} · {{ item.fatia|floatformat:0 }}% do total{% endif %}</p>
+        </article>
+        {% endfor %}
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Comissões de ingressos</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ t.comissao|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">Sobre R$&nbsp;{{ t.vendas_terceiros|floatformat:"2g" }} vendidos em festas de terceiros</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Repasse a organizadores</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ t.repasse|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">Dinheiro de ingressos que é de quem contratou (não é faturamento)</p>
+        </article>
+    </section>
+
+    <div class="painel-grade">
+        <section class="painel-card painel-card--largo">
+            <h2>Faturamento por mês</h2>
+            <p class="painel-card__sub">Cada cor é um tipo de operação. Passe o mouse (ou toque) para ver os valores.</p>
+            <div class="rpf-grafico" id="grafico-meses"></div>
+        </section>
+        <section class="painel-card">
+            <h2>De onde vem o faturamento</h2>
+            <p class="painel-card__sub">Quanto cada tipo de operação trouxe no período.</p>
+            <div class="rpf-grafico" id="grafico-tipos"></div>
+        </section>
+        <section class="painel-card">
+            <h2>Composição</h2>
+            <p class="painel-card__sub">O faturamento separado pela origem do dinheiro.</p>
+            <table data-no-enhance="1">
+                <tr><td>Ingressos dos nossos rocks</td><td class="num">R$&nbsp;{{ t.ingressos_proprios|floatformat:"2g" }}</td></tr>
+                <tr><td>Outras receitas dos nossos rocks (bar etc.)</td><td class="num">R$&nbsp;{{ t.outras|floatformat:"2g" }}</td></tr>
+                <tr><td>Aluguéis (casa e equipamento)</td><td class="num">R$&nbsp;{{ t.aluguel|floatformat:"2g" }}</td></tr>
+                <tr><td>Comissões de ingressos de terceiros</td><td class="num">R$&nbsp;{{ t.comissao|floatformat:"2g" }}</td></tr>
+                <tr class="painel-total"><td><strong>Faturamento</strong></td><td class="num"><strong>R$&nbsp;{{ t.faturamento|floatformat:"2g" }}</strong></td></tr>
+            </table>
+        </section>
+    </div>
+
+    <section class="painel-card painel-card--largo">
+        <h2>Operações</h2>
+        <p class="painel-card__sub">Uma linha por rock ou aluguel. A planilha traz as mesmas colunas e um resumo por mês.</p>
+        <div class="painel-tabela">
+            <table>
+                <thead><tr>
+                    <th>Data</th><th>Operação</th><th>Tipo</th><th>Quem contratou</th><th>Regra</th>
+                    <th class="num">Ingressos</th><th class="num">Vendas de ingressos</th><th class="num">Comissão</th>
+                    <th class="num">Aluguel</th><th class="num">Outras</th><th class="num">Faturamento</th><th class="num">Repasse</th>
+                </tr></thead>
+                <tbody>
+                {% for l in linhas %}
+                <tr>
+                    <td>{{ l.data|date:"d/m/Y" }}</td>
+                    <td>{% if l.evento.vende_ingresso %}<a href="{% url 'vendas_rock' l.id %}">{{ l.nome }}</a>{% else %}{{ l.nome }}{% endif %}</td>
+                    <td><span class="fat-tipo"><span class="fat-tipo__marca" style="background:var(--serie-{% if l.tipo_codigo == 'nosso' %}1{% elif l.tipo_codigo == 'aluguel' %}2{% elif l.tipo_codigo == 'plataforma' %}3{% else %}4{% endif %})"></span>{{ l.tipo }}</span></td>
+                    <td>{{ l.organizador|default:"—" }}</td>
+                    <td class="fat-regra">{{ l.regra }}</td>
+                    <td class="num">{% if l.evento.vende_ingresso %}{{ l.vendidos }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.evento.vende_ingresso %}R$&nbsp;{{ l.receita_ingressos|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.comissao %}R$&nbsp;{{ l.comissao|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.aluguel %}R$&nbsp;{{ l.aluguel|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.tipo_codigo == 'nosso' and l.evento.valor_arrecadado %}R$&nbsp;{{ l.evento.valor_arrecadado|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td class="num"><strong>R$&nbsp;{{ l.faturamento|floatformat:"2g" }}</strong></td>
+                    <td class="num">{% if l.repasse %}R$&nbsp;{{ l.repasse|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                <tr class="painel-total">
+                    <td>Total</td><td></td><td></td><td></td><td></td>
+                    <td class="num">{{ t.vendidos }}</td>
+                    <td class="num">R$&nbsp;{{ t.vendas_ingressos|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.comissao|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.aluguel|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.outras|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.faturamento|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.repasse|floatformat:"2g" }}</td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+        <details>
+            <summary>Como o faturamento é calculado</summary>
+            <ul>
+                <li><strong>Nosso Rock:</strong> valor integral, ou seja, todos os ingressos pagos + o valor arrecadado informado no evento (bar etc.).</li>
+                <li><strong>Aluguel da Casa:</strong> o valor do aluguel + a comissão (padrão 1%) sobre cada ingresso vendido.</li>
+                <li><strong>Festa de terceiros (só a plataforma):</strong> só a comissão (padrão 1%) sobre cada ingresso vendido.</li>
+                <li><strong>Aluguel de equipamento:</strong> o valor cobrado pelo aluguel (som, canhão de luz...).</li>
+                <li><strong>Repasse:</strong> nas festas de terceiros o dinheiro dos ingressos entra pelo nosso PIX; o que não é comissão é de quem contratou.</li>
+                <li>A comissão e o valor do aluguel são definidos em cada evento (Editar).</li>
+            </ul>
+        </details>
+    </section>
+    {% endif %}
+</div>
+{{ graficos|json_script:"faturamento-dados" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'core/ui/rpf.graficos.js' %}"></script>
+<script>
+(function () {
+    var filtros = document.getElementById('painel-filtros');
+    filtros.querySelectorAll('select').forEach(function (s) {
+        s.addEventListener('change', function () {
+            if (s.name === 'ano') { var m = filtros.querySelector('[name=mes]'); m.value = ''; m.disabled = false; }
+            filtros.submit();
+        });
+    });
+    var dados = JSON.parse(document.getElementById('faturamento-dados').textContent);
+    var G = window.RpfGraficos;
+    var caixa = document.getElementById('grafico-meses');
+    if (caixa && dados.meses.length) {
+        G.desenhar(caixa, 'pilhas', {
+            categorias: dados.meses.map(function (m) { return m.rotulo; }),
+            titulos: dados.meses.map(function (m) { return m.titulo; }),
+            tipo: 'dinheiro', altura: 300, descricao: 'Faturamento por mês e tipo de operação',
+            series: dados.tipos.map(function (t) {
+                return { nome: t.rotulo, valores: dados.meses.map(function (m) { return m.por_tipo[t.codigo] || 0; }) };
+            })
+        });
+    }
+    var tipos = document.getElementById('grafico-tipos');
+    if (tipos) {
+        var total = dados.tipos.reduce(function (a, t) { return a + t.faturamento; }, 0);
+        G.desenhar(tipos, 'barras', {
+            tipo: 'dinheiro', nome: 'Faturamento', descricao: 'Faturamento por tipo de operação',
+            itens: dados.tipos.map(function (t, i) {
+                return { rotulo: t.rotulo, valor: t.faturamento, fatia: total ? t.faturamento * 100 / total : null, cor: 'var(--serie-' + (i + 1) + ')' };
+            })
+        });
+    }
+})();
+</script>
+{% endblock %}

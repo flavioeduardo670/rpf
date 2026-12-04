@@ -320,7 +320,7 @@ class MinhaOrganizacaoForm(OrganizacaoForm):
     class Meta(OrganizacaoForm.Meta):
         fields = [
             'nome', 'nome_curto', 'razao_social', 'documento', 'cidade',
-            'nome_recebedor_pix', 'email_contato', 'modulos',
+            'nome_recebedor_pix', 'email_contato', 'whatsapp', 'instagram', 'endereco_publico', 'modulos',
         ]
 
     def __init__(self, *args, **kwargs):

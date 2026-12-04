@@ -9,7 +9,7 @@
 {% block content %}
 <div class="wrap app-wrap">
     <div class="top app-topbar">
-        <div class="actions"><a class="btn btn-primary" href="{% url 'painel_rock' %}">Painel de resultados</a> <a class="btn" href="{% url 'clientes_loja' %}">Clientes da loja</a></div>
+        <div class="actions"><a class="btn btn-primary" href="{% url 'faturamento_rock' %}">Faturamento</a> <a class="btn" href="{% url 'painel_rock' %}">Painel de resultados</a> <a class="btn" href="{% url 'clientes_loja' %}">Clientes da loja</a></div>
     </div>
 
     <section class="panel app-card">
@@ -76,7 +76,7 @@
                 {% for evento in eventos %}
                 <tr>
                     <td>{{ evento.nome }}</td>
-                    <td>{{ evento.get_tipo_display }}</td>
+                    <td>{{ evento.get_tipo_display }}{% if evento.organizador %}<br><span class="muted">{{ evento.organizador }}</span>{% endif %}</td>
                     <td>{{ evento.quantidade_pessoas }}</td>
                     <td>{{ evento.data }}</td>
                     <td>
@@ -94,11 +94,13 @@
                     </td>
                     <td>
                         <div class="evento-actions">
+                        {% if evento.vende_ingresso %}
                         <a class="btn" href="{% url 'ingressos_rock' evento.id %}">Ingressos</a>
                         <a class="btn" href="{% url 'vendas_rock' evento.id %}">Vendas e estornos</a>
                         <a class="btn" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
                         {% if can_edit_rock %}
                         <a class="btn" href="{% url 'lotes_rock' evento.id %}">Lotes</a>
+                        {% endif %}
                         {% endif %}
                         {% if can_edit_rock %}
                         <a class="btn" href="{% url 'editar_rock' evento.id %}">Editar</a>
@@ -196,4 +198,5 @@ if (addRockItemBtn) {
     addRockItemBtn.addEventListener('click', addRow);
 }
 </script>
+{% include 'rock/partials/tipo_operacao_js.html' %}
 {% endblock %}
