@@ -10,6 +10,8 @@ comissão é "repasse ao organizador" (dinheiro de quem contratou, não faturame
 """
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.utils import timezone
+
 ZERO = Decimal('0.00')
 CENTAVO = Decimal('0.01')
 
@@ -65,9 +67,13 @@ def montar_faturamento(ano=None, mes=None, tipo=''):
     if tipo:
         eventos = eventos.filter(tipo=tipo)
     linhas = resumo_por_evento(eventos.order_by('data', 'id'))
+    hoje = timezone.localdate()
     for linha in linhas:
         linha['tipo_codigo'] = linha['evento'].tipo
         linha['organizador'] = linha['evento'].organizador
+        # Já aconteceu e não tem nenhum valor: falta lançar (aluguel, receitas, ingressos).
+        linha['a_realizar'] = linha['data'] > hoje
+        linha['sem_valor'] = not linha['a_realizar'] and not linha['faturamento'] and not linha['receita_ingressos']
 
     def soma(chave, itens=linhas):
         return sum((l[chave] for l in itens), ZERO)
@@ -94,6 +100,8 @@ def montar_faturamento(ano=None, mes=None, tipo=''):
         'repasse': soma('repasse'),
         'vendidos': sum(l['vendidos'] for l in linhas),
         'media_por_operacao': (total / len(linhas)).quantize(CENTAVO) if linhas else ZERO,
+        'sem_valor': [l for l in linhas if l['sem_valor']],
+        'a_realizar': sum(1 for l in linhas if l['a_realizar']),
     }
 
     # Por mês: os 12 meses do ano escolhido, ou os meses que têm operação (todos os anos).

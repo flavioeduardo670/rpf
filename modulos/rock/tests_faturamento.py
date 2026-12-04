@@ -107,3 +107,52 @@ class LojaComTerceirosTests(TestCase):
         self.assertEqual(dados['loja']['contato']['instagram'], 'portao')
         pagina = self.client.get(reverse('loja_evento', kwargs={'org': self.org.slug, 'evento_id': self.festa.pk}))
         self.assertContains(pagina, 'Organização: DCE UFV')
+
+
+class LancarValoresTests(TestCase):
+    def setUp(self):
+        self.org = Organizacao.objects.get()
+        passado = date.today() - timedelta(days=10)
+        self.casa = RockEvento.objects.create(nome='CAFIS', tipo='aluguel', data=passado)
+        self.feito = RockEvento.objects.create(nome='CCP', tipo='aluguel', data=passado, valor_arrecadado=Decimal('900'))
+        self.futuro = RockEvento.objects.create(nome='Rock que vem', tipo='nosso', data=date.today() + timedelta(days=10))
+        self.url = reverse('lancar_faturamento', args=[self.casa.pk])
+
+    def test_aviso_de_operacoes_sem_valor(self):
+        dados = montar_faturamento()
+        self.assertEqual([l['nome'] for l in dados['totais']['sem_valor']], ['CAFIS'])
+        self.assertEqual(dados['totais']['a_realizar'], 1)
+        self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
+        pagina = self.client.get(reverse('faturamento_rock'), {'ano': ''})
+        self.assertContains(pagina, '1 operação já aconteceu sem valor lançado')
+        self.assertContains(pagina, 'A realizar')
+        self.assertContains(pagina, self.url)
+
+    def test_quem_so_ve_nao_lanca(self):
+        so_ve = User.objects.create_user('ve', password='x')
+        Morador.objects.create(nome='Vê', user=so_ve, acesso_rock_visualizar=True)
+        self.client.force_login(so_ve)
+        pagina = self.client.get(reverse('faturamento_rock'), {'ano': ''})
+        self.assertContains(pagina, 'sem valor lançado')
+        self.assertNotContains(pagina, self.url)
+        self.assertEqual(self.client.post(self.url, {'tipo': 'aluguel', 'comissao_percentual': '1', 'valor_arrecadado': '500'}).status_code, 403)
+
+    def test_lancar_salva_e_volta_para_o_filtro(self):
+        self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
+        voltar = reverse('faturamento_rock') + '?ano=&tipo=aluguel'
+        resposta = self.client.post(self.url, {
+            'tipo': 'aluguel', 'organizador': 'Comissão CAFIS', 'organizador_contato': '31 9999-0000',
+            'comissao_percentual': '2', 'valor_arrecadado': '750.50', 'voltar': voltar,
+        })
+        self.assertRedirects(resposta, voltar + f'#op-{self.casa.pk}', fetch_redirect_response=False)
+        self.casa.refresh_from_db()
+        self.assertEqual((self.casa.valor_arrecadado, self.casa.comissao_percentual, self.casa.organizador), (Decimal('750.50'), Decimal('2'), 'Comissão CAFIS'))
+        self.assertEqual(montar_faturamento()['totais']['sem_valor'], [])
+
+    def test_valor_invalido_e_voltar_externo(self):
+        self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
+        resposta = self.client.post(self.url, {'tipo': 'aluguel', 'comissao_percentual': '150', 'valor_arrecadado': '10', 'voltar': 'https://mal.example/'})
+        self.assertRedirects(resposta, reverse('faturamento_rock') + f'#op-{self.casa.pk}', fetch_redirect_response=False)
+        self.casa.refresh_from_db()
+        self.assertEqual(self.casa.valor_arrecadado, Decimal('0'))
+        self.assertEqual(self.client.get(self.url).status_code, 405)
