@@ -156,3 +156,29 @@ class LancarValoresTests(TestCase):
         self.casa.refresh_from_db()
         self.assertEqual(self.casa.valor_arrecadado, Decimal('0'))
         self.assertEqual(self.client.get(self.url).status_code, 405)
+
+
+class FaturamentoNoMenuTests(TestCase):
+    def test_item_no_menu_e_atalho_na_inicial(self):
+        from core.context_processors import secao_por_caminho
+
+        self.assertEqual(secao_por_caminho('/rock/faturamento/')['rota'], 'faturamento_rock')
+        self.assertEqual(secao_por_caminho('/rock/1/lotes/')['rota'], 'rock')
+        self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
+        url = reverse('faturamento_rock')
+        inicial = self.client.get(reverse('home'))
+        self.assertContains(inicial, f'<a class="rpf-menu__link" href="{url}">Faturamento</a>', html=True)
+        self.assertContains(inicial, 'rendeu.')
+        pagina = self.client.get(url).content.decode()
+        self.assertIn(f'href="{url}" aria-current="page">Faturamento</a>', pagina)
+        self.assertNotIn(f'href="{reverse("rock")}" aria-current="page"', pagina)
+
+    def test_quem_nao_ve_rock_nao_ve_faturamento(self):
+        sem_rock = User.objects.create_user('sem', password='x')
+        Morador.objects.create(nome='Sem', user=sem_rock)
+        self.client.force_login(sem_rock)
+        self.assertNotContains(self.client.get(reverse('home')), reverse('faturamento_rock'))
+
+    def test_cliente_da_loja_nao_ve_faturamento(self):
+        self.client.force_login(User.objects.create_user('cliente', password='x'))
+        self.assertNotContains(self.client.get(reverse('home'), follow=True), reverse('faturamento_rock'))
