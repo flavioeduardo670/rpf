@@ -81,9 +81,11 @@ def gerar_planilha(painel, filtros_texto, organizacao_nome):
         ('  lançados pela equipe', t['vendidos_equipe'], INTEIRO),
         ('Público médio por evento', t['publico_medio'], INTEIRO),
         ('Ocupação dos lotes', _pct(t['ocupacao']), PORCENTO),
-        ('Receita de ingressos', t['receita_ingressos'], DINHEIRO),
-        ('Outras receitas (valor arrecadado)', t['outras_receitas'], DINHEIRO),
-        ('Receita total', t['receita_total'], DINHEIRO),
+        ('Vendas de ingressos (todas as operações)', t['receita_ingressos'], DINHEIRO),
+        ('Faturamento (o que fica com a casa)', t['faturamento'], DINHEIRO),
+        ('  ingressos dos nossos rocks', t['ingressos_proprios'], DINHEIRO),
+        ('  aluguéis, comissões e outras receitas', t['outras_receitas'], DINHEIRO),
+        ('Repasse a organizadores (festas de terceiros)', t['repasse'], DINHEIRO),
         ('Gastos (notas fiscais do rock)', t['gastos'], DINHEIRO),
         ('Resultado', t['resultado'], DINHEIRO),
         ('Margem', _pct(t['margem']), PORCENTO),
@@ -106,10 +108,10 @@ def gerar_planilha(painel, filtros_texto, organizacao_nome):
     nota = 6 + len(indicadores) + 1
     aba.cell(row=nota, column=1, value='Como as contas são feitas').font = Font(bold=True)
     for i, texto in enumerate([
-        'Ingressos vendidos e receita: só ingressos pagos; estornados ficam de fora.',
-        'Outras receitas: o "valor arrecadado" informado no cadastro de cada evento.',
+        'Ingressos vendidos e vendas: só ingressos pagos; estornados ficam de fora.',
+        'Faturamento: nosso rock = ingressos + valor arrecadado; aluguel da casa = aluguel + comissão; só a plataforma = comissão; equipamento = aluguel.',
         'Gastos: notas fiscais de compras ligadas ao evento (mesmo "Total gasto" da tela de eventos).',
-        'Resultado = receita de ingressos + outras receitas - gastos.',
+        'Resultado = faturamento - gastos.',
         'Comparecimento: só eventos que já aconteceram e ingressos com QR Code.',
     ], start=1):
         aba.cell(row=nota + i, column=1, value=texto).font = Font(color='545454')
@@ -119,7 +121,7 @@ def gerar_planilha(painel, filtros_texto, organizacao_nome):
     colunas = [
         ('Evento', None, 30), ('Data', DATA, 12), ('Tipo', None, 16), ('Ingressos vendidos', INTEIRO, 11),
         ('Pela loja', INTEIRO, 10), ('Pela equipe', INTEIRO, 10), ('Capacidade dos lotes', INTEIRO, 11),
-        ('Ocupação', PORCENTO, 10), ('Receita de ingressos', DINHEIRO, 15), ('Outras receitas', DINHEIRO, 14),
+        ('Ocupação', PORCENTO, 10), ('Vendas de ingressos', DINHEIRO, 15), ('Faturamento', DINHEIRO, 14),
         ('Gastos', DINHEIRO, 14), ('Resultado', DINHEIRO, 15), ('Margem', PORCENTO, 10),
         ('Preço médio', DINHEIRO, 12), ('Presentes (QR)', INTEIRO, 11), ('Comparecimento', PORCENTO, 13),
         ('Pedidos', INTEIRO, 9), ('Pagos', INTEIRO, 9), ('Conversão', PORCENTO, 11),
@@ -127,13 +129,13 @@ def gerar_planilha(painel, filtros_texto, organizacao_nome):
     ]
     dados = [(
         l['nome'], l['data'], l['tipo'], l['vendidos'], l['vendidos_online'], l['vendidos_equipe'], l['capacidade'],
-        _pct(l['ocupacao']), l['receita_ingressos'], l['outras_receitas'], l['gastos'], l['resultado'], _pct(l['margem']),
+        _pct(l['ocupacao']), l['receita_ingressos'], l['faturamento'], l['gastos'], l['resultado'], _pct(l['margem']),
         l['preco_medio'], l['presentes'], _pct(l['comparecimento']), l['pedidos_criados'], l['pedidos_pagos'],
         _pct(l['conversao']), l['pedidos_estornados'], l['valor_estornado'], l['compradores'],
     ) for l in linhas]
     soma = (
         'Total', None, None, t['vendidos'], t['vendidos_online'], t['vendidos_equipe'], t['capacidade'], _pct(t['ocupacao']),
-        t['receita_ingressos'], t['outras_receitas'], t['gastos'], t['resultado'], _pct(t['margem']), t['preco_medio'],
+        t['receita_ingressos'], t['faturamento'], t['gastos'], t['resultado'], _pct(t['margem']), t['preco_medio'],
         t['presentes'], _pct(t['comparecimento']), t['pedidos_criados'], t['pedidos_pagos'], _pct(t['conversao']),
         t['pedidos_estornados'], t['valor_estornado'], cli['unicos'],
     )
@@ -141,11 +143,11 @@ def gerar_planilha(painel, filtros_texto, organizacao_nome):
     aba.freeze_panes = 'B3'
     if linhas:
         grafico = BarChart()
-        grafico.title = 'Receita total x gastos por evento'
+        grafico.title = 'Faturamento x gastos por evento'
         grafico.y_axis.title = 'R$'
         grafico.height, grafico.width = 9, 22
         fim = 2 + len(linhas)
-        grafico.add_data(Reference(aba, min_col=9, min_row=2, max_row=fim), titles_from_data=True)
+        grafico.add_data(Reference(aba, min_col=10, min_row=2, max_row=fim), titles_from_data=True)
         grafico.add_data(Reference(aba, min_col=11, min_row=2, max_row=fim), titles_from_data=True)
         grafico.set_categories(Reference(aba, min_col=1, min_row=3, max_row=fim))
         aba.add_chart(grafico, f'A{ultima + 3}')

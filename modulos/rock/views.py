@@ -277,6 +277,55 @@ def painel_rock(request):
 
 
 # =========================
+# FATURAMENTO
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def faturamento_rock(request):
+    """Faturamento por operação: nossos rocks (integral), festas de terceiros (comissão) e aluguéis."""
+    from core.models import Organizacao
+    from core.services.faturamento import MESES, montar_faturamento
+    from core.services.painel_rock import anos_com_eventos
+
+    anos = anos_com_eventos()
+    ano_txt = request.GET.get('ano')
+    if ano_txt is None:
+        ano = timezone.localdate().year if timezone.localdate().year in anos else (anos[0] if anos else None)
+    else:
+        ano = int(ano_txt) if ano_txt.isdigit() else None
+    mes_txt = request.GET.get('mes', '')
+    mes = int(mes_txt) if mes_txt.isdigit() and 1 <= int(mes_txt) <= 12 and ano else None
+    tipo = request.GET.get('tipo', '')
+    if tipo not in dict(RockEvento.TIPO_CHOICES):
+        tipo = ''
+    dados = montar_faturamento(ano=ano, mes=mes, tipo=tipo)
+    filtros_texto = ' · '.join(filter(None, [
+        (f'{MESES[mes - 1]}/{ano}' if mes else f'Ano {ano}') if ano else 'Todos os anos',
+        dict(RockEvento.TIPO_CHOICES).get(tipo, 'Todas as operações'),
+    ]))
+
+    if request.GET.get('formato') == 'xlsx':
+        from core.services.planilha_faturamento import gerar_planilha_faturamento
+
+        conteudo = gerar_planilha_faturamento(dados, filtros_texto, Organizacao.atual().nome)
+        resposta = HttpResponse(conteudo, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        nome = f"faturamento-{ano or 'todos'}{f'-{mes:02d}' if mes else ''}{'-' + tipo if tipo else ''}.xlsx"
+        resposta['Content-Disposition'] = f'attachment; filename="{nome}"'
+        return resposta
+
+    graficos = {
+        'tipos': [{'codigo': t['codigo'], 'rotulo': t['rotulo'], 'faturamento': float(t['faturamento'])} for t in dados['por_tipo']],
+        'meses': [{'rotulo': m['rotulo'], 'titulo': f"{MESES[m['mes'] - 1]}/{m['ano']}",
+                   'por_tipo': {k: float(v) for k, v in m['por_tipo'].items()}} for m in dados['por_mes']],
+    }
+    return render(request, 'rock/faturamento.html', {
+        'dados': dados, 't': dados['totais'], 'linhas': dados['linhas'], 'por_tipo': dados['por_tipo'],
+        'graficos': graficos, 'anos': anos, 'ano': ano, 'mes': mes, 'tipo': tipo, 'tipos': RockEvento.TIPO_CHOICES,
+        'meses': list(enumerate(MESES, start=1)), 'filtros_texto': filtros_texto,
+    })
+
+
+# =========================
 # CLIENTES DA LOJA
 # =========================
 

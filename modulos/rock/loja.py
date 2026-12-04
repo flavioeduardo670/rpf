@@ -49,6 +49,18 @@ def _organizacao_da_loja():
     return org
 
 
+def _eventos_a_venda():
+    """Próximos eventos com ingresso: os nossos sempre; os de terceiros quando já têm lote."""
+    from django.db.models import Q
+
+    ids = (
+        RockEvento.objects.filter(data__gte=timezone.localdate())
+        .filter(Q(tipo='nosso') | Q(tipo__in=RockEvento.TIPOS_DE_TERCEIROS, lotes__isnull=False))
+        .values('pk')
+    )
+    return RockEvento.objects.filter(pk__in=ids)
+
+
 def _exige_login(request, org):
     if request.user.is_authenticated:
         return None
@@ -85,7 +97,7 @@ def vitrine(request, org):
     organizacao = _organizacao_da_loja()
     com_lote = LoteIngressoRock.objects.filter(rock_evento=OuterRef('pk'), quantidade_total__gt=F('quantidade_vendida'))
     eventos = (
-        RockEvento.objects.filter(tipo='nosso', data__gte=timezone.localdate())
+        _eventos_a_venda()
         .annotate(tem_ingresso=Exists(com_lote)).filter(tem_ingresso=True)
         .prefetch_related('lotes').order_by('data', 'horario_inicio')
     )
@@ -216,7 +228,7 @@ def vitrine_json(request, org):
     ?evento=<id> limita a um rock.
     """
     organizacao = _organizacao_da_loja()
-    eventos = RockEvento.objects.filter(tipo='nosso', data__gte=timezone.localdate()).prefetch_related('lotes').order_by('data', 'horario_inicio')
+    eventos = _eventos_a_venda().prefetch_related('lotes').order_by('data', 'horario_inicio')
     evento_id = request.GET.get('evento', '')
     if evento_id.isdigit():
         eventos = eventos.filter(pk=int(evento_id))
@@ -232,15 +244,27 @@ def vitrine_json(request, org):
             'url_conta': request.build_absolute_uri(reverse('loja_conta', kwargs={'org': organizacao.slug})),
             'url_cadastro': request.build_absolute_uri(reverse('loja_cadastro', kwargs={'org': organizacao.slug})),
             'url_ingressos': request.build_absolute_uri(reverse('loja_meus_ingressos', kwargs={'org': organizacao.slug})),
+            # Contato público (site oficial): vazio = o site esconde o botão.
+            'contato': {
+                'whatsapp': ''.join(c for c in organizacao.whatsapp if c.isdigit()),
+                'instagram': organizacao.instagram.lstrip('@').strip(),
+                'email': organizacao.email_contato,
+                'endereco': organizacao.endereco_publico,
+                'cidade': organizacao.cidade,
+            },
         },
         'eventos': [
             {
                 'id': rock.pk,
                 'nome': rock.nome,
+                'tipo': rock.tipo,
+                # Rock da casa ou festa de terceiros na nossa plataforma (o site mostra o organizador).
+                'da_casa': rock.tipo == 'nosso',
+                'organizador': rock.organizador if rock.de_terceiros else '',
                 'data': rock.data.isoformat(),
                 'horario_inicio': _hora(rock.horario_inicio),
                 'horario_fim': _hora(rock.horario_fim),
-                        'url_compra': request.build_absolute_uri(
+                'url_compra': request.build_absolute_uri(
                     reverse('loja_evento', kwargs={'org': organizacao.slug, 'evento_id': rock.pk})
                 ),
                 'lotes': [
@@ -265,7 +289,7 @@ def vitrine_json(request, org):
 
 def evento(request, org, evento_id):
     organizacao = _organizacao_da_loja()
-    rock = get_object_or_404(RockEvento, pk=evento_id, tipo='nosso', data__gte=timezone.localdate())
+    rock = get_object_or_404(_eventos_a_venda(), pk=evento_id)
     # ?lote=<id> (link do site da festa) já deixa o lote escolhido.
     lote_inicial = request.GET.get('lote', '')
     # Compra começada sem estar logado: volta preenchida depois do login/cadastro.

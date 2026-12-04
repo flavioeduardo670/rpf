@@ -2,10 +2,12 @@
 
 Definições (as mesmas na tela e na planilha):
 - Ingressos vendidos: ingressos pagos (loja e lançados pela equipe), sem os estornados.
-- Receita de ingressos: soma de quantidade x valor dos ingressos pagos.
-- Outras receitas: o "valor arrecadado" informado no cadastro do evento (bar, etc.).
+- Vendas de ingressos (receita_ingressos): soma de quantidade x valor dos ingressos pagos.
+- Faturamento: o que é da casa, pela regra de cada tipo (core/services/faturamento.py):
+  nosso rock = ingressos + valor arrecadado; festa de terceiros = comissão (+ aluguel);
+  aluguel de equipamento = valor do aluguel.
 - Gastos: notas fiscais de compras ligadas ao evento (o mesmo "Total gasto" da tela de eventos).
-- Resultado: receita de ingressos + outras receitas - gastos.
+- Resultado: faturamento - gastos.
 - Comparecimento: ingressos com QR Code que passaram na portaria / ingressos com QR Code.
 """
 from collections import Counter, defaultdict
@@ -15,6 +17,7 @@ from decimal import Decimal
 from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, Q, Sum, When
 from django.utils import timezone
 
+from core.services.faturamento import faturamento_da_operacao
 from core.models import IngressoRock, LoteIngressoRock, NotaFiscal, PedidoIngressoRock, RockEvento
 
 ZERO = Decimal('0.00')
@@ -108,7 +111,7 @@ def resumo_por_evento(eventos):
         p = pedidos.get(evento.pk, {})
         vendidos = i.get('vendidos') or 0
         receita = i.get('receita') or ZERO
-        outras = evento.valor_arrecadado or ZERO
+        fat = faturamento_da_operacao(evento, receita)
         gasto = gastos.get(evento.pk, ZERO)
         cap = capacidade.get(evento.pk, 0)
         com_qr = i.get('com_qr') or 0
@@ -129,11 +132,18 @@ def resumo_por_evento(eventos):
             'receita_ingressos': receita,
             'receita_online': i.get('receita_online') or ZERO,
             'receita_equipe': receita - (i.get('receita_online') or ZERO),
-            'outras_receitas': outras,
-            'receita_total': receita + outras,
+            # Faturamento = ingressos próprios + (aluguel, comissão e outras receitas).
+            'ingressos_proprios': fat['ingressos'],
+            'outras_receitas': fat['faturamento'] - fat['ingressos'],
+            'comissao': fat['comissao'],
+            'aluguel': fat['aluguel'],
+            'repasse': fat['repasse'],
+            'regra': fat['regra'],
+            'faturamento': fat['faturamento'],
+            'receita_total': fat['faturamento'],
             'gastos': gasto,
-            'resultado': receita + outras - gasto,
-            'margem': _pct(receita + outras - gasto, receita + outras),
+            'resultado': fat['faturamento'] - gasto,
+            'margem': _pct(fat['faturamento'] - gasto, fat['faturamento']),
             'capacidade': cap,
             'ocupacao': _pct(vendidos, cap),
             'preco_medio': (receita / vendidos).quantize(Decimal('0.01')) if vendidos else None,
@@ -158,6 +168,7 @@ def totais(linhas):
     t = {chave: soma(chave) for chave in (
         'vendidos', 'vendidos_online', 'vendidos_equipe', 'receita_ingressos', 'receita_online', 'receita_equipe',
         'outras_receitas', 'receita_total', 'gastos', 'resultado', 'capacidade', 'com_qr', 'presentes',
+        'ingressos_proprios', 'comissao', 'aluguel', 'repasse', 'faturamento',
         'pedidos_criados', 'pedidos_pagos', 'pedidos_estornados', 'valor_estornado',
     )}
     realizados = [l for l in linhas if l['realizado']]

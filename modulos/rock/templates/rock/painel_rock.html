@@ -10,62 +10,8 @@
 {% endblock %}
 
 {% block extra_head %}
-<style>
-    .painel { --serie-1: #257de0; --serie-2: #f47230; --trilho: #e1e1e1; --superficie: #fff; }
-    .painel-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; }
-    .painel-filtros label { display: grid; gap: 4px; font-size: .8125rem; font-weight: 600; color: var(--cinza-texto); }
-    .painel-filtros select { width: auto; min-width: 160px; }
-    .painel-filtros__resumo { margin: 0 0 0 auto; color: var(--cinza-texto); font-size: .875rem; }
-    .painel-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin-bottom: 20px; }
-    .painel-kpi { background: var(--branco); border: 1px solid var(--cinza-linha); border-radius: var(--raio-painel); padding: 14px 16px; }
-    .painel-kpi--destaque { border: 2px solid var(--preto); }
-    .painel-kpi__rotulo { margin: 0 0 4px; font-size: .8125rem; font-weight: 600; color: var(--cinza-texto); }
-    .painel-kpi__valor { margin: 0; font-size: clamp(1.15rem, .9rem + .9vw, 1.6rem); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .painel-kpi__nota { margin: 6px 0 0; font-size: .8125rem; color: var(--cinza-texto); }
-    .painel-kpi__valor--negativo { color: var(--vermelho); }
-    .painel-selo { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 4px; }
-    .painel-selo--bom { background: var(--verde-fundo); color: var(--verde); }
-    .painel-selo--ruim { background: var(--vermelho-fundo); color: var(--vermelho); }
-    .painel-grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); margin-bottom: 16px; }
-    .painel-card { background: var(--branco); border: 1px solid var(--cinza-linha); border-radius: var(--raio-painel); padding: 16px 18px; min-width: 0; }
-    .painel-card--largo { grid-column: 1 / -1; }
-    .painel-card h2 { font-size: 1rem; margin: 0 0 2px; }
-    .painel-card__sub { margin: 0 0 12px; color: var(--cinza-texto); font-size: .8125rem; }
-    .painel-card details { margin-top: 10px; font-size: .875rem; }
-    .painel-card summary { cursor: pointer; color: var(--cinza-texto); font-weight: 600; }
-    .painel-vazio { color: var(--cinza-texto); padding: 24px 0; text-align: center; }
-    .painel-foco { border-top: 2px solid var(--preto); padding-top: 20px; margin-top: 8px; }
-    .painel-foco__topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 14px; }
-    .painel-foco__topo h2 { margin: 0; font-size: 1.25rem; }
-    .painel-tabela { overflow-x: auto; }
-    .painel-tabela table { min-width: 1100px; font-size: .875rem; }
-    .painel-tabela td.num, .painel-tabela th.num { text-align: right; white-space: nowrap; }
-    .painel-tabela tr.painel-total td { font-weight: 800; background: var(--amarelo-claro); }
-    .painel-tabela tr.painel-linha-foco td { background: #f5f9ff; }
-    .painel-negativo { color: var(--vermelho); }
-    /* Gráficos */
-    .rpf-grafico { position: relative; min-height: 120px; }
-    .rpf-grafico svg { display: block; overflow: visible; font-family: var(--fonte); }
-    .rpf-grafico__eixo text { font-size: 11px; fill: var(--cinza-texto); }
-    .rpf-grafico__grade { stroke: #ececec; stroke-width: 1; }
-    .rpf-grafico__base { stroke: #bdbdbd; stroke-width: 1; }
-    .rpf-grafico__guia { stroke: #9a9a9a; stroke-width: 1; }
-    .rpf-grafico__referencia { stroke: #9a9a9a; stroke-width: 1; }
-    .rpf-grafico__rotulo-ref { font-size: 11px; fill: var(--cinza-texto); }
-    .rpf-grafico__rotulo, .rpf-grafico__rotulo-fim { font-size: 12px; fill: var(--preto); }
-    .rpf-grafico__rotulo-fim { font-weight: 700; }
-    .rpf-grafico__trilho { fill: var(--trilho); }
-    .rpf-grafico__marca-dado { transition: opacity .12s; }
-    .rpf-grafico__alvo:focus { outline: none; }
-    .rpf-grafico__alvo:focus-visible { outline: 2px solid var(--preto); }
-    .rpf-grafico__legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 8px; padding: 0; font-size: .8125rem; color: var(--preto); }
-    .rpf-grafico__marca { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
-    .rpf-grafico__dica { position: absolute; z-index: 5; pointer-events: none; background: var(--branco); border: 1px solid #cfcfcf; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: 8px 10px; font-size: .8125rem; min-width: 150px; white-space: nowrap; }
-    .rpf-grafico__dica-titulo { font-weight: 800; margin-bottom: 4px; }
-    .rpf-grafico__dica-linha { display: flex; align-items: center; gap: 2px; }
-    .rpf-grafico__dica-linha strong { margin-left: auto; padding-left: 12px; }
-    @media (max-width: 640px) { .painel-filtros__resumo { margin-left: 0; } }
-</style>
+<link rel="stylesheet" href="{% static 'core/ui/rpf.graficos.css' %}">
+<link rel="stylesheet" href="{% static 'core/ui/rpf.painel.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -98,9 +44,9 @@
             <p class="painel-kpi__nota">{% if t.margem is not None %}Margem de {{ t.margem|floatformat:1 }}%{% if t.resultado < 0 %} <span class="painel-selo painel-selo--ruim">prejuízo</span>{% endif %}{% else %}Sem receita no período{% endif %}</p>
         </article>
         <article class="painel-kpi">
-            <p class="painel-kpi__rotulo">Receita total</p>
-            <p class="painel-kpi__valor">R$&nbsp;{{ t.receita_total|floatformat:"2g" }}</p>
-            <p class="painel-kpi__nota">Ingressos R$&nbsp;{{ t.receita_ingressos|floatformat:"2g" }} · outras R$&nbsp;{{ t.outras_receitas|floatformat:"2g" }}</p>
+            <p class="painel-kpi__rotulo">Faturamento</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ t.faturamento|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">Ingressos próprios R$&nbsp;{{ t.ingressos_proprios|floatformat:"2g" }} · aluguéis, comissões e outras R$&nbsp;{{ t.outras_receitas|floatformat:"2g" }}</p>
         </article>
         <article class="painel-kpi">
             <p class="painel-kpi__rotulo">Gastos</p>
@@ -146,8 +92,8 @@
 
     <div class="painel-grade">
         <section class="painel-card painel-card--largo">
-            <h2>Receita e gastos por evento</h2>
-            <p class="painel-card__sub">Receita total (ingressos + outras receitas) e gastos. Clique num evento para ver os detalhes dele abaixo.</p>
+            <h2>Faturamento e gastos por evento</h2>
+            <p class="painel-card__sub">O que ficou com a casa em cada operação e os gastos. Clique num evento para ver os detalhes dele abaixo.</p>
             <div class="rpf-grafico" id="grafico-resultado"></div>
         </section>
         <section class="painel-card">
@@ -185,7 +131,7 @@
             <article class="painel-kpi painel-kpi--destaque">
                 <p class="painel-kpi__rotulo">Resultado</p>
                 <p class="painel-kpi__valor{% if foco_linha.resultado < 0 %} painel-kpi__valor--negativo{% endif %}">R$&nbsp;{{ foco_linha.resultado|floatformat:"2g" }}</p>
-                <p class="painel-kpi__nota">Receita R$&nbsp;{{ foco_linha.receita_total|floatformat:"2g" }} − gastos R$&nbsp;{{ foco_linha.gastos|floatformat:"2g" }}</p>
+                <p class="painel-kpi__nota">Faturamento R$&nbsp;{{ foco_linha.faturamento|floatformat:"2g" }} − gastos R$&nbsp;{{ foco_linha.gastos|floatformat:"2g" }}</p>
             </article>
             <article class="painel-kpi">
                 <p class="painel-kpi__rotulo">Ingressos vendidos</p>
@@ -249,7 +195,7 @@
             <table>
                 <thead><tr>
                     <th>Evento</th><th>Data</th><th class="num">Vendidos</th><th class="num">Ocupação</th>
-                    <th class="num">Receita ingressos</th><th class="num">Outras receitas</th><th class="num">Gastos</th>
+                    <th class="num">Vendas de ingressos</th><th class="num">Faturamento</th><th class="num">Gastos</th>
                     <th class="num">Resultado</th><th class="num">Margem</th><th class="num">Preço médio</th>
                     <th class="num">Comparec.</th><th class="num">Conversão</th><th class="num">Estornos</th><th></th>
                 </tr></thead>
@@ -261,7 +207,7 @@
                     <td class="num">{{ l.vendidos }}</td>
                     <td class="num">{% if l.ocupacao is not None %}{{ l.ocupacao|floatformat:0 }}%{% else %}—{% endif %}</td>
                     <td class="num">R$&nbsp;{{ l.receita_ingressos|floatformat:"2g" }}</td>
-                    <td class="num">R$&nbsp;{{ l.outras_receitas|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ l.faturamento|floatformat:"2g" }}</td>
                     <td class="num">R$&nbsp;{{ l.gastos|floatformat:"2g" }}</td>
                     <td class="num{% if l.resultado < 0 %} painel-negativo{% endif %}"><strong>R$&nbsp;{{ l.resultado|floatformat:"2g" }}</strong></td>
                     <td class="num">{% if l.margem is not None %}{{ l.margem|floatformat:0 }}%{% else %}—{% endif %}</td>
@@ -272,12 +218,14 @@
                     <td><a class="btn btn-light" href="{% url 'vendas_rock' l.id %}">Vendas</a></td>
                 </tr>
                 {% endfor %}
+                </tbody>
+                <tfoot>
                 <tr class="painel-total">
                     <td>Total</td><td></td>
                     <td class="num">{{ t.vendidos }}</td>
                     <td class="num">{% if t.ocupacao is not None %}{{ t.ocupacao|floatformat:0 }}%{% else %}—{% endif %}</td>
                     <td class="num">R$&nbsp;{{ t.receita_ingressos|floatformat:"2g" }}</td>
-                    <td class="num">R$&nbsp;{{ t.outras_receitas|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.faturamento|floatformat:"2g" }}</td>
                     <td class="num">R$&nbsp;{{ t.gastos|floatformat:"2g" }}</td>
                     <td class="num{% if t.resultado < 0 %} painel-negativo{% endif %}">R$&nbsp;{{ t.resultado|floatformat:"2g" }}</td>
                     <td class="num">{% if t.margem is not None %}{{ t.margem|floatformat:0 }}%{% else %}—{% endif %}</td>
@@ -287,16 +235,16 @@
                     <td class="num">{% if t.pedidos_estornados %}{{ t.pedidos_estornados }} · R$&nbsp;{{ t.valor_estornado|floatformat:"2g" }}{% else %}—{% endif %}</td>
                     <td></td>
                 </tr>
-                </tbody>
+                </tfoot>
             </table>
         </div>
         <details>
             <summary>Como as contas são feitas</summary>
             <ul>
-                <li><strong>Vendidos e receita de ingressos:</strong> só ingressos pagos (loja e lançados pela equipe); estornados ficam de fora.</li>
-                <li><strong>Outras receitas:</strong> o "valor arrecadado" informado no cadastro do evento (bar, etc.).</li>
+                <li><strong>Vendidos e vendas de ingressos:</strong> só ingressos pagos (loja e lançados pela equipe); estornados ficam de fora. Nas festas de terceiros esse dinheiro é do organizador, menos a comissão.</li>
+                <li><strong>Faturamento:</strong> nosso rock = ingressos + valor arrecadado; aluguel da casa = aluguel + comissão; só a plataforma = comissão; aluguel de equipamento = valor do aluguel. Detalhes na página Faturamento.</li>
                 <li><strong>Gastos:</strong> notas fiscais de compras ligadas ao evento, o mesmo "Total gasto" da tela de eventos.</li>
-                <li><strong>Resultado:</strong> receita de ingressos + outras receitas − gastos. <strong>Margem:</strong> resultado ÷ receita total.</li>
+                <li><strong>Resultado:</strong> faturamento − gastos. <strong>Margem:</strong> resultado ÷ faturamento.</li>
                 <li><strong>Comparecimento:</strong> QR Codes lidos na portaria ÷ ingressos com QR Code, só de eventos que já aconteceram.</li>
                 <li><strong>Conversão:</strong> pedidos da loja que chegaram a ser pagos ÷ pedidos criados (quem gerou o PIX e não pagou conta como não convertido).</li>
             </ul>
@@ -323,9 +271,9 @@
     if (caixa('grafico-resultado') && eventos.length) {
         G.desenhar(caixa('grafico-resultado'), 'colunas', {
             categorias: categorias, titulos: titulos, tipo: 'dinheiro', altura: 300, aoClicar: irPara,
-            descricao: 'Receita total e gastos por evento',
+            descricao: 'Faturamento e gastos por evento',
             series: [
-                { nome: 'Receita total', valores: eventos.map(function (e) { return e.receita; }) },
+                { nome: 'Faturamento', valores: eventos.map(function (e) { return e.receita; }) },
                 { nome: 'Gastos', valores: eventos.map(function (e) { return e.gastos; }) }
             ],
             extra: function (i) {

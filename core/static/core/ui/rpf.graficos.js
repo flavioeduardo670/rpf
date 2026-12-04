@@ -204,7 +204,7 @@
         });
     }
 
-    /* Barras deitadas com a capacidade ao fundo: {itens:[{rotulo, valor, total}], tipo} */
+    /* Barras deitadas com a capacidade ao fundo: {itens:[{rotulo, valor, total, fatia, cor}], tipo} */
     function barras(container, cfg) {
         var dica = preparar(container);
         var largura = container.clientWidth || 600, alturaBarra = 18, folga = 20;
@@ -218,13 +218,15 @@
             var nome = item.rotulo.length > rotuloL / 7 ? item.rotulo.slice(0, Math.floor(rotuloL / 7) - 1) + '…' : item.rotulo;
             texto(svg, rotuloL - 10, y + alturaBarra / 2 + 4, nome, { 'text-anchor': 'end', class: 'rpf-grafico__rotulo' });
             if (item.total) el('path', { d: barraDeitada(rotuloL, y, (item.total / maximo) * w, alturaBarra, 4), class: 'rpf-grafico__trilho' }, svg);
-            if (item.valor > 0) el('path', { d: barraDeitada(rotuloL, y, (item.valor / maximo) * w, alturaBarra, 4), fill: 'var(--serie-1)' }, svg);
-            var pct = item.total ? ' (' + Math.round(item.valor * 100 / item.total) + '%)' : '';
+            if (item.valor > 0) el('path', { d: barraDeitada(rotuloL, y, (item.valor / maximo) * w, alturaBarra, 4), fill: item.cor || 'var(--serie-1)' }, svg);
+            // item.fatia: % do todo, mostrado sem trilho (ex.: fatia de cada tipo no faturamento).
+            var pct = item.total ? ' (' + Math.round(item.valor * 100 / item.total) + '%)'
+                : (item.fatia != null ? ' (' + Math.round(item.fatia) + '%)' : '');
             texto(svg, rotuloL + Math.max((item.total || 0), item.valor) / maximo * w + 8, y + alturaBarra / 2 + 4,
                 formatar(item.valor, cfg.tipo) + (item.total ? ' de ' + formatar(item.total, cfg.tipo) : '') + pct, { class: 'rpf-grafico__rotulo-fim' });
             var alvo = el('rect', { x: 0, y: y - folga / 2, width: largura, height: alturaBarra + folga, fill: 'transparent', tabindex: 0, class: 'rpf-grafico__alvo' }, svg);
             function abrir() {
-                var html = '<div class="rpf-grafico__dica-titulo">' + item.rotulo + '</div>' + linhaDica('var(--serie-1)', cfg.nome || 'Vendidos', formatar(item.valor, cfg.tipo));
+                var html = '<div class="rpf-grafico__dica-titulo">' + item.rotulo + '</div>' + linhaDica(item.cor || 'var(--serie-1)', cfg.nome || 'Vendidos', formatar(item.valor, cfg.tipo));
                 if (item.total) html += linhaDica('var(--trilho)', 'Capacidade', formatar(item.total, cfg.tipo));
                 mostrarDica(container, dica, html, rotuloL + (item.valor / maximo) * w, y);
             }
@@ -233,7 +235,55 @@
         });
     }
 
-    var tipos = { colunas: colunas, linha: linha, barras: barras };
+    /* Colunas empilhadas: {categorias, titulos, series:[{nome, valores}], tipo}. 2px de folga entre as partes;
+       só o topo da pilha tem a ponta arredondada. */
+    function pilhas(container, cfg) {
+        var dica = preparar(container);
+        legenda(container, cfg.series);
+        var largura = container.clientWidth || 600, alturaTotal = cfg.altura || 280;
+        var m = { t: 12, r: 8, b: 26, l: cfg.tipo === 'dinheiro' ? 72 : 44 };
+        var w = largura - m.l - m.r, h = alturaTotal - m.t - m.b;
+        var svg = el('svg', { width: largura, height: alturaTotal, viewBox: '0 0 ' + largura + ' ' + alturaTotal, role: 'img', 'aria-label': cfg.descricao || '' }, container);
+        var totais = cfg.categorias.map(function (_, i) { return cfg.series.reduce(function (a, s) { return a + (s.valores[i] || 0); }, 0); });
+        var s = escala(Math.max.apply(null, totais.concat([0])));
+        eixoY(svg, m, w, h, s, cfg.tipo);
+        var n = cfg.categorias.length, banda = w / Math.max(n, 1), barra = Math.max(6, Math.min(32, banda * 0.62));
+        var centros = [], marcas = el('g', {}, svg);
+        cfg.categorias.forEach(function (_, i) {
+            var centro = m.l + banda * i + banda / 2, base = m.t + h, ultima = -1;
+            centros.push(centro);
+            cfg.series.forEach(function (serie, j) { if (serie.valores[i] > 0) ultima = j; });
+            cfg.series.forEach(function (serie, j) {
+                var v = serie.valores[i] || 0;
+                if (v <= 0) return;
+                var alt = (v / s.teto) * h, folga = j === ultima ? 0 : 2;
+                var y = base - alt, x = centro - barra / 2;
+                var d = j === ultima ? coluna(x, y, barra, Math.max(alt, 1), 4) : 'M' + x + ',' + (y + folga) + 'H' + (x + barra) + 'V' + base + 'H' + x + 'Z';
+                el('path', { d: d, fill: 'var(--serie-' + (j + 1) + ')', class: 'rpf-grafico__marca-dado', 'data-i': i }, marcas);
+                base = y;
+            });
+        });
+        rotulosX(svg, m, h, centros, cfg.categorias, banda);
+        var alvos = el('g', {}, svg);
+        cfg.categorias.forEach(function (cat, i) {
+            var alvo = el('rect', { x: m.l + banda * i, y: m.t, width: banda, height: h, fill: 'transparent', tabindex: 0, class: 'rpf-grafico__alvo' }, alvos);
+            function abrir() {
+                marcas.querySelectorAll('path').forEach(function (p) { p.style.opacity = p.getAttribute('data-i') == i ? 1 : 0.35; });
+                var html = '<div class="rpf-grafico__dica-titulo">' + (cfg.titulos ? cfg.titulos[i] : cat) + '</div>';
+                cfg.series.forEach(function (serie, j) { if (serie.valores[i]) html += linhaDica('var(--serie-' + (j + 1) + ')', serie.nome, formatar(serie.valores[i], cfg.tipo)); });
+                html += '<div class="rpf-grafico__dica-linha" style="border-top:1px solid #e1e1e1;margin-top:4px;padding-top:4px;">Total<strong>' + formatar(totais[i], cfg.tipo) + '</strong></div>';
+                var desloc = container.querySelector('.rpf-grafico__legenda') ? container.querySelector('.rpf-grafico__legenda').offsetHeight + 8 : 0;
+                mostrarDica(container, dica, html, centros[i], m.t + h - (totais[i] / s.teto) * h + desloc);
+            }
+            function fechar() { marcas.querySelectorAll('path').forEach(function (p) { p.style.opacity = 1; }); dica.hidden = true; }
+            alvo.addEventListener('mouseenter', abrir); alvo.addEventListener('focus', abrir);
+            alvo.addEventListener('mouseleave', fechar); alvo.addEventListener('blur', fechar);
+            alvo.addEventListener('click', function () { if (cfg.aoClicar) cfg.aoClicar(i); });
+            if (cfg.aoClicar) alvo.style.cursor = 'pointer';
+        });
+    }
+
+    var tipos = { colunas: colunas, linha: linha, barras: barras, pilhas: pilhas };
     // Desenha e redesenha quando a largura muda (celular girando, menu abrindo).
     window.RpfGraficos = {
         desenhar: function (container, tipo, cfg) {

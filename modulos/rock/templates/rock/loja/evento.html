@@ -2,6 +2,7 @@
 {% block title %}{{ evento.nome }}{% endblock %}
 {% block content %}
 <h1>{{ evento.nome }}</h1>
+{% if evento.de_terceiros and evento.organizador %}<p class="muted">Organização: {{ evento.organizador }}. Ingressos vendidos pela plataforma de {{ loja.nome }}.</p>{% endif %}
 <p class="loja-data">{{ evento.data|date:"l, d/m/Y" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% if evento.horario_fim %} às {{ evento.horario_fim|time:"H:i" }}{% endif %}{% endif %}</p>
 {% if evento.observacoes %}<p>{{ evento.observacoes|linebreaksbr }}</p>{% endif %}
 
