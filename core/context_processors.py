@@ -37,15 +37,13 @@ def marca(request):
 
 # (prefixo da URL, variante do boneco, rótulo, nome da rota do menu, módulo de permissão)
 # módulo de permissão: None = qualquer usuário logado; 'superuser' = só administradores.
-# O primeiro prefixo que casa vence: subseções (ex.: /rock/faturamento) vêm antes da seção.
+# O primeiro prefixo que casa vence: uma subseção viria antes da seção.
 # Rótulos entre chaves vêm do vocabulário do cliente (core/terminologia.py).
 SECOES = [
     ('/financeiro', 'financeiro', 'Financeiro', 'financeiro', 'financeiro'),
     ('/compras', 'compras', 'Compras', 'compras', 'compras'),
     ('/almoxarifado', 'almoxarifado', 'Almoxarifado', 'almoxarifado', 'estoque'),
     ('/os', 'manutencao', 'Ordens de serviço', 'manutencao', 'manutencao'),
-    # Faturamento é uma página do Rock, mas tem item próprio no menu (boneco do financeiro).
-    ('/rock/faturamento', 'financeiro', 'Faturamento', 'faturamento_rock', 'rock'),
     ('/rock', 'rock', '{Eventos}', 'rock', 'rock'),
     ('/reunioes', 'reunioes', 'Reuniões', 'reunioes', 'reunioes'),
     ('/calendario', 'calendario', 'Calendário', 'calendario', 'calendario'),
@@ -61,11 +59,11 @@ SECOES = [
 # Ordem do menu do topo (nomes das rotas de SECOES).
 ORDEM_MENU = [
     'moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao',
-    'rock', 'faturamento_rock', 'reunioes', 'calendario',
+    'rock', 'reunioes', 'calendario',
 ]
 
 # Item do menu que depende de um módulo com outro nome (ligado/desligado na organização).
-MODULO_DO_ITEM = {'faturamento_rock': 'rock'}
+MODULO_DO_ITEM = {}
 
 INICIO = {'variante': 'inicio', 'rotulo': 'Início'}
 

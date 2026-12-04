@@ -15,8 +15,6 @@ ATALHOS = [
     ('compras', 'compras', 'Compras', 'Notas fiscais e parcelas {do_local}.', 'compras'),
     ('almoxarifado', 'almoxarifado', 'Almoxarifado', 'Estoque e consumo de produtos.', 'estoque'),
     ('manutencao', 'manutencao', 'Ordens de serviço', 'O que precisa de conserto.', 'manutencao'),
-    # Faturamento antes de Rocks: Rocks ocupa a linha toda e a grade não fica fora de ordem.
-    ('faturamento', 'faturamento_rock', 'Faturamento', 'Quanto cada {evento} e aluguel rendeu.', 'rock'),
     ('rock', 'rock', '{Eventos}', 'Datas, lotes e ingressos.', 'rock'),
     ('reunioes', 'reunioes', 'Reuniões', 'Pautas e atas registradas.', 'reunioes'),
     ('calendario', 'calendario', 'Calendário', 'Tudo que vai acontecer no mês.', 'calendario'),
@@ -26,8 +24,8 @@ ATALHOS = [
 
 
 # Atalho que usa o boneco e o módulo de outra seção.
-IMAGEM_DO_ATALHO = {'faturamento': 'financeiro'}
-MODULO_DO_ATALHO = {'faturamento': 'rock'}
+IMAGEM_DO_ATALHO = {}
+MODULO_DO_ATALHO = {}
 
 # Blocos que ganham destaque na grade de atalhos (os demais ficam com contorno).
 ESTILO_ATALHO = {'financeiro': 'destaque', 'rock': 'escuro', 'calendario': 'largo'}
@@ -87,8 +85,6 @@ def home(request):
     for variante, rota, titulo, descricao, modulo in ATALHOS:
         if variante != 'perfil' and MODULO_DO_ATALHO.get(variante, variante) not in ativos:
             continue
-        if variante == 'faturamento' and morador is None and not eh_gestor(request.user):
-            continue  # cliente da loja só vê o atalho de ingressos
         if variante == 'rock' and morador is None and not eh_gestor(request.user):
             # Quem não é membro da organização só compra ingressos.
             atalhos.append({'variante': 'rock', 'url': reverse('comprar_rocks'), 'titulo': 'Ingressos',

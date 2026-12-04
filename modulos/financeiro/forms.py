@@ -12,6 +12,7 @@ from core.models import (
     Morador,
     PendenciaMensal,
     PendenciaMensalItem,
+    RockEvento,
 )
 
 
@@ -133,3 +134,11 @@ class ContaCasaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['mes_cobranca_aluguel'].label = 'Mês de cobrança {no_cobranca}'.format_map(termos_do_cliente())
         apply_form_config(self, 'conta_casa_form')
+
+
+class LancamentoFaturamentoForm(forms.ModelForm):
+    """Só o que entra na conta do faturamento, editado direto na página de faturamento."""
+
+    class Meta:
+        model = RockEvento
+        fields = ['tipo', 'organizador', 'organizador_contato', 'comissao_percentual', 'valor_arrecadado']

@@ -1,11 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import faturamento, views
 
 # O webhook do PIX (/financeiro/pix/webhook/...) continua no núcleo (core/urls.py).
 urlpatterns = [
     path('', views.financeiro_home, name='financeiro'),
     path('aluguel/', views.financeiro, name='financeiro_aluguel'),
+    path('faturamento/', faturamento.faturamento, name='financeiro_faturamento'),
+    path('faturamento/<int:evento_id>/lancar/', faturamento.lancar_faturamento, name='lancar_faturamento'),
     path('prestacao-contas/', views.financeiro_prestacao_contas, name='financeiro_prestacao_contas'),
     path('prestacao-contas/rateio.pdf', views.exportar_rateio_prestacao_contas_pdf, name='exportar_rateio_prestacao_contas_pdf'),
     path('prestacao-contas/morador/<int:morador_id>/', views.financeiro_prestacao_contas_morador, name='financeiro_prestacao_contas_morador'),
