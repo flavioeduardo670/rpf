@@ -15,6 +15,13 @@
         {% endfor %}
     </ul>
 </section>
+{% elif pedido.status == 'estornado' %}
+<section class="card">
+    <h2>Pedido estornado</h2>
+    <p>Devolvemos <strong>R$ {{ pedido.valor_total|floatformat:2 }}</strong> em {{ pedido.estornado_em|date:"d/m/Y" }}. {% if pedido.estorno_origem == 'manual' %}A devolução foi feita por PIX pela equipe.{% else %}O valor volta pelo PIX para a conta de onde saiu o pagamento.{% endif %}</p>
+    {% if pedido.estorno_motivo %}<p class="muted">Motivo: {{ pedido.estorno_motivo }}</p>{% endif %}
+    <p class="muted">Os ingressos deste pedido foram cancelados.</p>
+</section>
 {% else %}
 <section class="card">
     <h2>Pague com PIX</h2>
@@ -28,4 +35,4 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block extra_js %}{% if pedido.status != 'pago' %}<script>setTimeout(function () { location.reload(); }, 10000);</script>{% endif %}{% endblock %}
+{% block extra_js %}{% if pedido.status == 'aguardando_pagamento' %}<script>setTimeout(function () { location.reload(); }, 10000);</script>{% endif %}{% endblock %}

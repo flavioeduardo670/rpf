@@ -887,6 +887,7 @@ class IngressoRock(ModeloDaOrganizacao):
     STATUS_CHOICES = [
         ('pendente', 'Pendente'),
         ('pago', 'Pago'),
+        ('estornado', 'Estornado'),
     ]
 
     rock_evento = models.ForeignKey(RockEvento, on_delete=models.CASCADE, related_name='ingressos')
@@ -932,6 +933,12 @@ class PedidoIngressoRock(ModeloDaOrganizacao):
     STATUS_CHOICES = [
         ('aguardando_pagamento', 'Aguardando pagamento'),
         ('pago', 'Pago'),
+        ('estornado', 'Estornado'),
+    ]
+    ORIGEM_ESTORNO_CHOICES = [
+        ('mercado_pago', 'Devolvido pelo sistema (Mercado Pago)'),
+        ('manual', 'Devolvido por fora (PIX manual)'),
+        ('painel_mercado_pago', 'Devolvido no painel do Mercado Pago'),
     ]
 
     rock_evento = models.ForeignKey(RockEvento, on_delete=models.CASCADE, related_name='pedidos_ingresso')
@@ -953,6 +960,18 @@ class PedidoIngressoRock(ModeloDaOrganizacao):
     webhook_recebido_em = models.DateTimeField(blank=True, null=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     pago_em = models.DateTimeField(blank=True, null=True)
+    # Pagamento aprovado no Mercado Pago (é ele que o estorno devolve).
+    payment_id = models.CharField(max_length=40, blank=True, default='')
+    # Estorno: dinheiro devolvido ao comprador e ingressos cancelados.
+    estornado_em = models.DateTimeField(blank=True, null=True)
+    estornado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    estorno_motivo = models.CharField(max_length=200, blank=True, default='')
+    estorno_origem = models.CharField(max_length=30, choices=ORIGEM_ESTORNO_CHOICES, blank=True, default='')
+    estorno_id = models.CharField('Id do estorno no Mercado Pago', max_length=40, blank=True, default='')
+
+    @property
+    def pode_estornar(self):
+        return self.status == 'pago'
 
     def __str__(self):
         return f"Pedido {self.id} - {self.nome_comprador}"

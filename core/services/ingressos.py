@@ -75,6 +75,37 @@ def enviar_ingressos_por_email(pedido) -> bool:
     return True
 
 
+def enviar_aviso_estorno(pedido) -> bool:
+    """Avisa o comprador que o dinheiro foi devolvido e que os ingressos não valem mais."""
+    if not pedido.email:
+        return False
+    organizacao = pedido.organizacao
+    with na_organizacao(organizacao):
+        evento = pedido.rock_evento
+        if pedido.estorno_origem == 'manual':
+            como = 'A devolução foi feita por PIX pela nossa equipe.'
+        else:
+            como = ('O valor volta pelo próprio PIX, para a conta de onde saiu o pagamento. '
+                    'Normalmente cai na hora; em alguns bancos pode levar até 1 dia útil.')
+        corpo = (
+            f'Olá, {pedido.nome_comprador}!\n\n'
+            f'Devolvemos o valor do seu pedido para {evento.nome}.\n\n'
+            f'  Pedido: {pedido.pk}\n'
+            f'  Valor devolvido: {_moeda(pedido.valor_total)}\n'
+            f'  Ingressos cancelados: {pedido.quantidade}\n'
+            + (f'  Motivo: {pedido.estorno_motivo}\n' if pedido.estorno_motivo else '')
+            + f'\n{como}\n'
+            'Os QR Codes deste pedido não valem mais para entrada.\n\n'
+            f'{organizacao.nome}'
+        )
+        EmailMessage(
+            f'Estorno do seu pedido: {evento.nome}', corpo,
+            from_email=organizacao.remetente_email, to=[pedido.email],
+            reply_to=[organizacao.email_contato] if organizacao.email_contato else None,
+        ).send(fail_silently=False)
+    return True
+
+
 # =========================
 # PORTARIA (entrada no evento)
 # =========================
@@ -121,6 +152,8 @@ def registrar_entrada(evento, texto: str = '', ingresso_id=None) -> dict:
             return {'resultado': 'nao_encontrado', 'mensagem': 'Ingresso não encontrado.', 'ingresso': None}
         if ingresso.rock_evento_id != evento.pk:
             return {'resultado': 'outro_evento', 'mensagem': f'Este ingresso é de outro evento: {ingresso.rock_evento.nome}.', 'ingresso': ingresso}
+        if ingresso.status_pagamento == 'estornado':
+            return {'resultado': 'estornado', 'mensagem': 'Ingresso estornado: o dinheiro foi devolvido e ele não vale para entrada.', 'ingresso': ingresso}
         if ingresso.status_pagamento != 'pago':
             return {'resultado': 'nao_pago', 'mensagem': 'Ingresso ainda não pago.', 'ingresso': ingresso}
         if ingresso.presente_em:
