@@ -64,9 +64,9 @@ class PaginaDeFaturamentoTests(TestCase):
 
     def test_tela_planilha_e_painel(self):
         so_ve = User.objects.create_user('ve', password='x')
-        Morador.objects.create(nome='Vê', user=so_ve, acesso_rock_visualizar=True)
+        Morador.objects.create(nome='Vê', user=so_ve, acesso_financeiro_visualizar=True, acesso_rock_visualizar=True)
         self.client.force_login(so_ve)
-        url = reverse('faturamento_rock')
+        url = reverse('financeiro_faturamento')
         pagina = self.client.get(url, {'ano': self.ano})
         self.assertContains(pagina, 'R$&nbsp;2.650,00')
         self.assertContains(pagina, 'Comissão Agro')
@@ -123,23 +123,24 @@ class LancarValoresTests(TestCase):
         self.assertEqual([l['nome'] for l in dados['totais']['sem_valor']], ['CAFIS'])
         self.assertEqual(dados['totais']['a_realizar'], 1)
         self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
-        pagina = self.client.get(reverse('faturamento_rock'), {'ano': ''})
+        pagina = self.client.get(reverse('financeiro_faturamento'), {'ano': ''})
         self.assertContains(pagina, '1 operação já aconteceu sem valor lançado')
         self.assertContains(pagina, 'A realizar')
         self.assertContains(pagina, self.url)
 
     def test_quem_so_ve_nao_lanca(self):
         so_ve = User.objects.create_user('ve', password='x')
-        Morador.objects.create(nome='Vê', user=so_ve, acesso_rock_visualizar=True)
+        # Quem edita o Rock mas só vê o Financeiro também não lança: a página é do Financeiro.
+        Morador.objects.create(nome='Vê', user=so_ve, acesso_financeiro_visualizar=True, acesso_rock_editar=True)
         self.client.force_login(so_ve)
-        pagina = self.client.get(reverse('faturamento_rock'), {'ano': ''})
+        pagina = self.client.get(reverse('financeiro_faturamento'), {'ano': ''})
         self.assertContains(pagina, 'sem valor lançado')
         self.assertNotContains(pagina, self.url)
         self.assertEqual(self.client.post(self.url, {'tipo': 'aluguel', 'comissao_percentual': '1', 'valor_arrecadado': '500'}).status_code, 403)
 
     def test_lancar_salva_e_volta_para_o_filtro(self):
         self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
-        voltar = reverse('faturamento_rock') + '?ano=&tipo=aluguel'
+        voltar = reverse('financeiro_faturamento') + '?ano=&tipo=aluguel'
         resposta = self.client.post(self.url, {
             'tipo': 'aluguel', 'organizador': 'Comissão CAFIS', 'organizador_contato': '31 9999-0000',
             'comissao_percentual': '2', 'valor_arrecadado': '750.50', 'voltar': voltar,
@@ -152,33 +153,42 @@ class LancarValoresTests(TestCase):
     def test_valor_invalido_e_voltar_externo(self):
         self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
         resposta = self.client.post(self.url, {'tipo': 'aluguel', 'comissao_percentual': '150', 'valor_arrecadado': '10', 'voltar': 'https://mal.example/'})
-        self.assertRedirects(resposta, reverse('faturamento_rock') + f'#op-{self.casa.pk}', fetch_redirect_response=False)
+        self.assertRedirects(resposta, reverse('financeiro_faturamento') + f'#op-{self.casa.pk}', fetch_redirect_response=False)
         self.casa.refresh_from_db()
         self.assertEqual(self.casa.valor_arrecadado, Decimal('0'))
         self.assertEqual(self.client.get(self.url).status_code, 405)
 
 
-class FaturamentoNoMenuTests(TestCase):
-    def test_item_no_menu_e_atalho_na_inicial(self):
-        from core.context_processors import secao_por_caminho
+class FaturamentoNoFinanceiroTests(TestCase):
+    def setUp(self):
+        self.url = reverse('financeiro_faturamento')
 
-        self.assertEqual(secao_por_caminho('/rock/faturamento/')['rota'], 'faturamento_rock')
-        self.assertEqual(secao_por_caminho('/rock/1/lotes/')['rota'], 'rock')
+    def test_card_do_financeiro_abre_o_faturamento_e_menu_marca_financeiro(self):
         self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
-        url = reverse('faturamento_rock')
-        inicial = self.client.get(reverse('home'))
-        self.assertContains(inicial, f'<a class="rpf-menu__link" href="{url}">Faturamento</a>', html=True)
-        self.assertContains(inicial, 'rendeu.')
-        pagina = self.client.get(url).content.decode()
-        self.assertIn(f'href="{url}" aria-current="page">Faturamento</a>', pagina)
-        self.assertNotIn(f'href="{reverse("rock")}" aria-current="page"', pagina)
+        financeiro = self.client.get(reverse('financeiro')).content.decode()
+        self.assertIn(f'href="{self.url}"', financeiro)
+        self.assertNotIn('Em breve', financeiro.split('Faturamento', 1)[1].split('</article>', 1)[0])
+        pagina = self.client.get(self.url).content.decode()
+        self.assertIn(f'href="{reverse("financeiro")}" aria-current="page">Financeiro</a>', pagina)
+        # Não tem mais item próprio no menu do topo nem atalho na inicial.
+        self.assertNotIn('rpf-menu__link" href="' + self.url, pagina)
+        self.assertNotContains(self.client.get(reverse('home')), self.url)
 
-    def test_quem_nao_ve_rock_nao_ve_faturamento(self):
-        sem_rock = User.objects.create_user('sem', password='x')
-        Morador.objects.create(nome='Sem', user=sem_rock)
-        self.client.force_login(sem_rock)
-        self.assertNotContains(self.client.get(reverse('home')), reverse('faturamento_rock'))
+    def test_endereco_antigo_leva_para_o_financeiro(self):
+        resposta = self.client.get('/rock/faturamento/?ano=2026&tipo=aluguel')
+        self.assertEqual(resposta.status_code, 301)
+        self.assertEqual(resposta['Location'], self.url + '?ano=2026&tipo=aluguel')
 
-    def test_cliente_da_loja_nao_ve_faturamento(self):
-        self.client.force_login(User.objects.create_user('cliente', password='x'))
-        self.assertNotContains(self.client.get(reverse('home'), follow=True), reverse('faturamento_rock'))
+    def test_permissao_e_do_financeiro(self):
+        so_rock = User.objects.create_user('rock', password='x')
+        Morador.objects.create(nome='Rock', user=so_rock, acesso_rock_editar=True)
+        self.client.force_login(so_rock)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertNotContains(self.client.get(reverse('rock')), self.url)
+
+        so_fin = User.objects.create_user('fin', password='x')
+        Morador.objects.create(nome='Fin', user=so_fin, acesso_financeiro_editar=True)
+        self.client.force_login(so_fin)
+        pagina = self.client.get(self.url, {'ano': ''})
+        self.assertEqual(pagina.status_code, 200)
+        self.assertNotContains(pagina, reverse('painel_rock'))

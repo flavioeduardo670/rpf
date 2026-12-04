@@ -9,7 +9,7 @@
 {% block content %}
 <div class="wrap app-wrap">
     <div class="top app-topbar">
-        <div class="actions"><a class="btn btn-primary" href="{% url 'faturamento_rock' %}">Faturamento</a> <a class="btn" href="{% url 'painel_rock' %}">Painel de resultados</a> <a class="btn" href="{% url 'clientes_loja' %}">Clientes da loja</a></div>
+        <div class="actions">{% if ve_financeiro %}<a class="btn btn-primary" href="{% url 'financeiro_faturamento' %}">Faturamento</a> {% endif %}<a class="btn" href="{% url 'painel_rock' %}">Painel de resultados</a> <a class="btn" href="{% url 'clientes_loja' %}">Clientes da loja</a></div>
     </div>
 
     <section class="panel app-card">

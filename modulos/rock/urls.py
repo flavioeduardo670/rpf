@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
@@ -8,8 +9,8 @@ urlpatterns = [
     path('', views.rock, name='rock'),
     path('comprar/', views.comprar_rocks, name='comprar_rocks'),
     path('painel/', views.painel_rock, name='painel_rock'),
-    path('faturamento/', views.faturamento_rock, name='faturamento_rock'),
-    path('faturamento/<int:evento_id>/lancar/', views.lancar_faturamento, name='lancar_faturamento'),
+    # O faturamento mudou para o Financeiro; o endereço antigo continua levando para lá.
+    path('faturamento/', RedirectView.as_view(pattern_name='financeiro_faturamento', query_string=True, permanent=True)),
     path('clientes/', views.clientes_loja, name='clientes_loja'),
     path('clientes/<int:perfil_id>/foto.jpg', views.clientes_loja_foto, name='clientes_loja_foto'),
     path('editar/<int:evento_id>/', views.editar_rock, name='editar_rock'),

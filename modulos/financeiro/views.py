@@ -105,9 +105,9 @@ def financeiro_home(request):
         },
         {
             'titulo': 'Faturamento',
-            'descricao': 'Acompanhamento de receitas e previsão de entradas.',
-            'url': '',
-            'status': 'Em breve',
+            'descricao': 'Quanto cada rock, festa de terceiros e aluguel rendeu, com lançamento dos valores.',
+            'url': redirect('financeiro_faturamento').url,
+            'status': 'Ativo',
         },
         {
             'titulo': 'Prestação de contas',

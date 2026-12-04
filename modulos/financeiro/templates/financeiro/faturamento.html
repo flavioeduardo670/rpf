@@ -5,8 +5,8 @@
 {% block page_title %}Faturamento{% endblock %}
 {% block page_subtitle %}Cada rock ou aluguel é uma operação. Nossos rocks faturam o valor integral; nas festas de terceiros fica a comissão por ingresso.{% endblock %}
 {% block header_actions %}
-<a class="btn btn-light" href="{% url 'rock' %}">Voltar</a>
-<a class="btn btn-light" href="{% url 'painel_rock' %}">Painel de resultados</a>
+<a class="btn btn-light" href="{% url 'financeiro' %}">Voltar</a>
+{% if ve_rock %}<a class="btn btn-light" href="{% url 'painel_rock' %}">Painel de resultados</a>{% endif %}
 <a class="btn btn-primary" href="?ano={{ ano|default_if_none:'' }}{% if mes %}&mes={{ mes }}{% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}&formato=xlsx" download>Exportar planilha (Excel)</a>
 {% endblock %}
 
@@ -148,7 +148,7 @@
                 {% for l in linhas %}
                 <tr id="op-{{ l.id }}"{% if l.sem_valor %} class="fat-pendente"{% endif %}>
                     <td>{{ l.data|date:"d/m/Y" }}</td>
-                    <td>{% if l.evento.vende_ingresso %}<a href="{% url 'vendas_rock' l.id %}">{{ l.nome }}</a>{% else %}{{ l.nome }}{% endif %}{% if l.sem_valor %}<span class="fat-selo fat-selo--pendente">Sem valor</span>{% elif l.a_realizar %}<span class="fat-selo fat-selo--futuro">A realizar</span>{% endif %}</td>
+                    <td>{% if l.evento.vende_ingresso and ve_rock %}<a href="{% url 'vendas_rock' l.id %}">{{ l.nome }}</a>{% else %}{{ l.nome }}{% endif %}{% if l.sem_valor %}<span class="fat-selo fat-selo--pendente">Sem valor</span>{% elif l.a_realizar %}<span class="fat-selo fat-selo--futuro">A realizar</span>{% endif %}</td>
                     <td><span class="fat-tipo"><span class="fat-tipo__marca" style="background:var(--serie-{% if l.tipo_codigo == 'nosso' %}1{% elif l.tipo_codigo == 'aluguel' %}2{% elif l.tipo_codigo == 'plataforma' %}3{% else %}4{% endif %})"></span>{{ l.tipo }}</span></td>
                     <td>{{ l.organizador|default:"—" }}</td>
                     <td class="fat-regra">{{ l.regra }}</td>
@@ -166,7 +166,7 @@
                                 data-comissao="{{ l.evento.comissao_percentual|stringformat:'s' }}" data-valor="{{ l.evento.valor_arrecadado|stringformat:'s' }}"
                                 data-ingressos="{{ l.receita_ingressos|stringformat:'s' }}" data-vende="{{ l.evento.vende_ingresso|yesno:'1,0' }}"
                                 data-url="{% url 'lancar_faturamento' l.id %}">Lançar valores</button>
-                        <a class="btn btn-light" href="{% url 'editar_rock' l.id %}">Editar</a>
+                        {% if edita_rock %}<a class="btn btn-light" href="{% url 'editar_rock' l.id %}">Editar</a>{% endif %}
                     </td>{% endif %}
                 </tr>
                 {% endfor %}
