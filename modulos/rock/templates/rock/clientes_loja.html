@@ -4,6 +4,14 @@
 {% block page_title %}Clientes da loja de ingressos{% endblock %}
 {% block page_subtitle %}Quem se cadastrou para comprar ingressos. Os dados ficam salvos e preenchem as próximas compras.{% endblock %}
 
+{% block extra_head %}
+<style>
+    .cliente-nome { white-space: nowrap; }
+    .cliente-foto { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 8px; border: 1px solid var(--cinza-linha); }
+    .cliente-foto--vazio { display: inline-grid; place-items: center; background: var(--cinza-fundo); color: var(--cinza-texto); font-weight: 700; font-size: .8rem; }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="wrap">
     <div class="top">
@@ -35,7 +43,7 @@
             </tr>
             {% for c in clientes %}
             <tr>
-                <td>{{ c.nome }}</td>
+                <td class="cliente-nome">{% if c.perfil.tem_foto %}<img class="cliente-foto" src="{% url 'clientes_loja_foto' c.perfil.pk %}?v={{ c.perfil.foto_atualizada_em|date:'U' }}" alt="" width="32" height="32" loading="lazy">{% else %}<span class="cliente-foto cliente-foto--vazio" aria-hidden="true">{{ c.nome|first|upper }}</span>{% endif %}{{ c.nome }}</td>
                 <td>{{ c.email }}</td>
                 <td>{{ c.perfil.telefone|default:"-" }}</td>
                 <td>{{ c.cpf_mascarado }}</td>

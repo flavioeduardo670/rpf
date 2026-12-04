@@ -226,7 +226,15 @@ class PerfilCliente(models.Model):
     organizacao_origem = models.ForeignKey(
         'Organizacao', on_delete=models.SET_NULL, null=True, blank=True, related_name='clientes_da_loja',
     )
+    # Foto do perfil já reduzida (quadrada, JPEG). Fica no banco porque o disco do
+    # servidor é apagado a cada deploy; são poucos KB por pessoa.
+    foto = models.BinaryField(null=True, blank=True, editable=False)
+    foto_atualizada_em = models.DateTimeField(null=True, blank=True, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def tem_foto(self):
+        return bool(self.foto_atualizada_em)
 
     class Meta:
         verbose_name = 'Cliente da loja'

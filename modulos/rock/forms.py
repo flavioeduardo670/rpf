@@ -249,6 +249,26 @@ class ContaClienteForm(forms.Form):
         return usuario
 
 
+class FotoPerfilForm(forms.Form):
+    foto = forms.ImageField(
+        label='Escolher foto', required=True,
+        widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
+        error_messages={'invalid_image': 'Esse arquivo não é uma foto. Use JPG, PNG ou WEBP.', 'required': 'Escolha uma foto.'},
+    )
+
+    def clean_foto(self):
+        from django.core.exceptions import ValidationError
+        from core.services.foto_cliente import preparar_foto
+
+        arquivo = self.cleaned_data['foto']
+        arquivo.seek(0)
+        try:
+            self.foto_pronta = preparar_foto(arquivo)
+        except ValidationError as erro:
+            raise forms.ValidationError(erro.messages)
+        return arquivo
+
+
 class EntrarLojaForm(forms.Form):
     email = forms.EmailField(label='Email')
     senha = forms.CharField(label='Senha', widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))

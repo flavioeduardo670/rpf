@@ -7,7 +7,9 @@ from . import views
 urlpatterns = [
     path('', views.rock, name='rock'),
     path('comprar/', views.comprar_rocks, name='comprar_rocks'),
+    path('painel/', views.painel_rock, name='painel_rock'),
     path('clientes/', views.clientes_loja, name='clientes_loja'),
+    path('clientes/<int:perfil_id>/foto.jpg', views.clientes_loja_foto, name='clientes_loja_foto'),
     path('editar/<int:evento_id>/', views.editar_rock, name='editar_rock'),
     path('<int:evento_id>/lotes/', views.lotes_rock, name='lotes_rock'),
     path('<int:evento_id>/ingressos/', views.ingressos_rock, name='ingressos_rock'),

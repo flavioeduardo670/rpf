@@ -1,0 +1,383 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Painel de resultados{% endblock %}
+{% block page_title %}Painel de resultados{% endblock %}
+{% block page_subtitle %}Quanto cada rock vendeu, gastou e rendeu, e como as pessoas compram.{% endblock %}
+{% block header_actions %}
+<a class="btn btn-light" href="{% url 'rock' %}">Voltar</a>
+<a class="btn btn-primary" href="?{% if ano %}ano={{ ano }}{% else %}ano={% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}{% if foco %}&evento={{ foco.evento.pk }}{% endif %}&formato=xlsx" download>Exportar planilha (Excel)</a>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    .painel { --serie-1: #257de0; --serie-2: #f47230; --trilho: #e1e1e1; --superficie: #fff; }
+    .painel-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; }
+    .painel-filtros label { display: grid; gap: 4px; font-size: .8125rem; font-weight: 600; color: var(--cinza-texto); }
+    .painel-filtros select { width: auto; min-width: 160px; }
+    .painel-filtros__resumo { margin: 0 0 0 auto; color: var(--cinza-texto); font-size: .875rem; }
+    .painel-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin-bottom: 20px; }
+    .painel-kpi { background: var(--branco); border: 1px solid var(--cinza-linha); border-radius: var(--raio-painel); padding: 14px 16px; }
+    .painel-kpi--destaque { border: 2px solid var(--preto); }
+    .painel-kpi__rotulo { margin: 0 0 4px; font-size: .8125rem; font-weight: 600; color: var(--cinza-texto); }
+    .painel-kpi__valor { margin: 0; font-size: clamp(1.15rem, .9rem + .9vw, 1.6rem); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .painel-kpi__nota { margin: 6px 0 0; font-size: .8125rem; color: var(--cinza-texto); }
+    .painel-kpi__valor--negativo { color: var(--vermelho); }
+    .painel-selo { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 4px; }
+    .painel-selo--bom { background: var(--verde-fundo); color: var(--verde); }
+    .painel-selo--ruim { background: var(--vermelho-fundo); color: var(--vermelho); }
+    .painel-grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); margin-bottom: 16px; }
+    .painel-card { background: var(--branco); border: 1px solid var(--cinza-linha); border-radius: var(--raio-painel); padding: 16px 18px; min-width: 0; }
+    .painel-card--largo { grid-column: 1 / -1; }
+    .painel-card h2 { font-size: 1rem; margin: 0 0 2px; }
+    .painel-card__sub { margin: 0 0 12px; color: var(--cinza-texto); font-size: .8125rem; }
+    .painel-card details { margin-top: 10px; font-size: .875rem; }
+    .painel-card summary { cursor: pointer; color: var(--cinza-texto); font-weight: 600; }
+    .painel-vazio { color: var(--cinza-texto); padding: 24px 0; text-align: center; }
+    .painel-foco { border-top: 2px solid var(--preto); padding-top: 20px; margin-top: 8px; }
+    .painel-foco__topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 14px; }
+    .painel-foco__topo h2 { margin: 0; font-size: 1.25rem; }
+    .painel-tabela { overflow-x: auto; }
+    .painel-tabela table { min-width: 1100px; font-size: .875rem; }
+    .painel-tabela td.num, .painel-tabela th.num { text-align: right; white-space: nowrap; }
+    .painel-tabela tr.painel-total td { font-weight: 800; background: var(--amarelo-claro); }
+    .painel-tabela tr.painel-linha-foco td { background: #f5f9ff; }
+    .painel-negativo { color: var(--vermelho); }
+    /* Gráficos */
+    .rpf-grafico { position: relative; min-height: 120px; }
+    .rpf-grafico svg { display: block; overflow: visible; font-family: var(--fonte); }
+    .rpf-grafico__eixo text { font-size: 11px; fill: var(--cinza-texto); }
+    .rpf-grafico__grade { stroke: #ececec; stroke-width: 1; }
+    .rpf-grafico__base { stroke: #bdbdbd; stroke-width: 1; }
+    .rpf-grafico__guia { stroke: #9a9a9a; stroke-width: 1; }
+    .rpf-grafico__referencia { stroke: #9a9a9a; stroke-width: 1; }
+    .rpf-grafico__rotulo-ref { font-size: 11px; fill: var(--cinza-texto); }
+    .rpf-grafico__rotulo, .rpf-grafico__rotulo-fim { font-size: 12px; fill: var(--preto); }
+    .rpf-grafico__rotulo-fim { font-weight: 700; }
+    .rpf-grafico__trilho { fill: var(--trilho); }
+    .rpf-grafico__marca-dado { transition: opacity .12s; }
+    .rpf-grafico__alvo:focus { outline: none; }
+    .rpf-grafico__alvo:focus-visible { outline: 2px solid var(--preto); }
+    .rpf-grafico__legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 8px; padding: 0; font-size: .8125rem; color: var(--preto); }
+    .rpf-grafico__marca { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+    .rpf-grafico__dica { position: absolute; z-index: 5; pointer-events: none; background: var(--branco); border: 1px solid #cfcfcf; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: 8px 10px; font-size: .8125rem; min-width: 150px; white-space: nowrap; }
+    .rpf-grafico__dica-titulo { font-weight: 800; margin-bottom: 4px; }
+    .rpf-grafico__dica-linha { display: flex; align-items: center; gap: 2px; }
+    .rpf-grafico__dica-linha strong { margin-left: auto; padding-left: 12px; }
+    @media (max-width: 640px) { .painel-filtros__resumo { margin-left: 0; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap painel">
+    <form method="get" class="painel-filtros" id="painel-filtros">
+        <label>Ano
+            <select name="ano">
+                <option value="" {% if not ano %}selected{% endif %}>Todos os anos</option>
+                {% for a in anos %}<option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Tipo de evento
+            <select name="tipo">
+                <option value="">Todos</option>
+                {% for valor, rotulo in tipos %}<option value="{{ valor }}" {% if valor == tipo %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+            </select>
+        </label>
+        <noscript><button class="btn" type="submit">Aplicar</button></noscript>
+        <p class="painel-filtros__resumo">{{ t.eventos }} evento{{ t.eventos|pluralize }} · {{ filtros_texto }}</p>
+    </form>
+
+    {% if not linhas %}
+    <section class="painel-card"><p class="painel-vazio">Nenhum evento neste filtro. Escolha outro ano ou tipo.</p></section>
+    {% else %}
+
+    <section class="painel-kpis" aria-label="Indicadores do período">
+        <article class="painel-kpi painel-kpi--destaque">
+            <p class="painel-kpi__rotulo">Resultado</p>
+            <p class="painel-kpi__valor{% if t.resultado < 0 %} painel-kpi__valor--negativo{% endif %}">R$&nbsp;{{ t.resultado|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">{% if t.margem is not None %}Margem de {{ t.margem|floatformat:1 }}%{% if t.resultado < 0 %} <span class="painel-selo painel-selo--ruim">prejuízo</span>{% endif %}{% else %}Sem receita no período{% endif %}</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Receita total</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ t.receita_total|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">Ingressos R$&nbsp;{{ t.receita_ingressos|floatformat:"2g" }} · outras R$&nbsp;{{ t.outras_receitas|floatformat:"2g" }}</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Gastos</p>
+            <p class="painel-kpi__valor">R$&nbsp;{{ t.gastos|floatformat:"2g" }}</p>
+            <p class="painel-kpi__nota">Notas fiscais de compras do rock</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Ingressos vendidos</p>
+            <p class="painel-kpi__valor">{{ t.vendidos|floatformat:"0g" }}</p>
+            <p class="painel-kpi__nota">Média de {{ t.publico_medio }} por evento{% if t.fatia_online is not None %} · {{ t.fatia_online|floatformat:0 }}% pela loja{% endif %}</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Ocupação dos lotes</p>
+            <p class="painel-kpi__valor">{% if t.ocupacao is not None %}{{ t.ocupacao|floatformat:1 }}%{% else %}—{% endif %}</p>
+            <p class="painel-kpi__nota">{{ t.vendidos|floatformat:"0g" }} de {{ t.capacidade|floatformat:"0g" }} lugares</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Comparecimento</p>
+            <p class="painel-kpi__valor">{% if t.comparecimento is not None %}{{ t.comparecimento|floatformat:1 }}%{% else %}—{% endif %}</p>
+            <p class="painel-kpi__nota">QR Codes lidos na portaria</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Preço médio do ingresso</p>
+            <p class="painel-kpi__valor">{% if t.preco_medio %}R$&nbsp;{{ t.preco_medio|floatformat:"2g" }}{% else %}—{% endif %}</p>
+            <p class="painel-kpi__nota">Receita de ingressos ÷ vendidos</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Conversão da loja</p>
+            <p class="painel-kpi__valor">{% if t.conversao is not None %}{{ t.conversao|floatformat:1 }}%{% else %}—{% endif %}</p>
+            <p class="painel-kpi__nota">{{ t.pedidos_pagos|add:t.pedidos_estornados }} de {{ t.pedidos_criados }} pedidos foram pagos</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Estornos</p>
+            <p class="painel-kpi__valor">{{ t.pedidos_estornados }}</p>
+            <p class="painel-kpi__nota">R$&nbsp;{{ t.valor_estornado|floatformat:"2g" }} devolvidos</p>
+        </article>
+        <article class="painel-kpi">
+            <p class="painel-kpi__rotulo">Compradores na loja</p>
+            <p class="painel-kpi__valor">{{ clientes.unicos }}</p>
+            <p class="painel-kpi__nota">{{ clientes.voltaram }} voltaram{% if clientes.taxa_retorno is not None %} ({{ clientes.taxa_retorno|floatformat:0 }}%){% endif %} em 2+ eventos</p>
+        </article>
+    </section>
+
+    <div class="painel-grade">
+        <section class="painel-card painel-card--largo">
+            <h2>Receita e gastos por evento</h2>
+            <p class="painel-card__sub">Receita total (ingressos + outras receitas) e gastos. Clique num evento para ver os detalhes dele abaixo.</p>
+            <div class="rpf-grafico" id="grafico-resultado"></div>
+        </section>
+        <section class="painel-card">
+            <h2>Ingressos vendidos e presentes</h2>
+            <p class="painel-card__sub">Presentes: QR Codes lidos na portaria (só ingressos da loja).</p>
+            <div class="rpf-grafico" id="grafico-publico"></div>
+        </section>
+        <section class="painel-card">
+            <h2>Por onde os ingressos foram vendidos</h2>
+            <p class="painel-card__sub">Loja online (PIX) ou lançados pela equipe no sistema.</p>
+            <div class="rpf-grafico" id="grafico-canal"></div>
+            {% if t.melhor_evento %}<p class="painel-kpi__nota" style="margin-top:14px;">Melhor resultado: <strong>{{ t.melhor_evento.nome }}</strong> ({{ t.melhor_evento.data|date:"d/m/Y" }}), R$&nbsp;{{ t.melhor_evento.resultado|floatformat:"2g" }}.</p>{% endif %}
+        </section>
+    </div>
+
+    {% if foco %}
+    <section class="painel-foco" id="foco">
+        <div class="painel-foco__topo">
+            <div>
+                <p class="painel-kpi__rotulo">Evento em foco</p>
+                <h2>{{ foco.evento.nome }} · {{ foco.evento.data|date:"d/m/Y" }}</h2>
+            </div>
+            <form method="get" action="#foco">
+                <input type="hidden" name="ano" value="{{ ano|default_if_none:'' }}">
+                <input type="hidden" name="tipo" value="{{ tipo }}">
+                <label class="painel-kpi__rotulo" for="escolher-evento">Ver outro evento</label>
+                <select name="evento" id="escolher-evento" onchange="this.form.submit()">
+                    {% for l in linhas %}<option value="{{ l.id }}" {% if l.id == foco.evento.pk %}selected{% endif %}>{{ l.data|date:"d/m/Y" }} · {{ l.nome }}</option>{% endfor %}
+                </select>
+                <noscript><button class="btn" type="submit">Ver</button></noscript>
+            </form>
+        </div>
+        {% if foco_linha %}
+        <div class="painel-kpis">
+            <article class="painel-kpi painel-kpi--destaque">
+                <p class="painel-kpi__rotulo">Resultado</p>
+                <p class="painel-kpi__valor{% if foco_linha.resultado < 0 %} painel-kpi__valor--negativo{% endif %}">R$&nbsp;{{ foco_linha.resultado|floatformat:"2g" }}</p>
+                <p class="painel-kpi__nota">Receita R$&nbsp;{{ foco_linha.receita_total|floatformat:"2g" }} − gastos R$&nbsp;{{ foco_linha.gastos|floatformat:"2g" }}</p>
+            </article>
+            <article class="painel-kpi">
+                <p class="painel-kpi__rotulo">Ingressos vendidos</p>
+                <p class="painel-kpi__valor">{{ foco_linha.vendidos }}</p>
+                <p class="painel-kpi__nota">{% if foco_linha.ocupacao is not None %}{{ foco_linha.ocupacao|floatformat:0 }}% dos {{ foco_linha.capacidade }} lugares{% else %}Sem lotes cadastrados{% endif %}</p>
+            </article>
+            <article class="painel-kpi">
+                <p class="painel-kpi__rotulo">{% if foco_linha.realizado %}Comparecimento{% else %}Faltam{% endif %}</p>
+                {% if foco_linha.realizado %}
+                <p class="painel-kpi__valor">{% if foco_linha.comparecimento is not None %}{{ foco_linha.comparecimento|floatformat:0 }}%{% else %}—{% endif %}</p>
+                <p class="painel-kpi__nota">{{ foco_linha.presentes }} de {{ foco_linha.com_qr }} QR Codes lidos</p>
+                {% else %}
+                <p class="painel-kpi__valor">{{ foco.evento.data|timeuntil }}</p>
+                <p class="painel-kpi__nota">Vendas em andamento</p>
+                {% endif %}
+            </article>
+            <article class="painel-kpi">
+                <p class="painel-kpi__rotulo">Dia com mais vendas</p>
+                <p class="painel-kpi__valor">{% if foco.dia_de_pico %}{{ foco.dia_de_pico.dia|date:"d/m" }}{% else %}—{% endif %}</p>
+                <p class="painel-kpi__nota">{% if foco.dia_de_pico %}{{ foco.dia_de_pico.vendidos }} ingresso{{ foco.dia_de_pico.vendidos|pluralize }} nesse dia{% else %}Nenhuma venda ainda{% endif %}</p>
+            </article>
+        </div>
+        {% endif %}
+
+        <div class="painel-grade">
+            <section class="painel-card painel-card--largo">
+                <h2>Vendas acumuladas até a festa</h2>
+                <p class="painel-card__sub">Total de ingressos vendidos dia a dia{% if graficos.capacidade_foco %}, com a capacidade dos lotes como referência{% endif %}. Use as setas do teclado para andar pelos dias.</p>
+                {% if foco.vendas_dia %}<div class="rpf-grafico" id="grafico-vendas-dia"></div>{% else %}<p class="painel-vazio">Nenhum ingresso vendido ainda.</p>{% endif %}
+            </section>
+            <section class="painel-card">
+                <h2>Lotes</h2>
+                <p class="painel-card__sub">Vendidos sobre a capacidade de cada lote.</p>
+                {% if foco.lotes %}<div class="rpf-grafico" id="grafico-lotes"></div>
+                <details><summary>Ver tabela</summary>
+                    <table><tr><th>Lote</th><th class="num">Preço</th><th class="num">Vendidos</th><th class="num">Capacidade</th><th class="num">Receita</th></tr>
+                    {% for l in foco.lotes %}<tr><td>{{ l.nome }}</td><td class="num">R$&nbsp;{{ l.preco|floatformat:"2g" }}</td><td class="num">{{ l.vendidos }}</td><td class="num">{{ l.capacidade }}</td><td class="num">R$&nbsp;{{ l.receita|floatformat:"2g" }}</td></tr>{% endfor %}
+                    </table>
+                </details>
+                {% else %}<p class="painel-vazio">Este evento não tem lotes.</p>{% endif %}
+            </section>
+            <section class="painel-card">
+                <h2>Com quanta antecedência compram</h2>
+                <p class="painel-card__sub">Ingressos por quantos dias antes da festa foram comprados.</p>
+                {% if foco.vendas_dia %}<div class="rpf-grafico" id="grafico-antecedencia"></div>
+                <details><summary>Ver tabela</summary>
+                    <table><tr><th>Quando</th><th class="num">Ingressos</th></tr>
+                    {% for f in foco.antecedencia %}<tr><td>{{ f.faixa }}</td><td class="num">{{ f.vendidos }}</td></tr>{% endfor %}
+                    </table>
+                </details>
+                {% else %}<p class="painel-vazio">Nenhum ingresso vendido ainda.</p>{% endif %}
+            </section>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="painel-card painel-card--largo">
+        <h2>Resultado por evento</h2>
+        <p class="painel-card__sub">Todos os números do período. A planilha traz também lotes, vendas por dia e pedidos.</p>
+        <div class="painel-tabela">
+            <table>
+                <thead><tr>
+                    <th>Evento</th><th>Data</th><th class="num">Vendidos</th><th class="num">Ocupação</th>
+                    <th class="num">Receita ingressos</th><th class="num">Outras receitas</th><th class="num">Gastos</th>
+                    <th class="num">Resultado</th><th class="num">Margem</th><th class="num">Preço médio</th>
+                    <th class="num">Comparec.</th><th class="num">Conversão</th><th class="num">Estornos</th><th></th>
+                </tr></thead>
+                <tbody>
+                {% for l in linhas %}
+                <tr{% if foco and l.id == foco.evento.pk %} class="painel-linha-foco"{% endif %}>
+                    <td><a href="?ano={{ ano|default_if_none:'' }}&tipo={{ tipo }}&evento={{ l.id }}#foco">{{ l.nome }}</a></td>
+                    <td>{{ l.data|date:"d/m/Y" }}</td>
+                    <td class="num">{{ l.vendidos }}</td>
+                    <td class="num">{% if l.ocupacao is not None %}{{ l.ocupacao|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">R$&nbsp;{{ l.receita_ingressos|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ l.outras_receitas|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ l.gastos|floatformat:"2g" }}</td>
+                    <td class="num{% if l.resultado < 0 %} painel-negativo{% endif %}"><strong>R$&nbsp;{{ l.resultado|floatformat:"2g" }}</strong></td>
+                    <td class="num">{% if l.margem is not None %}{{ l.margem|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.preco_medio %}R$&nbsp;{{ l.preco_medio|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.comparecimento is not None %}{{ l.comparecimento|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.conversao is not None %}{{ l.conversao|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">{% if l.pedidos_estornados %}{{ l.pedidos_estornados }} · R$&nbsp;{{ l.valor_estornado|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td><a class="btn btn-light" href="{% url 'vendas_rock' l.id %}">Vendas</a></td>
+                </tr>
+                {% endfor %}
+                <tr class="painel-total">
+                    <td>Total</td><td></td>
+                    <td class="num">{{ t.vendidos }}</td>
+                    <td class="num">{% if t.ocupacao is not None %}{{ t.ocupacao|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">R$&nbsp;{{ t.receita_ingressos|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.outras_receitas|floatformat:"2g" }}</td>
+                    <td class="num">R$&nbsp;{{ t.gastos|floatformat:"2g" }}</td>
+                    <td class="num{% if t.resultado < 0 %} painel-negativo{% endif %}">R$&nbsp;{{ t.resultado|floatformat:"2g" }}</td>
+                    <td class="num">{% if t.margem is not None %}{{ t.margem|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">{% if t.preco_medio %}R$&nbsp;{{ t.preco_medio|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if t.comparecimento is not None %}{{ t.comparecimento|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">{% if t.conversao is not None %}{{ t.conversao|floatformat:0 }}%{% else %}—{% endif %}</td>
+                    <td class="num">{% if t.pedidos_estornados %}{{ t.pedidos_estornados }} · R$&nbsp;{{ t.valor_estornado|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    <td></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <details>
+            <summary>Como as contas são feitas</summary>
+            <ul>
+                <li><strong>Vendidos e receita de ingressos:</strong> só ingressos pagos (loja e lançados pela equipe); estornados ficam de fora.</li>
+                <li><strong>Outras receitas:</strong> o "valor arrecadado" informado no cadastro do evento (bar, etc.).</li>
+                <li><strong>Gastos:</strong> notas fiscais de compras ligadas ao evento, o mesmo "Total gasto" da tela de eventos.</li>
+                <li><strong>Resultado:</strong> receita de ingressos + outras receitas − gastos. <strong>Margem:</strong> resultado ÷ receita total.</li>
+                <li><strong>Comparecimento:</strong> QR Codes lidos na portaria ÷ ingressos com QR Code, só de eventos que já aconteceram.</li>
+                <li><strong>Conversão:</strong> pedidos da loja que chegaram a ser pagos ÷ pedidos criados (quem gerou o PIX e não pagou conta como não convertido).</li>
+            </ul>
+        </details>
+    </section>
+    {% endif %}
+</div>
+{{ graficos|json_script:"painel-dados" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'core/ui/rpf.graficos.js' %}"></script>
+<script>
+(function () {
+    var filtros = document.getElementById('painel-filtros');
+    filtros.querySelectorAll('select').forEach(function (s) { s.addEventListener('change', function () { filtros.submit(); }); });
+    var dados = JSON.parse(document.getElementById('painel-dados').textContent);
+    var G = window.RpfGraficos, eventos = dados.por_evento || [];
+    function caixa(id) { return document.getElementById(id); }
+    var params = new URLSearchParams(location.search);
+    function irPara(i) { params.set('evento', eventos[i].id); location.href = '?' + params.toString() + '#foco'; }
+    var categorias = eventos.map(function (e) { return [e.nome, e.data]; });
+    var titulos = eventos.map(function (e) { return e.nome + ' · ' + e.data; });
+    if (caixa('grafico-resultado') && eventos.length) {
+        G.desenhar(caixa('grafico-resultado'), 'colunas', {
+            categorias: categorias, titulos: titulos, tipo: 'dinheiro', altura: 300, aoClicar: irPara,
+            descricao: 'Receita total e gastos por evento',
+            series: [
+                { nome: 'Receita total', valores: eventos.map(function (e) { return e.receita; }) },
+                { nome: 'Gastos', valores: eventos.map(function (e) { return e.gastos; }) }
+            ],
+            extra: function (i) {
+                var r = eventos[i].resultado;
+                return '<div class="rpf-grafico__dica-linha" style="border-top:1px solid #e1e1e1;margin-top:4px;padding-top:4px;">Resultado<strong' +
+                    (r < 0 ? ' style="color:var(--vermelho)"' : '') + '>' + G.formatar(r, 'dinheiro') + '</strong></div>';
+            }
+        });
+    }
+    if (caixa('grafico-publico') && eventos.length) {
+        G.desenhar(caixa('grafico-publico'), 'colunas', {
+            categorias: categorias, titulos: titulos, tipo: 'inteiro', aoClicar: irPara,
+            descricao: 'Ingressos vendidos e presentes por evento',
+            series: [
+                { nome: 'Vendidos', valores: eventos.map(function (e) { return e.vendidos; }) },
+                { nome: 'Presentes', valores: eventos.map(function (e) { return e.presentes; }) }
+            ]
+        });
+    }
+    if (caixa('grafico-canal')) {
+        var total = dados.canal.online + dados.canal.equipe;
+        G.desenhar(caixa('grafico-canal'), 'barras', {
+            tipo: 'inteiro', nome: 'Ingressos', descricao: 'Ingressos por canal de venda',
+            itens: [
+                { rotulo: 'Loja online', valor: dados.canal.online, total: total },
+                { rotulo: 'Pela equipe', valor: dados.canal.equipe, total: total }
+            ]
+        });
+    }
+    if (caixa('grafico-vendas-dia') && dados.vendas_dia) {
+        var dias = dados.vendas_dia;
+        G.desenhar(caixa('grafico-vendas-dia'), 'linha', {
+            rotulos: dias.map(function (d) { return d.dia; }), valores: dias.map(function (d) { return d.acumulado; }),
+            tipo: 'inteiro', nome: 'Acumulado', descricao: 'Ingressos vendidos acumulados por dia',
+            referencia: dados.capacidade_foco ? { valor: dados.capacidade_foco, rotulo: 'Capacidade' } : null,
+            extra: function (i) { return '<div class="rpf-grafico__dica-linha">Vendidos no dia<strong>' + G.formatar(dias[i].vendidos, 'inteiro') + '</strong></div>'; }
+        });
+    }
+    if (caixa('grafico-lotes') && dados.lotes) {
+        G.desenhar(caixa('grafico-lotes'), 'barras', {
+            tipo: 'inteiro', nome: 'Vendidos', descricao: 'Ingressos vendidos por lote',
+            itens: dados.lotes.map(function (l) { return { rotulo: l.nome, valor: l.vendidos, total: l.capacidade }; })
+        });
+    }
+    if (caixa('grafico-antecedencia') && dados.antecedencia) {
+        G.desenhar(caixa('grafico-antecedencia'), 'colunas', {
+            categorias: dados.antecedencia.map(function (f) { return f.faixa.replace(' dias', '').replace('Mais de ', '+'); }),
+            titulos: dados.antecedencia.map(function (f) { return f.faixa === 'No dia' ? 'No dia da festa' : f.faixa + ' antes'; }),
+            tipo: 'inteiro', altura: 240, descricao: 'Ingressos por antecedência da compra',
+            series: [{ nome: 'Ingressos', valores: dados.antecedencia.map(function (f) { return f.vendidos; }) }]
+        });
+    }
+})();
+</script>
+{% endblock %}

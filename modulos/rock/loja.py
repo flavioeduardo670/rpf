@@ -24,6 +24,7 @@ from core.services.clientes_loja import (
     manter_conectado,
     pessoas_frequentes,
 )
+from core.services.foto_cliente import remover_foto, resposta_foto
 from core.services.ingressos import qr_code_png
 from core.services.pix_gateway import criar_cobranca_pix, gerar_qr_code_data_uri
 
@@ -33,6 +34,7 @@ from .forms import (
     CompraLojaForm,
     ContaClienteForm,
     EntrarLojaForm,
+    FotoPerfilForm,
     LinkEntrarForm,
 )
 
@@ -167,17 +169,35 @@ def conta(request, org):
         form.save()
         messages.success(request, 'Dados atualizados.')
         return redirect('loja_conta', org=organizacao.slug)
+    foto_form = FotoPerfilForm(request.POST if acao == 'foto' else None, request.FILES if acao == 'foto' else None)
+    perfil = request.user.perfil_cliente
+    if acao == 'foto' and foto_form.is_valid():
+        perfil.foto = foto_form.foto_pronta
+        perfil.foto_atualizada_em = timezone.now()
+        perfil.save(update_fields=['foto', 'foto_atualizada_em'])
+        messages.success(request, 'Foto salva.')
+        return redirect('loja_conta', org=organizacao.slug)
+    if acao == 'remover_foto':
+        remover_foto(perfil)
+        messages.success(request, 'Foto removida.')
+        return redirect('loja_conta', org=organizacao.slug)
     if acao == 'senha' and senha_form.is_valid():
         senha_form.save()
         update_session_auth_hash(request, senha_form.user)
         messages.success(request, 'Senha salva. Você pode entrar com ela ou pelo link no email.')
         return redirect('loja_conta', org=organizacao.slug)
     return render(request, 'rock/loja/conta.html', {
-        'loja': organizacao, 'form': form, 'senha_form': senha_form,
+        'loja': organizacao, 'form': form, 'senha_form': senha_form, 'foto_form': foto_form, 'perfil': perfil,
         'tem_senha': request.user.has_usable_password(),
         'pessoas': pessoas_frequentes(request.user),
         'compras': PedidoIngressoRock.objects.filter(usuario=request.user).exclude(status='aguardando_pagamento').select_related('rock_evento').order_by('-criado_em')[:10],
     })
+
+
+def conta_foto(request, org):
+    """A foto do próprio cliente (só ele vê por aqui; a equipe vê pela lista de clientes)."""
+    _organizacao_da_loja()
+    return resposta_foto(cliente_da_loja(request.user))
 
 
 @require_POST
@@ -318,7 +338,9 @@ def pedido(request, org, pedido_id):
     compra = get_object_or_404(PedidoIngressoRock.objects.select_related('rock_evento', 'lote'), pk=pedido_id, usuario=request.user)
     return render(request, 'rock/loja/pedido.html', {
         'loja': organizacao, 'pedido': compra,
-        'qr_pix': gerar_qr_code_data_uri(compra.payload_pix) if compra.payload_pix and compra.status == 'aguardando_pagamento' else '',
+        'qr_pix': gerar_qr_code_data_uri(compra.payload_pix)
+        if compra.payload_pix and compra.status == 'aguardando_pagamento' and compra.rock_evento.data >= timezone.localdate() else '',
+        'hoje': timezone.localdate(),
         'ingressos': compra.ingressos.order_by('id') if compra.status == 'pago' else [],
     })
 
@@ -332,7 +354,10 @@ def meus_ingressos(request, org):
         IngressoRock.objects.filter(pedido__usuario=request.user, codigo__isnull=False, status_pagamento='pago')
         .select_related('rock_evento').order_by('-rock_evento__data', 'id')
     )
-    pendentes = PedidoIngressoRock.objects.filter(usuario=request.user, status='aguardando_pagamento').select_related('rock_evento').order_by('-criado_em')[:5]
+    pendentes = (
+        PedidoIngressoRock.objects.filter(usuario=request.user, status='aguardando_pagamento', rock_evento__data__gte=timezone.localdate())
+        .select_related('rock_evento').order_by('-criado_em')[:5]
+    )
     return render(request, 'rock/loja/meus_ingressos.html', {'loja': organizacao, 'ingressos': ingressos, 'pendentes': pendentes})
 
 
