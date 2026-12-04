@@ -15,7 +15,7 @@ from core.models import ConfiguracaoFinanceira, ConsumoEstoque, IngressoRock, Lo
 from core.services.estoque import obter_morador_casa, remover_consumo_e_devolver_estoque, sincronizar_consumo_item
 from core.services.pix_gateway import criar_cobranca_pix
 from core.services.pdf import gerar_pdf_texto
-from core.services.rock import criar_ingresso_rock, remover_ingresso_rock
+from core.services.rock import EstornoRecusado, criar_ingresso_rock, estornar_pedido, estornar_pedidos_do_evento, remover_ingresso_rock
 
 from core.views.common import can_edit, get_user_morador, setor_required
 
@@ -105,7 +105,7 @@ def ingressos_rock(request, evento_id):
         if form.is_valid():
             criar_ingresso_rock(evento=evento, lote=form.cleaned_data['lote'], nome=form.cleaned_data['nome'], telefone=form.cleaned_data['telefone'], quantidade_ingressos=form.cleaned_data['quantidade_ingressos'], status_pagamento=form.cleaned_data['status_pagamento'], observacao=form.cleaned_data.get('observacao'))
             return redirect('ingressos_rock', evento_id=evento.id)
-    return render(request, 'rock/ingressos_rock.html', {'evento': evento, 'form': form, 'ingressos': ingressos, 'can_edit_rock': can_edit_rock, 'total_recebido': sum((i.valor_total for i in ingressos), Decimal('0.00'))})
+    return render(request, 'rock/ingressos_rock.html', {'evento': evento, 'form': form, 'ingressos': ingressos, 'can_edit_rock': can_edit_rock, 'total_recebido': sum((i.valor_total for i in ingressos if i.status_pagamento != 'estornado'), Decimal('0.00'))})
 
 
 @setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
@@ -155,6 +155,67 @@ def comprar_rocks(request):
         pix_payload = pedido_pagamento.payload_pix
         logger.info('Pedido rock criado', extra={'pedido_id': pedido_pagamento.id})
     return render(request, 'rock/comprar_rocks.html', {'morador': morador, 'eventos': eventos, 'compra_form': compra_form, 'pedido_pagamento': pedido_pagamento, 'qr_code_data_uri': qr_code_data_uri, 'pix_recebimentos': pix_recebimentos, 'pix_payload': pix_payload, 'meus_pedidos': PedidoIngressoRock.objects.filter(usuario=request.user).order_by('-criado_em')[:10]})
+
+
+# =========================
+# VENDAS E ESTORNOS
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def vendas_rock(request, evento_id):
+    """Pedidos pagos pela loja/PIX, com estorno de um pedido ou de todos (evento cancelado)."""
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    pode_estornar = can_edit(request, 'acesso_rock_editar')
+    if request.method == 'POST':
+        if not pode_estornar:
+            raise PermissionDenied('Voce nao tem permissao para estornar.')
+        motivo = (request.POST.get('motivo') or '').strip()
+        if 'estornar_todos' in request.POST:
+            if (request.POST.get('confirmacao') or '').strip().upper() != 'ESTORNAR TODOS':
+                messages.error(request, 'Para estornar todos, digite ESTORNAR TODOS na caixa de confirmação.')
+                return redirect('vendas_rock', evento_id=evento.id)
+            estornados, falhas = estornar_pedidos_do_evento(evento, usuario=request.user, motivo=motivo or 'Evento cancelado')
+            if estornados:
+                total = sum((p.valor_total for p in estornados), Decimal('0.00'))
+                messages.success(request, f'{len(estornados)} pedido(s) estornado(s), R$ {total:.2f} devolvidos.')
+            for pedido, erro in falhas:
+                messages.error(request, f'Pedido {pedido.pk} ({pedido.nome_comprador}): {erro}')
+            if not estornados and not falhas:
+                messages.info(request, 'Não há pedidos pagos para estornar.')
+            return redirect('vendas_rock', evento_id=evento.id)
+        pedido = get_object_or_404(PedidoIngressoRock, id=request.POST.get('estornar'), rock_evento=evento)
+        try:
+            estornar_pedido(pedido, usuario=request.user, motivo=motivo, manual=request.POST.get('modo') == 'manual')
+        except EstornoRecusado as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, f'Pedido {pedido.pk} estornado: R$ {pedido.valor_total:.2f} devolvidos para {pedido.nome_comprador} e ingressos cancelados.')
+        return redirect('vendas_rock', evento_id=evento.id)
+
+    filtro = request.GET.get('status') or 'pago'
+    pedidos = PedidoIngressoRock.objects.filter(rock_evento=evento).select_related('lote', 'estornado_por').order_by('-pago_em', '-criado_em')
+    contagem = {s: pedidos.filter(status=s).count() for s in ('pago', 'estornado', 'aguardando_pagamento')}
+    if filtro in contagem:
+        pedidos = pedidos.filter(status=filtro)
+    busca = (request.GET.get('q') or '').strip()
+    if busca:
+        from django.db.models import Q
+        filtro_busca = Q(nome_comprador__icontains=busca) | Q(email__icontains=busca) | Q(txid__icontains=busca)
+        if busca.isdigit():
+            filtro_busca |= Q(pk=int(busca))
+        pedidos = pedidos.filter(filtro_busca)
+    pedidos = list(pedidos[:300])
+    entraram = set(IngressoRock.objects.filter(pedido__in=pedidos, presente_em__isnull=False).values_list('pedido_id', flat=True))
+    for pedido in pedidos:
+        pedido.alguem_entrou = pedido.pk in entraram
+    somas = {
+        s: PedidoIngressoRock.objects.filter(rock_evento=evento, status=s).aggregate(t=Sum('valor_total'))['t'] or Decimal('0.00')
+        for s in ('pago', 'estornado')
+    }
+    return render(request, 'rock/vendas_rock.html', {
+        'evento': evento, 'pedidos': pedidos, 'filtro': filtro, 'busca': busca, 'contagem': contagem,
+        'total_pago': somas['pago'], 'total_estornado': somas['estornado'], 'pode_estornar': pode_estornar,
+    })
 
 
 # =========================

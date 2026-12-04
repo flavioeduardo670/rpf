@@ -210,7 +210,7 @@ def pedido(request, org, pedido_id):
     compra = get_object_or_404(PedidoIngressoRock.objects.select_related('rock_evento', 'lote'), pk=pedido_id, usuario=request.user)
     return render(request, 'rock/loja/pedido.html', {
         'loja': organizacao, 'pedido': compra,
-        'qr_pix': gerar_qr_code_data_uri(compra.payload_pix) if compra.payload_pix and compra.status != 'pago' else '',
+        'qr_pix': gerar_qr_code_data_uri(compra.payload_pix) if compra.payload_pix and compra.status == 'aguardando_pagamento' else '',
         'ingressos': compra.ingressos.order_by('id') if compra.status == 'pago' else [],
     })
 
@@ -221,7 +221,7 @@ def meus_ingressos(request, org):
     if precisa_login:
         return precisa_login
     ingressos = (
-        IngressoRock.objects.filter(pedido__usuario=request.user, codigo__isnull=False)
+        IngressoRock.objects.filter(pedido__usuario=request.user, codigo__isnull=False, status_pagamento='pago')
         .select_related('rock_evento').order_by('-rock_evento__data', 'id')
     )
     pendentes = PedidoIngressoRock.objects.filter(usuario=request.user, status='aguardando_pagamento').select_related('rock_evento').order_by('-criado_em')[:5]

@@ -94,6 +94,7 @@
                     <td>
                         <div class="evento-actions">
                         <a class="btn" href="{% url 'ingressos_rock' evento.id %}">Ingressos</a>
+                        <a class="btn" href="{% url 'vendas_rock' evento.id %}">Vendas e estornos</a>
                         <a class="btn" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
                         {% if can_edit_rock %}
                         <a class="btn" href="{% url 'lotes_rock' evento.id %}">Lotes</a>
