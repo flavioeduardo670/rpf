@@ -48,7 +48,34 @@ class NotaFiscalForm(forms.ModelForm):
         self.fields['comodo_estoque'].required = adicionar
         self.fields['local_estoque'].required = adicionar
         self.fields['quantidade'].required = adicionar
+        self._so_o_que_esta_ligado()
         apply_form_config(self, 'nota_fiscal_form')
+
+    def _so_o_que_esta_ligado(self):
+        """Cada módulo funciona sozinho: some o pedaço que depende de um módulo desligado.
+
+        - sem Almoxarifado: nada de "adicionar ao estoque" (setor, cômodo, local);
+        - sem Financeiro: nada de "cobrar no aluguel" (rateio);
+        - sem o módulo de eventos: nada de ligar a compra a um rock.
+        Notas antigas mantêm o que já tinham (o campo só sai do formulário).
+        """
+        from core.models import Organizacao
+
+        ativos = Organizacao.atual().modulos_ativos
+        nova = not (self.instance and self.instance.pk)
+        if 'almoxarifado' not in ativos:
+            for nome in ('setor_estoque', 'comodo_estoque', 'local_estoque', 'adicionar_estoque'):
+                self.fields.pop(nome, None)
+            self.fields['quantidade'].required = False
+            if nova:
+                self.instance.adicionar_estoque = False
+        if 'financeiro' not in ativos:
+            self.fields.pop('cobrar_no_aluguel', None)
+            if nova:
+                self.instance.cobrar_no_aluguel = False
+        if 'rock' not in ativos:
+            self.fields.pop('rock_evento', None)
+            self.fields['categoria_compra'].choices = [c for c in self.fields['categoria_compra'].choices if c[0] != 'rock']
 
     def clean(self):
         cleaned = super().clean()

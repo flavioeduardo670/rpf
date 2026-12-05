@@ -63,6 +63,10 @@ class ConfirmarCompraNFCeForm(forms.Form):
         super().__init__(*args, **kwargs)
         termos = termos_do_cliente()
         self.fields['cobrar_no_aluguel'].label = 'Cobrar {no_cobranca} (entra no rateio)'.format_map(termos)
+        from core.models import Organizacao
+
+        if 'financeiro' not in Organizacao.atual().modulos_ativos:
+            self.fields.pop('cobrar_no_aluguel')
         self.fields['categoria_compra'].choices = get_choice_options('categoria_compra', [('geral', 'Geral'), ('rock', termos['Evento'])])
         self.fields['tipo_item'].choices = get_choice_options(
             'nota_tipo_item',
@@ -106,7 +110,7 @@ def registrar_compra_nfce(dados: DadosNFCe, cd: dict, origem: str = '') -> list[
         'categoria_compra': cd['categoria_compra'],
         'tipo_item': cd['tipo_item'],
         'adicionar_estoque': False,
-        'cobrar_no_aluguel': cd['cobrar_no_aluguel'],
+        'cobrar_no_aluguel': cd.get('cobrar_no_aluguel', False),
         'parcelado': False,
         'quantidade_parcelas': 1,
         'data_emissao': cd['data_emissao'],

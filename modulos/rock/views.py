@@ -44,6 +44,23 @@ def _sync_consumo_rock(item, data_consumo):
         item.save(update_fields=['consumo'])
 
 
+def _usa_estoque():
+    """Bebidas e itens do rock vêm do almoxarifado: sem ele, a seção some."""
+    from core.models import Organizacao
+
+    return 'almoxarifado' in Organizacao.atual().modulos_ativos
+
+
+def _salvar_itens(itens_formset, evento):
+    itens_formset.instance = evento
+    for item in itens_formset.deleted_objects:
+        remover_consumo_e_devolver_estoque(getattr(item, 'consumo', None)); item.delete()
+    for item in itens_formset.save(commit=False):
+        item.rock_evento = evento
+        item.save()
+        _sync_consumo_rock(item, evento.data)
+
+
 def _totais_gastos_por_rock():
     total_expr = ExpressionWrapper(Case(When(quantidade__gt=0, then=F('quantidade') * F('valor')), default=F('valor'), output_field=DecimalField(max_digits=12, decimal_places=2)), output_field=DecimalField(max_digits=12, decimal_places=2))
     return {i['rock_evento_id']: i['total'] for i in NotaFiscal.objects.filter(setor='compras', categoria_compra='rock', rock_evento__isnull=False, tipo_item='Bem de Troca').annotate(total_valor=total_expr).values('rock_evento_id').annotate(total=Sum('total_valor'))}
@@ -71,19 +88,14 @@ def rock(request):
     """Página do rock: rock novo + próximos rocks, e o painel do rock escolhido (lista, lotes, planilha, agenda)."""
     can_edit_rock = can_edit(request, 'acesso_rock_editar')
     evento_form = RockEventoForm(request.POST or None)
-    itens_formset = RockItemFormSet(request.POST or None)
+    itens_formset = RockItemFormSet(request.POST or None) if _usa_estoque() else None
     if request.method == 'POST':
         if not can_edit_rock:
             raise PermissionDenied('Voce nao tem permissao para cadastrar rocks.')
-        if evento_form.is_valid() and itens_formset.is_valid():
+        if evento_form.is_valid() and (itens_formset is None or itens_formset.is_valid()):
             evento = evento_form.save()
-            itens_formset.instance = evento
-            for item in itens_formset.deleted_objects:
-                remover_consumo_e_devolver_estoque(getattr(item, 'consumo', None)); item.delete()
-            for item in itens_formset.save(commit=False):
-                item.rock_evento = evento
-                item.save()
-                _sync_consumo_rock(item, evento.data)
+            if itens_formset is not None:
+                _salvar_itens(itens_formset, evento)
             messages.success(request, f'{evento.nome} cadastrado.')
             return redirect(f"{reverse('rock')}?rock={evento.pk}#painel")
 
@@ -184,15 +196,11 @@ def editar_rock(request, evento_id):
         evento.delete()
         return redirect('rock')
     evento_form = RockEventoForm(request.POST or None, instance=evento)
-    itens_formset = RockItemFormSet(request.POST or None, instance=evento)
-    if request.method == 'POST' and evento_form.is_valid() and itens_formset.is_valid():
+    itens_formset = RockItemFormSet(request.POST or None, instance=evento) if _usa_estoque() else None
+    if request.method == 'POST' and evento_form.is_valid() and (itens_formset is None or itens_formset.is_valid()):
         evento = evento_form.save()
-        for item in itens_formset.deleted_objects:
-            remover_consumo_e_devolver_estoque(getattr(item, 'consumo', None)); item.delete()
-        for item in itens_formset.save(commit=False):
-            item.rock_evento = evento
-            item.save()
-            _sync_consumo_rock(item, evento.data)
+        if itens_formset is not None:
+            _salvar_itens(itens_formset, evento)
         return redirect('rock')
     return render(request, 'rock/editar_rock.html', {'evento_form': evento_form, 'itens_formset': itens_formset, 'evento': evento})
 
