@@ -1,7 +1,7 @@
 """Formulários do financeiro: configuração, descontos, pendências, ajustes e contas."""
 from django import forms
 
-from core.forms import apply_form_config, termos_do_cliente
+from core.forms import apply_form_config, SemNegativosMixin, termos_do_cliente
 from core.models import (
     AjusteMorador,
     ConfiguracaoFinanceira,
@@ -16,7 +16,9 @@ from core.models import (
 )
 
 
-class ConfiguracaoFinanceiraForm(forms.ModelForm):
+class ConfiguracaoFinanceiraForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor_aluguel', 'valor_agua', 'valor_luz')
+
     class Meta:
         model = ConfiguracaoFinanceira
         fields = [
@@ -49,7 +51,9 @@ class ConfiguracaoFinanceiraForm(forms.ModelForm):
         apply_form_config(self, 'configuracao_financeira_form')
 
 
-class DescontoMensalForm(forms.ModelForm):
+class DescontoMensalForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor_total',)
+
     class Meta:
         model = DescontoMensal
         fields = ['valor_total']
@@ -60,7 +64,9 @@ class DescontoMensalForm(forms.ModelForm):
         apply_form_config(self, 'desconto_mensal_form')
 
 
-class PendenciaMensalForm(forms.ModelForm):
+class PendenciaMensalForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor_total',)
+
     class Meta:
         model = PendenciaMensal
         fields = ['valor_total']
@@ -71,7 +77,9 @@ class PendenciaMensalForm(forms.ModelForm):
         apply_form_config(self, 'pendencia_mensal_form')
 
 
-class PendenciaMensalItemForm(forms.ModelForm):
+class PendenciaMensalItemForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor',)
+
     class Meta:
         model = PendenciaMensalItem
         fields = ['tipo', 'valor', 'motivo']
@@ -83,7 +91,9 @@ class PendenciaMensalItemForm(forms.ModelForm):
         apply_form_config(self, 'pendencia_mensal_item_form')
 
 
-class AjusteMoradorForm(forms.ModelForm):
+class AjusteMoradorForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor',)
+
     class Meta:
         model = AjusteMorador
         fields = ['morador', 'tipo', 'valor', 'motivo']
@@ -96,7 +106,9 @@ class AjusteMoradorForm(forms.ModelForm):
         apply_form_config(self, 'ajuste_morador_form')
 
 
-class ContaFixaForm(forms.ModelForm):
+class ContaFixaForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor',)
+
     class Meta:
         model = ContaFixa
         fields = ['nome', 'valor', 'ativo']
@@ -106,7 +118,9 @@ class ContaFixaForm(forms.ModelForm):
         apply_form_config(self, 'conta_fixa_form')
 
 
-class ContaFixaMensalForm(forms.ModelForm):
+class ContaFixaMensalForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor',)
+
     class Meta:
         model = ContaFixaMensal
         fields = ['nome', 'valor', 'ativo']
@@ -116,7 +130,9 @@ class ContaFixaMensalForm(forms.ModelForm):
         apply_form_config(self, 'conta_fixa_form')
 
 
-class ContaCasaForm(forms.ModelForm):
+class ContaCasaForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor',)
+
     class Meta:
         model = ContaCasa
         fields = ['nome', 'data_vencimento', 'mes_cobranca_aluguel', 'valor', 'forma_pagamento', 'repetir_meses_futuros', 'ativo']
@@ -136,7 +152,9 @@ class ContaCasaForm(forms.ModelForm):
         apply_form_config(self, 'conta_casa_form')
 
 
-class LancamentoFaturamentoForm(forms.ModelForm):
+class LancamentoFaturamentoForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor_arrecadado',)
+
     """Só o que entra na conta do faturamento, editado direto na página de faturamento."""
 
     class Meta:

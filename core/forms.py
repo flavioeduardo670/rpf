@@ -2,6 +2,8 @@ from collections import OrderedDict
 import os
 import uuid
 from django import forms
+from django.contrib.admin.forms import AdminAuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.utils.text import get_valid_filename
@@ -453,3 +455,42 @@ class NovaPessoaForm(forms.Form):
             if dados.get('e_membro'):
                 Morador.objects.create(nome=dados['nome'], email=dados.get('email') or None, user=usuario)
         return usuario
+
+
+class _AvisaBloqueioMixin:
+    """Mostra o motivo quando a conta está esperando (o backend recusa de qualquer forma)."""
+
+    bloqueado = False
+
+    def clean(self):
+        from core.limite_login import MENSAGEM_BLOQUEIO, esta_bloqueado
+
+        if esta_bloqueado(self.data.get('username')):
+            self.bloqueado = True
+            raise forms.ValidationError(MENSAGEM_BLOQUEIO, code='bloqueado')
+        return super().clean()
+
+
+class LoginComLimiteForm(_AvisaBloqueioMixin, AuthenticationForm):
+    pass
+
+
+class AdminLoginComLimiteForm(_AvisaBloqueioMixin, AdminAuthenticationForm):
+    pass
+
+class SemNegativosMixin:
+    """Campos de dinheiro/quantidade que não podem ser negativos (ex.: lote a R$ -50 ou nota de -R$ 10)."""
+
+    campos_nao_negativos = ()
+
+    def __init__(self, *args, **kwargs):
+        from django.core.validators import MinValueValidator
+
+        super().__init__(*args, **kwargs)
+        for nome in self.campos_nao_negativos:
+            campo = self.fields.get(nome)
+            if campo is None:
+                continue
+            campo.min_value = 0
+            campo.validators.append(MinValueValidator(0, message='O valor não pode ser negativo.'))
+            campo.widget.attrs.setdefault('min', '0')

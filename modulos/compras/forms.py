@@ -1,11 +1,13 @@
 """Formulário das notas de compra."""
 from django import forms
 
-from core.forms import apply_form_config, get_choice_options, termos_do_cliente
+from core.forms import apply_form_config, get_choice_options, SemNegativosMixin, termos_do_cliente
 from core.models import Comodo, LocalArmazenamento, NotaFiscal, RockEvento, Setor
 
 
-class NotaFiscalForm(forms.ModelForm):
+class NotaFiscalForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor',)
+
     comodo_estoque = forms.ModelChoiceField(queryset=Comodo.objects.none(), required=False, label='Cômodo')
     rock_evento = forms.ModelChoiceField(queryset=RockEvento.objects.none(), required=False, label='Rock', empty_label='Geral')
 

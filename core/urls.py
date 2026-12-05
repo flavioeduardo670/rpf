@@ -1,9 +1,10 @@
 from django.urls import path, reverse_lazy
 from django.contrib.auth import views as auth_views
 from . import views
+from .forms import LoginComLimiteForm
 
 urlpatterns = [
-    path('login/', auth_views.LoginView.as_view(template_name='core/login.html'), name='login'),
+    path('login/', auth_views.LoginView.as_view(template_name='core/login.html', authentication_form=LoginComLimiteForm), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('acessos/', views.gerenciar_acessos, name='gerenciar_acessos'),
     path('organizacao/trocar/', views.trocar_organizacao, name='trocar_organizacao'),

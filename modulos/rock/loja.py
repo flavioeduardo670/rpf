@@ -81,7 +81,7 @@ def _proximo_seguro(request, org, proximo=None):
 
 
 def _entrar_cliente(request, usuario):
-    login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
+    login(request, usuario, backend='core.limite_login.LimiteDeTentativasBackend')
     manter_conectado(request)
 
 
