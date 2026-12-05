@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import orcamentos, views
+from . import artes, orcamentos, views
 
 # Os avisos do Mercado Pago (/rock/pix/webhook/...) continuam no núcleo
 # (core/urls.py): o mesmo webhook atende o financeiro.
@@ -27,5 +27,7 @@ urlpatterns = [
     path('<int:evento_id>/lotes/salvar/', views.salvar_lote_rock, name='salvar_lote_rock'),
     path('<int:evento_id>/planilha.xlsx', views.exportar_planilha_rock, name='exportar_planilha_rock'),
     path('<int:evento_id>/agenda.ics', views.agenda_rock, name='agenda_rock'),
+    path('<int:evento_id>/arte/', artes.arte_rock, name='arte_rock'),
+    path('arte/<int:arte_id>.jpg', artes.arte_imagem, name='arte_rock_imagem'),
     path('<int:evento_id>/portaria/registrar/', views.portaria_registrar, name='portaria_rock_registrar'),
 ]

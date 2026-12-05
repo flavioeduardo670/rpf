@@ -1,0 +1,20 @@
+<div class="arte-grade">
+    {% for arte in artes %}
+    <article class="arte-card{% if arte.capa %} arte-card--capa{% endif %}">
+        <a href="{% url 'arte_rock_imagem' arte.pk %}" target="_blank" rel="noopener"><img src="{% url 'arte_rock_imagem' arte.pk %}?t=m" alt="{{ arte.titulo|default:arte.get_tipo_display }}" loading="lazy" width="160" height="160"></a>
+        <div class="arte-card__corpo">
+            {% if arte.capa %}<span class="arte-selo">Capa</span>{% endif %}
+            {% if arte.titulo %}<span>{{ arte.titulo }}</span>{% endif %}
+            <div class="arte-card__acoes">
+                <a class="btn light" href="{% url 'arte_rock_imagem' arte.pk %}?baixar=1">Baixar</a>
+                {% if pode_editar %}
+                {% if not arte.capa %}<form method="post">{% csrf_token %}<input type="hidden" name="acao" value="capa"><button class="btn light" name="arte" value="{{ arte.pk }}">Usar como capa</button></form>{% endif %}
+                <form method="post" onsubmit="return confirm('Remover esta imagem?');">{% csrf_token %}<input type="hidden" name="acao" value="excluir"><button class="btn light btn-danger" name="arte" value="{{ arte.pk }}">Remover</button></form>
+                {% endif %}
+            </div>
+        </div>
+    </article>
+    {% empty %}
+    <p class="muted">Nada aqui ainda.</p>
+    {% endfor %}
+</div>

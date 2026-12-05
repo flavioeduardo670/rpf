@@ -1,0 +1,14 @@
+{% comment %}
+Faixa no topo: contagem para o rock que está chegando, ou o "Neste dia".
+interno=True: link para o painel do rock (só para quem vê rocks). loja=objeto da loja: link para comprar.
+{% endcomment %}{% with p=momento_rock.proximo l=momento_rock.lembrancas.0 %}{% if p %}
+<div class="rpf-faixa-rock" role="note">
+    <span>{% if p.dias == 0 %}É hoje: {{ p.evento.nome }}!{% elif p.dias == 1 %}Amanhã: {{ p.evento.nome }}{% else %}Faltam {{ p.dias }} dias para {{ p.evento.nome }}{% endif %}</span>
+    {% if interno and momento_rock.ve_rock %}<a href="{% url 'rock' %}?rock={{ p.evento.pk }}#painel">Ver o rock</a>
+    {% elif loja and p.evento.vende_ingresso %}<a href="{% url 'loja_evento' org=loja.slug evento_id=p.evento.pk %}">Comprar ingressos</a>{% endif %}
+</div>
+{% elif l and interno %}
+<div class="rpf-faixa-rock" role="note">
+    <span>Neste dia, há {{ l.anos }} ano{{ l.anos|pluralize }}: {{ l.evento.nome }}</span>
+</div>
+{% endif %}{% endwith %}
