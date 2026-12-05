@@ -11,6 +11,7 @@
         <div class="actions">
             <a class="btn light" href="{% url 'rock' %}">Voltar</a>
             <a class="btn" href="{% url 'exportar_ingressos_rock_pdf' evento.id %}">Gerar PDF</a>
+            <a class="btn" href="{% url 'vendas_rock' evento.id %}">Vendas e estornos</a>
             <a class="btn btn-primary" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
         </div>
     </div>

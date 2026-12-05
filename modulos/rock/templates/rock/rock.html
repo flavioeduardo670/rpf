@@ -33,6 +33,9 @@
 
 {% block content %}
 <div class="wrap app-wrap">
+    <div class="top app-topbar">
+        <div class="actions">{% if ve_financeiro %}<a class="btn btn-primary" href="{% url 'financeiro_faturamento' %}">Faturamento</a> {% endif %}<a class="btn" href="{% url 'painel_rock' %}">Painel de resultados</a> <a class="btn" href="{% url 'clientes_loja' %}">Clientes da loja</a></div>
+    </div>
     <div class="rock-topo">
         <section class="panel app-card">
             {% if can_edit_rock %}
@@ -79,7 +82,7 @@
             <ul class="rock-proximos">
                 {% for evento in proximos %}
                 <li{% if painel and painel.evento.pk == evento.pk %} aria-current="true"{% endif %}>
-                    <a class="rock-nome" href="?rock={{ evento.pk }}#painel">{{ evento.nome }}</a>
+                    <a class="rock-nome" href="?rock={{ evento.pk }}#painel">{{ evento.nome }}{% if evento.organizador %} <span class="muted">· {{ evento.organizador }}</span>{% endif %}</a>
                     <span class="rock-data">{{ evento.data|date:"d/m" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% endif %}</span>
                     {% if can_edit_rock %}<a class="btn light" href="{% url 'editar_rock' evento.id %}">Editar</a>{% endif %}
                 </li>
@@ -107,7 +110,7 @@
     {% with evento=painel.evento %}
     <section class="panel app-card" id="painel">
         <h2>{{ evento.nome }}</h2>
-        <p class="muted">{{ evento.data|date:"l, d/m/Y" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% if evento.horario_fim %} às {{ evento.horario_fim|time:"H:i" }}{% endif %}{% endif %} · {{ evento.get_tipo_display }}</p>
+        <p class="muted">{{ evento.data|date:"l, d/m/Y" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% if evento.horario_fim %} às {{ evento.horario_fim|time:"H:i" }}{% endif %}{% endif %} · {{ evento.get_tipo_display }}{% if evento.organizador %} · {{ evento.organizador }}{% endif %}</p>
         <div class="rock-numeros">
             <span><strong>{{ painel.pessoas_pagas }}</strong>ingressos pagos</span>
             <span><strong>{{ painel.pessoas_pendentes }}</strong>pendentes</span>
@@ -116,20 +119,26 @@
             <span><strong>R$&nbsp;{{ painel.total_gasto|floatformat:2 }}</strong>gasto</span>
         </div>
         <div class="actions">
+            {% if evento.vende_ingresso %}
             <a class="btn" href="{% url 'ingressos_rock' evento.id %}">Gerenciar lista</a>
+            <a class="btn" href="{% url 'vendas_rock' evento.id %}">Vendas e estornos</a>
             <a class="btn" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
+            {% endif %}
             <a class="btn" href="{% url 'exportar_planilha_rock' evento.id %}">Exportar planilha</a>
             <a class="btn light" href="{% url 'exportar_planilha_rock' evento.id %}?modelo=1">Modelo em branco</a>
             {% if 'calendario' in modulos_ativos %}<a class="btn light" href="{% url 'calendario' %}?mes={{ painel.mes_calendario }}">Ver no calendário</a>{% endif %}
             <a class="btn light" href="{% url 'agenda_rock' evento.id %}">Adicionar à minha agenda</a>
             {% if can_edit_rock %}<a class="btn light" href="{% url 'editar_rock' evento.id %}">Editar</a>{% endif %}
         </div>
-        {% if evento.tipo == 'nosso' %}
+        {% if evento.vende_ingresso %}
         <p class="rock-link-loja"><label for="rock-link-loja">Link da loja para divulgar:</label>
             <input id="rock-link-loja" type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'loja_evento' org=organizacao.slug evento_id=evento.pk %}">
             <button type="button" class="btn light" data-copiar="rock-link-loja">Copiar</button></p>
         {% endif %}
 
+        {% if not evento.vende_ingresso %}
+        <p class="muted">{{ evento.get_tipo_display }} não vende ingresso: sem lista nem lotes. O valor entra no Faturamento.</p>
+        {% else %}
         <h3>Modelo da planilha</h3>
         <div class="rock-abas" role="tablist">
             <button type="button" role="tab" id="aba-lista" aria-controls="lista" aria-selected="true">Lista</button>
@@ -204,6 +213,7 @@
                 </table>
             </div>
         </div>
+        {% endif %}
     </section>
     {% endwith %}
     {% endif %}
@@ -293,4 +303,5 @@
     }
 })();
 </script>
+{% include 'rock/partials/tipo_operacao_js.html' %}
 {% endblock %}

@@ -1,0 +1,21 @@
+/* Gráficos do sistema (rpf.graficos.js). As cores das séries vêm de --serie-N no contêiner da página. */
+.rpf-grafico { position: relative; min-height: 120px; }
+.rpf-grafico svg { display: block; overflow: visible; font-family: var(--fonte); }
+.rpf-grafico__eixo text { font-size: 11px; fill: var(--cinza-texto); }
+.rpf-grafico__grade { stroke: #ececec; stroke-width: 1; }
+.rpf-grafico__base { stroke: #bdbdbd; stroke-width: 1; }
+.rpf-grafico__guia { stroke: #9a9a9a; stroke-width: 1; }
+.rpf-grafico__referencia { stroke: #9a9a9a; stroke-width: 1; }
+.rpf-grafico__rotulo-ref { font-size: 11px; fill: var(--cinza-texto); }
+.rpf-grafico__rotulo, .rpf-grafico__rotulo-fim { font-size: 12px; fill: var(--preto); }
+.rpf-grafico__rotulo-fim { font-weight: 700; }
+.rpf-grafico__trilho { fill: var(--trilho); }
+.rpf-grafico__marca-dado { transition: opacity .12s; }
+.rpf-grafico__alvo:focus { outline: none; }
+.rpf-grafico__alvo:focus-visible { outline: 2px solid var(--preto); }
+.rpf-grafico__legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 8px; padding: 0; font-size: .8125rem; color: var(--preto); }
+.rpf-grafico__marca { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.rpf-grafico__dica { position: absolute; z-index: 5; pointer-events: none; background: var(--branco); border: 1px solid #cfcfcf; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: 8px 10px; font-size: .8125rem; min-width: 150px; white-space: nowrap; }
+.rpf-grafico__dica-titulo { font-weight: 800; margin-bottom: 4px; }
+.rpf-grafico__dica-linha { display: flex; align-items: center; gap: 2px; }
+.rpf-grafico__dica-linha strong { margin-left: auto; padding-left: 12px; }

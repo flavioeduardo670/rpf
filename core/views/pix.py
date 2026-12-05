@@ -9,8 +9,13 @@ from django.views.decorators.http import require_POST
 from core.models import CobrancaAluguel, Organizacao, PedidoIngressoRock
 from core.organizacao_atual import na_organizacao
 from core.services.aluguel import confirmar_pagamento_aluguel
-from core.services.pix_gateway import consultar_evento_mercado_pago, mercado_pago_configurado, validar_assinatura_webhook
-from core.services.rock import confirmar_pagamento_pedido
+from core.services.pix_gateway import (
+    STATUS_ESTORNADO_MERCADO_PAGO,
+    consultar_evento_mercado_pago,
+    mercado_pago_configurado,
+    validar_assinatura_webhook,
+)
+from core.services.rock import EstornoRecusado, confirmar_pagamento_pedido, registrar_estorno
 
 
 logger = logging.getLogger(__name__)
@@ -101,8 +106,23 @@ def _processar_webhook(request):
         pedido.webhook_recebido_em = timezone.now()
         pedido.save(update_fields=['status_gateway', 'webhook_recebido_em'])
 
-        if status in STATUS_PAGO and pedido.status != 'pago':
+        status_bruto = str((provider_payload or {}).get('status') or '').lower() if isinstance(provider_payload, dict) else ''
+        if status in STATUS_PAGO and pedido.status not in {'pago', 'estornado'}:
             confirmar_pagamento_pedido(pedido)
+            if payment_id:
+                PedidoIngressoRock.objects.filter(pk=pedido.pk, payment_id='').update(payment_id=payment_id)
+        elif (
+            pedido.status == 'pago'
+            and status_bruto in STATUS_ESTORNADO_MERCADO_PAGO
+            and payment_id
+            and pedido.payment_id in {'', payment_id}
+        ):
+            # Devolvido no painel do Mercado Pago (ou contestação do comprador):
+            # o sistema acompanha sozinho e cancela os ingressos.
+            try:
+                registrar_estorno(pedido, origem='painel_mercado_pago', motivo='Estorno feito no Mercado Pago')
+            except EstornoRecusado:
+                logger.warning('Estorno do Mercado Pago não aplicado ao pedido.', extra={'event': 'pix.webhook.estorno_ignorado', 'pedido_id': pedido.pk})
 
         return JsonResponse({'ok': True, 'tipo': 'pedido'})
 

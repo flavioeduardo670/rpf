@@ -19,11 +19,12 @@ from core.views.common import GRUPO_POR_MODULO, eh_gestor, get_acesso_usuario, g
 
 def marca(request):
     from core.organizacao_atual import organizacoes_do_usuario
-    from core.temas import tema_da_organizacao
+    from core.temas import tema_da_loja, tema_da_organizacao
 
     organizacao = Organizacao.atual()
     user = getattr(request, 'user', None)
     return {
+        'tema_loja': tema_da_loja(organizacao),
         # Só aparece o seletor de organização para quem participa de mais de uma.
         'organizacoes_do_usuario': list(organizacoes_do_usuario(user)) if user is not None else [],
         'organizacao': organizacao,
@@ -36,6 +37,7 @@ def marca(request):
 
 # (prefixo da URL, variante do boneco, rótulo, nome da rota do menu, módulo de permissão)
 # módulo de permissão: None = qualquer usuário logado; 'superuser' = só administradores.
+# O primeiro prefixo que casa vence: uma subseção viria antes da seção.
 # Rótulos entre chaves vêm do vocabulário do cliente (core/terminologia.py).
 SECOES = [
     ('/financeiro', 'financeiro', 'Financeiro', 'financeiro', 'financeiro'),
@@ -54,11 +56,14 @@ SECOES = [
     ('/senha', 'perfil', 'Trocar senha', 'trocar_senha', None),
 ]
 
-# Ordem do menu do topo.
+# Ordem do menu do topo (nomes das rotas de SECOES).
 ORDEM_MENU = [
     'moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao',
     'rock', 'reunioes', 'calendario',
 ]
+
+# Item do menu que depende de um módulo com outro nome (ligado/desligado na organização).
+MODULO_DO_ITEM = {}
 
 INICIO = {'variante': 'inicio', 'rotulo': 'Início'}
 
@@ -96,9 +101,9 @@ def imagens_boneco(variante):
 
 
 def secao_por_caminho(caminho):
-    for prefixo, variante, rotulo, _rota, _modulo in SECOES:
+    for prefixo, variante, rotulo, rota, _modulo in SECOES:
         if caminho == prefixo or caminho.startswith(prefixo + '/'):
-            return {'variante': variante, 'rotulo': rotulo}
+            return {'variante': variante, 'rotulo': rotulo, 'rota': rota}
     return INICIO
 
 
@@ -136,15 +141,15 @@ def navegacao(request):
     user = getattr(request, 'user', None)
     menu = []
     if user is not None and user.is_authenticated:
-        por_variante = {s[1]: s for s in SECOES}
-        for variante in ORDEM_MENU:
-            _prefixo, _v, rotulo, rota, modulo = por_variante[variante]
-            if variante in ativos and pode_ver_modulo(user, modulo):
+        por_rota = {s[3]: s for s in SECOES}
+        for chave in ORDEM_MENU:
+            _prefixo, variante, rotulo, rota, modulo = por_rota[chave]
+            if MODULO_DO_ITEM.get(chave, variante) in ativos and pode_ver_modulo(user, modulo):
                 menu.append({
                     'variante': variante,
                     'rotulo': rotulo.format_map(termos),
                     'url': reverse(rota),
-                    'ativo': secao['variante'] == variante,
+                    'ativo': secao.get('rota') == rota,
                     'imagens': imagens_boneco(variante),
                 })
     mapa = {

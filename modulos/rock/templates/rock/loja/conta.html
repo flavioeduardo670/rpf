@@ -1,0 +1,78 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Minha conta{% endblock %}
+{% block content %}
+<h1>Minha conta</h1>
+<p class="muted">Estes dados preenchem suas compras: você não precisa digitar de novo.</p>
+
+<section class="card" id="foto">
+    <h2>Foto do perfil</h2>
+    <div class="loja-foto">
+        {% if perfil.tem_foto %}
+        <img class="loja-avatar loja-avatar--grande" src="{% url 'loja_conta_foto' org=loja.slug %}?v={{ perfil.foto_atualizada_em|date:'U' }}" alt="Sua foto" width="120" height="120">
+        {% else %}
+        <span class="loja-avatar loja-avatar--grande loja-avatar--vazio" aria-hidden="true">{{ user.first_name|first|upper|default:"?" }}</span>
+        {% endif %}
+        <div class="loja-foto__acoes">
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="foto">
+                {% if foto_form.errors %}<ul class="errorlist">{% for erro in foto_form.foto.errors %}<li>{{ erro }}</li>{% endfor %}</ul>{% endif %}
+                <label for="id_foto">{% if perfil.tem_foto %}Trocar a foto{% else %}Escolher uma foto{% endif %}</label>
+                <input type="file" name="foto" id="id_foto" accept="image/jpeg,image/png,image/webp" required>
+                <p class="muted" style="margin:6px 0 10px;">JPG, PNG ou WEBP até 8 MB. A gente corta quadrada e reduz.</p>
+                <button class="btn btn-primary" type="submit">Salvar foto</button>
+            </form>
+            {% if perfil.tem_foto %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="remover_foto">
+                <button class="btn" type="submit">Remover foto</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
+<div class="loja-duas">
+    <section class="card">
+        <h2>Meus dados</h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="dados">
+            {{ form.as_p }}
+            <button class="btn btn-primary" type="submit">Salvar dados</button>
+        </form>
+    </section>
+    <section class="card">
+        <h2>{% if tem_senha %}Trocar senha{% else %}Criar senha{% endif %}</h2>
+        <p class="muted">{% if tem_senha %}Você pode entrar com a senha ou pelo link no email.{% else %}Hoje você entra pelo link no email. Se preferir, crie uma senha.{% endif %}</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="senha">
+            {{ senha_form.as_p }}
+            <button class="btn" type="submit">Salvar senha</button>
+        </form>
+    </section>
+</div>
+
+{% if pessoas %}
+<section class="card">
+    <h2>Quem já foi com você</h2>
+    <p class="muted">Aparecem para escolher com um toque na hora de comprar.</p>
+    <div class="loja-chips">{% for nome in pessoas %}<span class="loja-chip">{{ nome }}</span>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="card">
+    <h2>Minhas compras</h2>
+    {% if compras %}
+    <ul>
+        {% for p in compras %}
+        <li><a href="{% url 'loja_pedido' org=loja.slug pedido_id=p.pk %}">{{ p.rock_evento.nome }}</a> — {{ p.quantidade }} ingresso{{ p.quantidade|pluralize }} · {{ p.get_status_display }}</li>
+        {% endfor %}
+    </ul>
+    <a class="btn" href="{% url 'loja_meus_ingressos' org=loja.slug %}">Ver meus ingressos</a>
+    {% else %}
+    <p class="muted">Nenhuma compra ainda. <a href="{% url 'loja_vitrine' org=loja.slug %}">Ver eventos</a></p>
+    {% endif %}
+</section>
+{% endblock %}

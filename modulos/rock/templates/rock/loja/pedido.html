@@ -15,6 +15,13 @@
         {% endfor %}
     </ul>
 </section>
+{% elif pedido.status == 'estornado' %}
+<section class="card">
+    <h2>Pedido estornado</h2>
+    <p>Devolvemos <strong>R$ {{ pedido.valor_total|floatformat:2 }}</strong> em {{ pedido.estornado_em|date:"d/m/Y" }}. {% if pedido.estorno_origem == 'manual' %}A devolução foi feita por PIX pela equipe.{% else %}O valor volta pelo PIX para a conta de onde saiu o pagamento.{% endif %}</p>
+    {% if pedido.estorno_motivo %}<p class="muted">Motivo: {{ pedido.estorno_motivo }}</p>{% endif %}
+    <p class="muted">Os ingressos deste pedido foram cancelados.</p>
+</section>
 {% else %}
 <section class="card">
     <h2>Pague com PIX</h2>
@@ -22,10 +29,30 @@
     <img class="loja-qr" src="{{ qr_pix }}" alt="QR Code do PIX">
     <p><label for="copia-cola">PIX copia e cola</label>
         <textarea id="copia-cola" rows="3" readonly onclick="this.select()">{{ pedido.payload_pix }}</textarea></p>
+    <p><button class="btn btn-primary" type="button" id="copiar-pix">Copiar código PIX</button> <span class="muted" id="copiado" role="status"></span></p>
+    {% elif pedido.rock_evento.data < hoje %}
+    <p>Este evento já aconteceu e o pedido não foi pago, então o PIX não vale mais.</p>
     {% endif %}
     <p class="muted">Assim que o pagamento for confirmado, esta página mostra seus ingressos e eles chegam no seu email. Ela se atualiza sozinha.</p>
     <p>Ingressos para: {{ pedido.nomes_ingressos|join:", " }}</p>
 </section>
 {% endif %}
 {% endblock %}
-{% block extra_js %}{% if pedido.status != 'pago' %}<script>setTimeout(function () { location.reload(); }, 10000);</script>{% endif %}{% endblock %}
+{% block extra_js %}{% if pedido.status == 'aguardando_pagamento' and qr_pix %}<script>
+(function () {
+    var botao = document.getElementById('copiar-pix'), aviso = document.getElementById('copiado'), campo = document.getElementById('copia-cola');
+    botao.addEventListener('click', function () {
+        function ok() { aviso.textContent = 'Copiado! Cole no app do seu banco.'; }
+        if (navigator.clipboard) { navigator.clipboard.writeText(campo.value).then(ok, function () { campo.select(); document.execCommand('copy'); ok(); }); }
+        else { campo.select(); document.execCommand('copy'); ok(); }
+    });
+    // Confere o pagamento sem recarregar a página (não atrapalha quem está copiando o código).
+    setInterval(function () {
+        if (document.hidden) return;
+        fetch(location.href, { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' })
+            .then(function (r) { return r.text(); })
+            .then(function (html) { if (html.indexOf('id="copiar-pix"') === -1) location.reload(); })
+            .catch(function () {});
+    }, 8000);
+})();
+</script>{% endif %}{% endblock %}

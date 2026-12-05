@@ -1,5 +1,8 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models.signals import post_save, pre_save
@@ -45,6 +48,14 @@ class Organizacao(models.Model):
     slug = models.SlugField(unique=True, help_text='Identificador na URL (sem espaços nem acentos).')
     segmento = models.CharField(max_length=20, choices=SEGMENTO_CHOICES, default='outro')
     tema = models.CharField('Tema visual', max_length=20, choices=TEMA_CHOICES, default='padrao')
+    TEMA_LOJA_CHOICES = [
+        ('', 'Igual ao sistema'),
+        ('por_do_samba', 'Pôr do Samba (bordô e creme)'),
+    ]
+    tema_loja = models.CharField(
+        'Visual da loja de ingressos', max_length=30, choices=TEMA_LOJA_CHOICES, blank=True, default='',
+        help_text='Cara das páginas que os clientes veem (cadastro, compra, conta, ingressos).',
+    )
     termos = models.JSONField(
         'Ajustes de vocabulário', default=dict, blank=True,
         help_text=(
@@ -60,6 +71,16 @@ class Organizacao(models.Model):
     email_contato = models.EmailField(
         'Email de contato', blank=True, default='',
         help_text='Recebe as respostas dos emails enviados aos membros (recibos).',
+    )
+    # Contato público (site oficial e loja de ingressos).
+    whatsapp = models.CharField(
+        'WhatsApp', max_length=20, blank=True, default='',
+        help_text='Com DDD, só números. Ex.: 31999990000. Aparece no site (aluguel de som e luz, morar, contato).',
+    )
+    instagram = models.CharField('Instagram', max_length=60, blank=True, default='', help_text='Sem o @. Ex.: portaodosfundos')
+    endereco_publico = models.CharField(
+        'Endereço (público)', max_length=200, blank=True, default='',
+        help_text='Como aparece no site. Pode ser só o bairro.',
     )
     # Cifrados (core/credenciais.py); use as propriedades mercadopago_*.
     mercadopago_access_token_cifrado = models.TextField(blank=True, default='', editable=False)
@@ -214,7 +235,19 @@ class PerfilCliente(models.Model):
     usuario = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil_cliente')
     cpf = models.CharField('CPF', max_length=11, unique=True, help_text='Só números.')
     telefone = models.CharField(max_length=30, blank=True, default='')
+    # Loja onde a pessoa se cadastrou (a equipe dessa organização vê o cadastro).
+    organizacao_origem = models.ForeignKey(
+        'Organizacao', on_delete=models.SET_NULL, null=True, blank=True, related_name='clientes_da_loja',
+    )
+    # Foto do perfil já reduzida (quadrada, JPEG). Fica no banco porque o disco do
+    # servidor é apagado a cada deploy; são poucos KB por pessoa.
+    foto = models.BinaryField(null=True, blank=True, editable=False)
+    foto_atualizada_em = models.DateTimeField(null=True, blank=True, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def tem_foto(self):
+        return bool(self.foto_atualizada_em)
 
     class Meta:
         verbose_name = 'Cliente da loja'
@@ -505,22 +538,58 @@ class ControleDistribuicaoNFe(ModeloDaOrganizacao):
 
 
 class RockEvento(ModeloDaOrganizacao):
+    """Uma operação: rock nosso, festa de terceiros (na casa ou só na plataforma) ou aluguel de equipamento.
+
+    Faturamento (core/services/faturamento.py):
+    - Nosso Rock: tudo é nosso (ingressos + valor arrecadado).
+    - Aluguel da Casa: valor do aluguel + comissão sobre cada ingresso vendido.
+    - Só a plataforma: só a comissão sobre cada ingresso.
+    - Aluguel de equipamento: o valor do aluguel (som, canhão de luz...).
+    """
     TIPO_CHOICES = [
         ('nosso', 'Nosso Rock'),
         ('aluguel', 'Aluguel da Casa'),
+        ('plataforma', 'Festa de terceiros (só a plataforma)'),
+        ('equipamento', 'Aluguel de equipamento'),
     ]
+    # Tipos que vendem ingresso (aparecem na loja), de terceiros (comissão) e com valor de aluguel.
+    TIPOS_COM_INGRESSO = ('nosso', 'aluguel', 'plataforma')
+    TIPOS_DE_TERCEIROS = ('aluguel', 'plataforma')
+    TIPOS_COM_ALUGUEL = ('aluguel', 'equipamento')
+    COMISSAO_PADRAO = Decimal('1.00')
 
     nome = models.CharField(max_length=200)
     tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    organizador = models.CharField(
+        'Quem contratou', max_length=150, blank=True, default='',
+        help_text='Organizador da festa ou cliente do aluguel (operações de terceiros).',
+    )
+    organizador_contato = models.CharField('Contato de quem contratou', max_length=120, blank=True, default='')
+    comissao_percentual = models.DecimalField(
+        'Comissão por ingresso (%)', max_digits=5, decimal_places=2, default=COMISSAO_PADRAO,
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
+        help_text='Festas de terceiros: quanto fica com a casa de cada ingresso vendido.',
+    )
     quantidade_pessoas = models.IntegerField(default=0)
     horario_inicio = models.TimeField(null=True, blank=True)
     horario_fim = models.TimeField(null=True, blank=True)
     observacoes = models.TextField(blank=True, null=True)
     data = models.DateField()
-    valor_arrecadado = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    valor_arrecadado = models.DecimalField(
+        'Valor arrecadado / do aluguel', max_digits=10, decimal_places=2, default=0,
+        help_text='Nosso Rock: outras receitas (bar etc.). Aluguel da casa ou de equipamento: o valor cobrado pelo aluguel.',
+    )
 
     def __str__(self):
         return self.nome
+
+    @property
+    def vende_ingresso(self):
+        return self.tipo in self.TIPOS_COM_INGRESSO
+
+    @property
+    def de_terceiros(self):
+        return self.tipo in self.TIPOS_DE_TERCEIROS
 
 
 
@@ -887,6 +956,7 @@ class IngressoRock(ModeloDaOrganizacao):
     STATUS_CHOICES = [
         ('pendente', 'Pendente'),
         ('pago', 'Pago'),
+        ('estornado', 'Estornado'),
     ]
 
     rock_evento = models.ForeignKey(RockEvento, on_delete=models.CASCADE, related_name='ingressos')
@@ -932,6 +1002,12 @@ class PedidoIngressoRock(ModeloDaOrganizacao):
     STATUS_CHOICES = [
         ('aguardando_pagamento', 'Aguardando pagamento'),
         ('pago', 'Pago'),
+        ('estornado', 'Estornado'),
+    ]
+    ORIGEM_ESTORNO_CHOICES = [
+        ('mercado_pago', 'Devolvido pelo sistema (Mercado Pago)'),
+        ('manual', 'Devolvido por fora (PIX manual)'),
+        ('painel_mercado_pago', 'Devolvido no painel do Mercado Pago'),
     ]
 
     rock_evento = models.ForeignKey(RockEvento, on_delete=models.CASCADE, related_name='pedidos_ingresso')
@@ -953,6 +1029,18 @@ class PedidoIngressoRock(ModeloDaOrganizacao):
     webhook_recebido_em = models.DateTimeField(blank=True, null=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     pago_em = models.DateTimeField(blank=True, null=True)
+    # Pagamento aprovado no Mercado Pago (é ele que o estorno devolve).
+    payment_id = models.CharField(max_length=40, blank=True, default='')
+    # Estorno: dinheiro devolvido ao comprador e ingressos cancelados.
+    estornado_em = models.DateTimeField(blank=True, null=True)
+    estornado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    estorno_motivo = models.CharField(max_length=200, blank=True, default='')
+    estorno_origem = models.CharField(max_length=30, choices=ORIGEM_ESTORNO_CHOICES, blank=True, default='')
+    estorno_id = models.CharField('Id do estorno no Mercado Pago', max_length=40, blank=True, default='')
+
+    @property
+    def pode_estornar(self):
+        return self.status == 'pago'
 
     def __str__(self):
         return f"Pedido {self.id} - {self.nome_comprador}"

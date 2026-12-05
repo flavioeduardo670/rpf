@@ -517,6 +517,45 @@ def cancelar_pagamento_mercado_pago(payment_id: str) -> bool:
         return False
 
 
+STATUS_ESTORNADO_MERCADO_PAGO = {'refunded', 'charged_back'}
+
+
+def estornar_pagamento_mercado_pago(payment_id: str, *, chave: str) -> dict[str, Any]:
+    """Devolve o valor total de um pagamento aprovado (PIX volta para a conta de quem pagou).
+
+    `chave` vira a X-Idempotency-Key: repetir o pedido (clique duplo, nova
+    tentativa) não devolve duas vezes. Devolve {'ok': bool, 'estorno_id': str,
+    'status': str, 'erro': str}.
+    """
+    if not payment_id:
+        return {'ok': False, 'estorno_id': '', 'status': '', 'erro': 'Pagamento do Mercado Pago não encontrado para este pedido.'}
+    if not _mercado_pago_access_token():
+        return {'ok': False, 'estorno_id': '', 'status': '', 'erro': 'Mercado Pago não configurado.'}
+    try:
+        data = _mercado_pago_request('POST', f'/v1/payments/{payment_id}/refunds', payload={}, idempotency_key=chave)
+    except error.HTTPError as exc:
+        detalhe = _mensagem_erro_mercado_pago(exc)
+        # Já devolvido antes (pelo painel ou por outra tentativa): vale como feito.
+        try:
+            atual = _mercado_pago_request('GET', f'/v1/payments/{payment_id}')
+        except Exception:  # noqa: BLE001
+            atual = {}
+        if (atual.get('status') or '').lower() in STATUS_ESTORNADO_MERCADO_PAGO:
+            return {'ok': True, 'estorno_id': '', 'status': atual.get('status'), 'erro': ''}
+        logger.warning('Mercado Pago recusou o estorno.', extra={'event': 'pix.mercadopago.refund_error', 'payment_id': payment_id, 'http_status': exc.code, 'detalhe': detalhe})
+        if 'amount' in detalhe.lower() or 'balance' in detalhe.lower() or 'saldo' in detalhe.lower():
+            detalhe = 'saldo insuficiente na conta do Mercado Pago para devolver este valor'
+        return {'ok': False, 'estorno_id': '', 'status': '', 'erro': f'O Mercado Pago recusou o estorno ({detalhe or exc.code}).'}
+    except (RuntimeError, error.URLError, TimeoutError, ValueError, json.JSONDecodeError):
+        logger.exception('Falha ao pedir estorno ao Mercado Pago.', extra={'event': 'pix.mercadopago.refund_failure', 'payment_id': payment_id})
+        return {'ok': False, 'estorno_id': '', 'status': '', 'erro': 'Não foi possível falar com o Mercado Pago agora. Tente de novo em alguns minutos.'}
+    status = (data.get('status') or '').lower()
+    if status in {'rejected', 'cancelled'}:
+        return {'ok': False, 'estorno_id': str(data.get('id') or ''), 'status': status, 'erro': f'O Mercado Pago não concluiu o estorno (status {status}).'}
+    logger.info('Estorno feito no Mercado Pago.', extra={'event': 'pix.mercadopago.refunded', 'payment_id': payment_id, 'refund_id': data.get('id'), 'status': status})
+    return {'ok': True, 'estorno_id': str(data.get('id') or ''), 'status': status, 'erro': ''}
+
+
 def validar_assinatura_webhook(body: bytes, assinatura_informada: str, *, request_id: str = '', data_id: str = '') -> bool:
     secret = credenciais_mercado_pago()[2]
     if not secret:

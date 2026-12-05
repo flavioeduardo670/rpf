@@ -1,0 +1,138 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Vendas {{ termos.do_evento }}{% endblock %}
+{% block page_title %}Vendas e estornos - {{ evento.nome }}{% endblock %}
+{% block page_subtitle %}Pedidos pagos pelo PIX. Estornar devolve o dinheiro, cancela os QR Codes, libera a vaga no lote e avisa o comprador por email.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .vendas-resumo { display: flex; flex-wrap: wrap; gap: 24px; font-size: 1.05rem; }
+    .vendas-resumo strong { display: block; font-size: 1.4rem; }
+    .vendas-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .vendas-filtros .ativo { outline: 2px solid currentColor; }
+    .vendas-filtros form { display: flex; gap: 8px; margin-left: auto; }
+    .estorno-painel summary { cursor: pointer; list-style: none; display: inline-block; }
+    .estorno-painel summary::-webkit-details-marker { display: none; }
+    .estorno-painel[open] { background: var(--vermelho-fundo); padding: 10px; border-radius: 8px; min-width: 260px; }
+    .estorno-painel form { display: grid; gap: 8px; margin-top: 8px; }
+    .estorno-painel .acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .vendas-status--estornado { color: var(--vermelho); font-weight: 700; }
+    .vendas-status--pago { color: var(--verde); font-weight: 700; }
+    .vendas-detalhe { font-size: .85rem; opacity: .8; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <div class="top">
+        <div class="actions">
+            <a class="btn light" href="{% url 'rock' %}">Voltar</a>
+            <a class="btn" href="{% url 'ingressos_rock' evento.id %}">Lista de ingressos</a>
+            <a class="btn" href="{% url 'portaria_rock' evento.id %}">Portaria</a>
+        </div>
+    </div>
+
+    <section class="panel vendas-resumo">
+        <div><span>Recebido (pedidos pagos)</span><strong>R$&nbsp;{{ total_pago|floatformat:2 }}</strong></div>
+        <div><span>Devolvido (estornos)</span><strong>R$&nbsp;{{ total_estornado|floatformat:2 }}</strong></div>
+        <div><span>Pedidos pagos</span><strong>{{ contagem.pago }}</strong></div>
+        <div><span>Estornados</span><strong>{{ contagem.estornado }}</strong></div>
+    </section>
+
+    <section class="panel">
+        <div class="vendas-filtros">
+            <a class="btn light {% if filtro == 'pago' %}ativo{% endif %}" href="?status=pago">Pagos ({{ contagem.pago }})</a>
+            <a class="btn light {% if filtro == 'estornado' %}ativo{% endif %}" href="?status=estornado">Estornados ({{ contagem.estornado }})</a>
+            <a class="btn light {% if filtro == 'aguardando_pagamento' %}ativo{% endif %}" href="?status=aguardando_pagamento">Aguardando ({{ contagem.aguardando_pagamento }})</a>
+            <a class="btn light {% if filtro == 'todos' %}ativo{% endif %}" href="?status=todos">Todos</a>
+            <form method="get">
+                <input type="hidden" name="status" value="{{ filtro }}">
+                <input type="search" name="q" value="{{ busca }}" placeholder="Nome, email ou nº do pedido" aria-label="Buscar pedido">
+                <button class="btn" type="submit">Buscar</button>
+            </form>
+        </div>
+
+        <table>
+            <tr>
+                <th>Pedido</th>
+                <th>Comprador</th>
+                <th>Lote</th>
+                <th>Ingressos</th>
+                <th>Valor</th>
+                <th>Status</th>
+                <th>Ações</th>
+            </tr>
+            {% for pedido in pedidos %}
+            <tr id="pedido-{{ pedido.pk }}">
+                <td>{{ pedido.pk }}<div class="vendas-detalhe">{{ pedido.pago_em|default:pedido.criado_em|date:"d/m H:i" }}</div></td>
+                <td>{{ pedido.nome_comprador }}<div class="vendas-detalhe">{{ pedido.email|default:pedido.telefone|default:"" }}</div></td>
+                <td>{{ pedido.lote.nome }}</td>
+                <td>{{ pedido.quantidade }}{% if pedido.nomes_ingressos %}<div class="vendas-detalhe">{{ pedido.nomes_ingressos|join:", " }}</div>{% endif %}</td>
+                <td>R$&nbsp;{{ pedido.valor_total|floatformat:2 }}</td>
+                <td>
+                    <span class="vendas-status--{{ pedido.status }}">{{ pedido.get_status_display }}</span>
+                    {% if pedido.status == 'estornado' %}
+                    <div class="vendas-detalhe">
+                        {{ pedido.estornado_em|date:"d/m H:i" }}{% if pedido.estornado_por %} por {{ pedido.estornado_por.get_full_name|default:pedido.estornado_por.username }}{% endif %}<br>
+                        {{ pedido.get_estorno_origem_display }}{% if pedido.estorno_motivo %} · {{ pedido.estorno_motivo }}{% endif %}
+                    </div>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if pode_estornar and pedido.pode_estornar %}
+                        {% if pedido.alguem_entrou %}
+                        <span class="vendas-detalhe">Já entrou no evento</span>
+                        {% else %}
+                        <details class="estorno-painel">
+                            <summary class="btn light btn-danger">Estornar</summary>
+                            <form method="post" data-confirmar="Devolver R$ {{ pedido.valor_total|floatformat:2 }} para {{ pedido.nome_comprador }} e cancelar {{ pedido.quantidade }} ingresso(s)?">
+                                {% csrf_token %}
+                                <input type="hidden" name="estornar" value="{{ pedido.pk }}">
+                                <label>Motivo (vai no email do comprador)
+                                    <input type="text" name="motivo" maxlength="200" placeholder="ex.: não poderá ir">
+                                </label>
+                                <div class="acoes">
+                                    <button class="btn btn-danger" type="submit" name="modo" value="mercado_pago">Devolver pelo Mercado Pago</button>
+                                    <button class="btn light" type="submit" name="modo" value="manual">Já devolvi por fora</button>
+                                </div>
+                            </form>
+                        </details>
+                        {% endif %}
+                    {% else %}-{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7">Nenhum pedido aqui.</td></tr>
+            {% endfor %}
+        </table>
+    </section>
+
+    {% if pode_estornar and contagem.pago %}
+    <section class="panel">
+        <details>
+            <summary><strong>Evento cancelado? Estornar todos os {{ contagem.pago }} pedidos pagos</strong></summary>
+            <p>Devolve <strong>R$&nbsp;{{ total_pago|floatformat:2 }}</strong> pelo Mercado Pago, um pedido por vez. Pedidos que não puderem ser devolvidos (alguém já entrou, falta saldo, PIX direto na chave) aparecem na lista de erros e continuam pagos.</p>
+            <form method="post" data-confirmar="Estornar TODOS os pedidos pagos de {{ evento.nome }}?">
+                {% csrf_token %}
+                <label>Motivo <input type="text" name="motivo" maxlength="200" value="Evento cancelado"></label>
+                <label>Digite <strong>ESTORNAR TODOS</strong> para confirmar <input type="text" name="confirmacao" autocomplete="off" required></label>
+                <button class="btn btn-danger" type="submit" name="estornar_todos" value="1">Estornar todos</button>
+            </form>
+        </details>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('form[data-confirmar]').forEach(function (form) {
+    form.addEventListener('submit', function (evento) {
+        if (form.dataset.enviando || !window.confirm(form.dataset.confirmar)) { evento.preventDefault(); return; }
+        form.dataset.enviando = '1';
+        // Um clique só: os botões travam até a página voltar.
+        setTimeout(function () { form.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); }, 0);
+    });
+});
+</script>
+{% endblock %}

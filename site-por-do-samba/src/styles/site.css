@@ -1,0 +1,5 @@
+/* Folha única, carregada por <link> no index.html (nunca importe CSS pelo JS). */
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+@import './secoes.css';

@@ -7,6 +7,7 @@
     {% for evento in eventos %}
     <article class="card loja-evento">
         <h2>{{ evento.nome }}</h2>
+        {% if evento.de_terceiros and evento.organizador %}<span class="muted">Organização: {{ evento.organizador }}</span>{% endif %}
         <span class="loja-data">{{ evento.data|date:"l, d/m/Y" }}{% if evento.horario_inicio %} · {{ evento.horario_inicio|time:"H:i" }}{% endif %}</span>
         {% if evento.observacoes %}<p class="muted">{{ evento.observacoes|truncatewords:30 }}</p>{% endif %}
         {% for lote in evento.lotes.all %}{% if lote.quantidade_disponivel %}<span>{{ lote.nome }}: <span class="loja-preco">R$ {{ lote.preco|floatformat:2 }}</span></span>{% endif %}{% endfor %}

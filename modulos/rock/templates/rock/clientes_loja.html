@@ -1,0 +1,61 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Clientes da loja{% endblock %}
+{% block page_title %}Clientes da loja de ingressos{% endblock %}
+{% block page_subtitle %}Quem se cadastrou para comprar ingressos. Os dados ficam salvos e preenchem as próximas compras.{% endblock %}
+
+{% block extra_head %}
+<style>
+    .cliente-nome { white-space: nowrap; }
+    .cliente-foto { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 8px; border: 1px solid var(--cinza-linha); }
+    .cliente-foto--vazio { display: inline-grid; place-items: center; background: var(--cinza-fundo); color: var(--cinza-texto); font-weight: 700; font-size: .8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <div class="top">
+        <div class="actions">
+            <a class="btn light" href="{% url 'rock' %}">Voltar</a>
+            {% if pode_exportar %}<a class="btn" href="?formato=csv{% if busca %}&q={{ busca|urlencode }}{% endif %}">Exportar planilha (CSV)</a>{% endif %}
+        </div>
+    </div>
+
+    <section class="panel">
+        <p><strong>{{ total_clientes }}</strong> cliente{{ total_clientes|pluralize }} · <strong>{{ com_compra }}</strong> com compra paga</p>
+        <form method="get" class="rpf-form-linha">
+            <input type="search" name="q" value="{{ busca }}" placeholder="Nome, email, CPF ou telefone" aria-label="Buscar cliente">
+            <button class="btn" type="submit">Buscar</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <table>
+            <tr>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Telefone</th>
+                <th>CPF</th>
+                <th>Cadastro</th>
+                <th>Pedidos pagos</th>
+                <th>Total pago</th>
+                <th>Última compra</th>
+            </tr>
+            {% for c in clientes %}
+            <tr>
+                <td class="cliente-nome">{% if c.perfil.tem_foto %}<img class="cliente-foto" src="{% url 'clientes_loja_foto' c.perfil.pk %}?v={{ c.perfil.foto_atualizada_em|date:'U' }}" alt="" width="32" height="32" loading="lazy">{% else %}<span class="cliente-foto cliente-foto--vazio" aria-hidden="true">{{ c.nome|first|upper }}</span>{% endif %}{{ c.nome }}</td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.perfil.telefone|default:"-" }}</td>
+                <td>{{ c.cpf_mascarado }}</td>
+                <td>{{ c.perfil.criado_em|date:"d/m/Y" }}</td>
+                <td>{{ c.pedidos }}{% if c.estornos %} <span class="muted">({{ c.estornos }} estornado{{ c.estornos|pluralize }})</span>{% endif %}</td>
+                <td>R$&nbsp;{{ c.total|floatformat:2 }}</td>
+                <td>{{ c.ultima|date:"d/m/Y"|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8">Nenhum cliente cadastrado ainda.</td></tr>
+            {% endfor %}
+        </table>
+    </section>
+</div>
+{% endblock %}

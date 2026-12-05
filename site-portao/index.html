@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>República Portão dos Fundos · rocks, som e luz, morar</title>
+  <meta name="description" content="Página oficial da República Portão dos Fundos: ingressos dos rocks da casa, aluguel de som e canhão de luz, a casa para a sua festa e como morar na Portão.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="República Portão dos Fundos">
+  <meta property="og:description" content="Rocks da casa, aluguel de som e luz, sua festa na Portão e como morar com a gente.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script>
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('reduz');
+    document.documentElement.classList.add('js');
+  </script>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+
+<!-- data-loja-api: JSON da loja de ingressos do ERP (rocks, lotes, preços, link de compra e contato).
+     ?loja-api=<url> na barra de endereço troca a API (para testar com o ERP local). -->
+<body data-loja-api="https://rpf-njbs.onrender.com/ingressos/portao-dos-fundos/eventos.json">
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo" data-topo>
+    <a class="topo__marca" href="#inicio" aria-label="República Portão dos Fundos, início">
+      <svg class="marca" viewBox="0 0 180 180" aria-hidden="true"><use href="#simbolo"/></svg>
+      <span class="topo__nome"><small>República</small>Portão dos Fundos</span>
+    </a>
+    <button class="topo__menu" type="button" aria-expanded="false" aria-controls="navegacao" data-menu>
+      <span class="topo__menu-barras" aria-hidden="true"></span><span class="sr">Menu</span>
+    </button>
+    <nav class="topo__nav" id="navegacao" aria-label="Seções">
+      <a href="#rocks">Rocks</a>
+      <a href="#som-e-luz">Som e luz</a>
+      <a href="#sua-festa">Sua festa</a>
+      <a href="#morar">Morar</a>
+      <a href="#contato">Contato</a>
+      <a class="botao botao--ouro botao--pequeno" data-conta href="#" hidden>Minha conta</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <!-- ABERTURA -->
+    <section class="abertura" id="inicio">
+      <div class="abertura__texto">
+        <p class="sobretitulo">República de estudantes</p>
+        <h1 class="abertura__titulo"><span>Portão</span> <span>dos</span> <span>Fundos</span></h1>
+        <p class="faixa"><span>A casa dos rocks. A porta está aberta.</span></p>
+        <div class="abertura__acoes">
+          <a class="botao botao--ouro" href="#rocks">Ver os próximos rocks</a>
+          <a class="botao botao--contorno" href="#som-e-luz">Alugar som e luz</a>
+        </div>
+      </div>
+      <div class="abertura__porta" aria-hidden="true">
+        <svg viewBox="0 0 320 420" class="porta">
+          <rect class="porta__luz" x="40" y="30" width="220" height="370"/>
+          <rect class="porta__batente" x="40" y="30" width="220" height="370"/>
+          <polygon class="porta__folha" points="52,44 196,92 196,388 52,388"/>
+          <circle class="porta__macaneta" cx="182" cy="250" r="7"/>
+          <g class="porta__notas">
+            <text x="248" y="96">♪</text><text x="282" y="150">♫</text><text x="236" y="196">♪</text>
+          </g>
+        </svg>
+        <article class="proximo" data-proximo hidden>
+          <p class="proximo__rotulo">Próximo rock</p>
+          <p class="proximo__nome" data-proximo-nome></p>
+          <p class="proximo__data" data-proximo-data></p>
+          <a class="botao botao--ouro botao--pequeno" data-proximo-link href="#rocks">Comprar ingresso</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ROCKS -->
+    <section class="secao" id="rocks" aria-labelledby="titulo-rocks">
+      <header class="secao__topo">
+        <p class="sobretitulo">Ingressos</p>
+        <h2 id="titulo-rocks">Próximos rocks</h2>
+        <p class="faixa"><span>Compre aqui, pague no PIX, receba o QR Code no email.</span></p>
+      </header>
+      <div class="rocks" data-rocks aria-live="polite">
+        <article class="rock rock--carregando" aria-hidden="true"><div></div><div></div><div></div></article>
+        <article class="rock rock--carregando" aria-hidden="true"><div></div><div></div><div></div></article>
+        <article class="rock rock--carregando" aria-hidden="true"><div></div><div></div><div></div></article>
+      </div>
+      <p class="rocks__aviso" data-rocks-aviso hidden></p>
+      <p class="secao__rodape">Já comprou? Seus ingressos ficam em <a data-conta-ingressos href="#">Meus ingressos</a>.</p>
+    </section>
+
+    <!-- SOM E LUZ -->
+    <section class="secao secao--escura" id="som-e-luz" aria-labelledby="titulo-som">
+      <header class="secao__topo">
+        <p class="sobretitulo">Aluguel de equipamento</p>
+        <h2 id="titulo-som">Som e canhão de luz</h2>
+        <p class="faixa"><span>O equipamento dos nossos rocks na sua festa.</span></p>
+      </header>
+      <div class="ofertas">
+        <article class="oferta">
+          <svg class="oferta__icone" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="6" width="36" height="52" rx="4"/><circle cx="32" cy="40" r="10"/><circle cx="32" cy="40" r="3"/><circle cx="32" cy="18" r="5"/></svg>
+          <h3>Som</h3>
+          <p>Caixas, mesa e microfone para aniversário, formatura, churrasco ou festa de república.</p>
+        </article>
+        <article class="oferta">
+          <svg class="oferta__icone" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 22h24l14-10v40L34 42H10z"/><path d="M52 18l8-6M54 32h8M52 46l8 6" stroke-linecap="round"/></svg>
+          <h3>Canhão de luz</h3>
+          <p>Canhões e efeitos de luz para deixar a pista com cara de show.</p>
+        </article>
+        <article class="oferta oferta--destaque">
+          <svg class="oferta__icone" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="14" width="22" height="40" rx="3"/><circle cx="17" cy="40" r="7"/><path d="M34 26h14l10-7v26l-10-7H34z"/></svg>
+          <h3>Som + luz</h3>
+          <p>O pacote completo, com a gente ajudando a montar.</p>
+        </article>
+      </div>
+      <div class="cta">
+        <a class="botao botao--ouro" data-whatsapp="Olá! Quero um orçamento de aluguel de som e luz para o dia " href="#contato">Pedir orçamento</a>
+        <p class="cta__nota">Diga a data, o local e quantas pessoas. A gente responde com o valor.</p>
+      </div>
+    </section>
+
+    <!-- SUA FESTA -->
+    <section class="secao" id="sua-festa" aria-labelledby="titulo-festa">
+      <header class="secao__topo">
+        <p class="sobretitulo">Para quem organiza</p>
+        <h2 id="titulo-festa">Sua festa na Portão</h2>
+        <p class="faixa"><span>A casa, o palco e a venda de ingressos.</span></p>
+      </header>
+      <div class="duas">
+        <article class="cartao">
+          <p class="cartao__numero">01</p>
+          <h3>Alugue a casa</h3>
+          <p>Faça sua festa no espaço dos rocks da Portão. Combinamos a data, a estrutura e o valor do aluguel.</p>
+          <a class="botao botao--preto" data-whatsapp="Olá! Quero alugar a Portão para uma festa no dia " href="#contato">Consultar data</a>
+        </article>
+        <article class="cartao">
+          <p class="cartao__numero">02</p>
+          <h3>Venda ingressos com a gente</h3>
+          <p>Sua festa na nossa plataforma: pagamento por PIX, ingresso com QR Code no email, lista e portaria no celular. Você recebe as vendas e paga só <strong>1% por ingresso</strong>.</p>
+          <a class="botao botao--preto" data-whatsapp="Olá! Quero vender os ingressos da minha festa pela plataforma da Portão." href="#contato">Quero vender ingressos</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- MORAR -->
+    <section class="secao secao--ouro" id="morar" aria-labelledby="titulo-morar">
+      <header class="secao__topo">
+        <p class="sobretitulo">Vagas</p>
+        <h2 id="titulo-morar">Como morar na Portão</h2>
+        <p class="faixa faixa--preta"><span>Casa cheia, porta aberta.</span></p>
+      </header>
+      <ol class="passos">
+        <li><span class="passos__n">1</span><h3>Chame a gente</h3><p>Mande uma mensagem dizendo seu curso e quando quer se mudar.</p></li>
+        <li><span class="passos__n">2</span><h3>Conheça a casa</h3><p>Marcamos uma visita para você ver os quartos e a estrutura.</p></li>
+        <li><span class="passos__n">3</span><h3>Bate-papo</h3><p>Você conversa com os moradores e conhece o jeito da casa.</p></li>
+        <li><span class="passos__n">4</span><h3>Bem-vindo</h3><p>Tudo certo, combinamos a mudança e você ganha a chave do portão.</p></li>
+      </ol>
+      <div class="cta">
+        <a class="botao botao--preto" data-whatsapp="Olá! Quero saber como morar na Portão dos Fundos. Meu curso é " href="#contato">Quero morar na Portão</a>
+      </div>
+    </section>
+
+    <!-- CONTATO -->
+    <section class="secao" id="contato" aria-labelledby="titulo-contato">
+      <header class="secao__topo">
+        <p class="sobretitulo">Fale com a gente</p>
+        <h2 id="titulo-contato">Contato</h2>
+      </header>
+      <ul class="contatos" data-contatos>
+        <li data-contato="whatsapp" hidden><span class="contatos__rotulo">WhatsApp</span><a data-valor href="#"></a></li>
+        <li data-contato="instagram" hidden><span class="contatos__rotulo">Instagram</span><a data-valor href="#" rel="noopener" target="_blank"></a></li>
+        <li data-contato="email" hidden><span class="contatos__rotulo">Email</span><a data-valor href="#"></a></li>
+        <li data-contato="endereco" hidden><span class="contatos__rotulo">Onde fica</span><span data-valor></span></li>
+      </ul>
+      <p class="contatos__vazio" data-contatos-vazio>Os contatos aparecem aqui assim que a casa cadastrar no sistema.</p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <svg class="marca marca--grande" viewBox="0 0 180 180" aria-hidden="true"><use href="#simbolo"/></svg>
+    <p class="rodape__nome">República Portão dos Fundos</p>
+    <nav class="rodape__links" aria-label="Rodapé">
+      <a href="#rocks">Rocks</a><a href="#som-e-luz">Som e luz</a><a href="#sua-festa">Sua festa</a><a href="#morar">Morar</a><a href="#contato">Contato</a>
+      <a data-conta href="#" hidden>Minha conta</a>
+    </nav>
+    <p class="rodape__nota">Ingressos vendidos pela plataforma da Portão: PIX, QR Code e lista na portaria.</p>
+  </footer>
+
+  <!-- Símbolo da marca (porta + boneco), usado no topo e no rodapé -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="simbolo" viewBox="0 0 180 180">
+      <rect width="180" height="180" rx="24" fill="#000"/>
+      <g fill="#fff">
+        <rect x="20" y="42" width="48" height="96" fill="none" stroke="#fff" stroke-width="5"/>
+        <polygon points="24,48 53,61 53,131 24,131" fill="#000"/>
+        <path d="M88 104h19V83l16-13h29l10 11-8 7-9-10h-14l14 14v13l-15 15v25h-16v-18l12-12v-9l-10 10H88v-20z"/>
+        <ellipse cx="107" cy="64" rx="12" ry="12"/>
+        <path d="M83 60l25-15 20 2 3 2-34 20-14-2z"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+/* Loja de ingressos com a cara do Pôr do Samba (bordô e creme, as fontes do site).
+   Fontes: Dela Gothic One e Zen Kaku Gothic New, licença SIL OFL (LICENCA-FONTES-OFL.txt). */
+@font-face { font-family: 'Dela Gothic One'; font-weight: 400; font-display: swap; src: url('dela-gothic-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Kaku Gothic New'; font-weight: 400; font-display: swap; src: url('zen-kaku-gothic-new-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Kaku Gothic New'; font-weight: 700; font-display: swap; src: url('zen-kaku-gothic-new-latin-700-normal.woff2') format('woff2'); }
+
+.loja-tema-por-do-samba {
+  --pds-bordo: #800020;
+  --pds-vinho: #9B1D30;
+  --pds-tinta: #3B0A12;
+  --pds-creme: #FFF5E1;
+  --pds-marfim: #F7ECD4;
+  --pds-areia: #EFE2C6;
+  --pds-dourado: #DCC8A3;
+  --pds-titulo: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --pds-texto: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --pds-sombra: 4px 4px 0 var(--pds-tinta);
+  background: var(--pds-creme);
+  background-image: radial-gradient(circle at 50% -10%, rgba(176, 48, 60, .16), transparent 55%);
+  color: var(--pds-tinta);
+  font-family: var(--pds-texto);
+  min-height: 100vh;
+}
+
+.loja-tema-por-do-samba .loja-topo {
+  border-bottom: 3px solid var(--pds-tinta);
+}
+.loja-tema-por-do-samba .loja-topo__marca {
+  font-family: var(--pds-titulo);
+  font-weight: 400;
+  color: var(--pds-bordo);
+  text-shadow: 2px 2px 0 var(--pds-dourado);
+  font-size: 1.25rem;
+}
+.loja-tema-por-do-samba .loja-topo__marca small { color: var(--pds-tinta); font-family: var(--pds-texto); text-shadow: none; }
+
+.loja-tema-por-do-samba h1,
+.loja-tema-por-do-samba h2 {
+  font-family: var(--pds-titulo);
+  font-weight: 400;
+  color: var(--pds-bordo);
+  letter-spacing: 0;
+}
+.loja-tema-por-do-samba h1 { text-shadow: 3px 3px 0 var(--pds-dourado); }
+.loja-tema-por-do-samba h2 { font-size: 1.2rem; background: none; padding: 0; display: block; margin: 0 0 10px; }
+
+.loja-tema-por-do-samba a { color: var(--pds-bordo); }
+
+.loja-tema-por-do-samba .card {
+  background: var(--pds-marfim);
+  border: 2px solid var(--pds-tinta);
+  border-radius: 22px;
+  box-shadow: var(--pds-sombra);
+  padding: 20px;
+  margin-bottom: 20px;
+  color: var(--pds-tinta);
+}
+
+.loja-tema-por-do-samba .btn {
+  font-family: var(--pds-texto);
+  font-weight: 700;
+  border: 2px solid var(--pds-tinta);
+  border-radius: 999px;
+  background: var(--pds-creme);
+  color: var(--pds-tinta);
+  box-shadow: 3px 3px 0 var(--pds-tinta);
+  text-transform: none;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.loja-tema-por-do-samba .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--pds-tinta); }
+.loja-tema-por-do-samba .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--pds-tinta); }
+.loja-tema-por-do-samba .btn-primary { background: var(--pds-bordo); color: var(--pds-creme); }
+.loja-tema-por-do-samba .btn:focus-visible,
+.loja-tema-por-do-samba input:focus-visible,
+.loja-tema-por-do-samba select:focus-visible,
+.loja-tema-por-do-samba textarea:focus-visible { outline: 3px solid var(--pds-vinho); outline-offset: 2px; }
+
+.loja-tema-por-do-samba input[type="text"],
+.loja-tema-por-do-samba input[type="email"],
+.loja-tema-por-do-samba input[type="password"],
+.loja-tema-por-do-samba input[type="tel"],
+.loja-tema-por-do-samba select,
+.loja-tema-por-do-samba textarea {
+  background: #fffdf7;
+  border: 2px solid var(--pds-tinta);
+  border-radius: 12px;
+  color: var(--pds-tinta);
+  font-family: var(--pds-texto);
+}
+
+.loja-tema-por-do-samba .muted,
+.loja-tema-por-do-samba .helptext { color: #6b3a43; }
+
+.loja-tema-por-do-samba .loja-status { background: var(--pds-dourado); color: var(--pds-tinta); }
+.loja-tema-por-do-samba .loja-status--pago { background: var(--pds-bordo); color: var(--pds-creme); }
+.loja-tema-por-do-samba .loja-data { color: var(--pds-vinho); }
+.loja-tema-por-do-samba .loja-preco { color: var(--pds-bordo); }
+
+.loja-tema-por-do-samba .messages { list-style: none; padding: 0; }
+.loja-tema-por-do-samba .message {
+  color: var(--pds-tinta);
+  font-weight: 700;
+  background: var(--pds-areia);
+  border: 2px solid var(--pds-tinta);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+.loja-tema-por-do-samba .message.error { background: #f6d3d7; }
+.loja-tema-por-do-samba .message.success { background: #e6efd9; }
+.loja-tema-por-do-samba input[type="file"] {
+  background: #fffdf7;
+  border: 2px dashed var(--pds-tinta);
+  border-radius: 12px;
+  color: var(--pds-tinta);
+  font-family: var(--pds-texto);
+  padding: 10px;
+  width: 100%;
+}
+.loja-tema-por-do-samba .loja-avatar--vazio { background: var(--pds-dourado); color: var(--pds-bordo); font-family: var(--pds-titulo); }
+
+.loja-tema-por-do-samba .loja-chip {
+  background: var(--pds-creme);
+  border-color: var(--pds-tinta);
+  color: var(--pds-tinta);
+}
+.loja-tema-por-do-samba .loja-chip:hover { background: var(--pds-dourado); }

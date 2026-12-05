@@ -23,6 +23,10 @@ ATALHOS = [
 ]
 
 
+# Atalho que usa o boneco e o módulo de outra seção.
+IMAGEM_DO_ATALHO = {}
+MODULO_DO_ATALHO = {}
+
 # Blocos que ganham destaque na grade de atalhos (os demais ficam com contorno).
 ESTILO_ATALHO = {'financeiro': 'destaque', 'rock': 'escuro', 'calendario': 'largo'}
 
@@ -79,7 +83,7 @@ def home(request):
 
     atalhos = []
     for variante, rota, titulo, descricao, modulo in ATALHOS:
-        if variante != 'perfil' and variante not in ativos:
+        if variante != 'perfil' and MODULO_DO_ATALHO.get(variante, variante) not in ativos:
             continue
         if variante == 'rock' and morador is None and not eh_gestor(request.user):
             # Quem não é membro da organização só compra ingressos.
@@ -88,8 +92,9 @@ def home(request):
                             'estilo': ESTILO_ATALHO['rock']})
             continue
         if pode_ver_modulo(request.user, modulo):
-            atalhos.append({'variante': variante, 'url': reverse(rota), 'titulo': titulo.format_map(termos),
-                            'descricao': descricao.format_map(termos), 'estilo': ESTILO_ATALHO.get(variante, '')})
+            atalhos.append({'variante': variante, 'imagem': IMAGEM_DO_ATALHO.get(variante, variante), 'url': reverse(rota),
+                            'titulo': titulo.format_map(termos), 'descricao': descricao.format_map(termos),
+                            'estilo': ESTILO_ATALHO.get(variante, '')})
 
     # Botões da saudação: financeiro e calendário, quando a pessoa pode abrir essas seções.
     rotulos_acao = {'financeiro': 'Abrir financeiro', 'calendario': 'Ver calendário'}

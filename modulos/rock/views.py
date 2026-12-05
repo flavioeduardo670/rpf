@@ -16,8 +16,9 @@ from core.models import ConfiguracaoFinanceira, ConsumoEstoque, IngressoRock, Lo
 from core.services.estoque import obter_morador_casa, remover_consumo_e_devolver_estoque, sincronizar_consumo_item
 from core.services.pix_gateway import criar_cobranca_pix
 from core.services.pdf import gerar_pdf_texto
-from core.services.rock import criar_ingresso_rock, remover_ingresso_rock
+from core.services.rock import EstornoRecusado, criar_ingresso_rock, estornar_pedido, estornar_pedidos_do_evento, remover_ingresso_rock
 
+from core.context_processors import pode_ver_modulo
 from core.views.common import can_edit, get_user_morador, setor_required
 
 from .forms import CompraIngressoRockForm, IngressoRockForm, LoteIngressoRockForm, RockEventoForm, RockItemForm
@@ -57,7 +58,7 @@ def _painel_do_rock(evento, total_gasto):
         'ingressos': ingressos,
         'lotes': list(LoteIngressoRock.objects.filter(rock_evento=evento).order_by('id')),
         'pessoas_pagas': sum(i.quantidade_ingressos for i in pagos),
-        'pessoas_pendentes': sum(i.quantidade_ingressos for i in ingressos if i.status_pagamento != 'pago'),
+        'pessoas_pendentes': sum(i.quantidade_ingressos for i in ingressos if i.status_pagamento == 'pendente'),
         'entraram': sum(i.quantidade_ingressos for i in pagos if i.presente_em),
         'arrecadado': sum((i.valor_total for i in pagos), Decimal('0.00')),
         'total_gasto': total_gasto,
@@ -108,6 +109,7 @@ def rock(request):
         'can_edit_rock': can_edit_rock,
         'total_gasto': sum(gastos.values(), Decimal('0.00')),
         'abrir_rock_novo': request.method == 'POST' or not (proximos or anteriores),
+        've_financeiro': pode_ver_modulo(request.user, 'financeiro'),
     })
 
 
@@ -210,7 +212,7 @@ def ingressos_rock(request, evento_id):
         if form.is_valid():
             criar_ingresso_rock(evento=evento, lote=form.cleaned_data['lote'], nome=form.cleaned_data['nome'], telefone=form.cleaned_data['telefone'], quantidade_ingressos=form.cleaned_data['quantidade_ingressos'], status_pagamento=form.cleaned_data['status_pagamento'], observacao=form.cleaned_data.get('observacao'))
             return redirect('ingressos_rock', evento_id=evento.id)
-    return render(request, 'rock/ingressos_rock.html', {'evento': evento, 'form': form, 'ingressos': ingressos, 'can_edit_rock': can_edit_rock, 'total_recebido': sum((i.valor_total for i in ingressos), Decimal('0.00'))})
+    return render(request, 'rock/ingressos_rock.html', {'evento': evento, 'form': form, 'ingressos': ingressos, 'can_edit_rock': can_edit_rock, 'total_recebido': sum((i.valor_total for i in ingressos if i.status_pagamento != 'estornado'), Decimal('0.00'))})
 
 
 @setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
@@ -260,6 +262,205 @@ def comprar_rocks(request):
         pix_payload = pedido_pagamento.payload_pix
         logger.info('Pedido rock criado', extra={'pedido_id': pedido_pagamento.id})
     return render(request, 'rock/comprar_rocks.html', {'morador': morador, 'eventos': eventos, 'compra_form': compra_form, 'pedido_pagamento': pedido_pagamento, 'qr_code_data_uri': qr_code_data_uri, 'pix_recebimentos': pix_recebimentos, 'pix_payload': pix_payload, 'meus_pedidos': PedidoIngressoRock.objects.filter(usuario=request.user).order_by('-criado_em')[:10]})
+
+
+# =========================
+# VENDAS E ESTORNOS
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def vendas_rock(request, evento_id):
+    """Pedidos pagos pela loja/PIX, com estorno de um pedido ou de todos (evento cancelado)."""
+    evento = get_object_or_404(RockEvento, id=evento_id)
+    pode_estornar = can_edit(request, 'acesso_rock_editar')
+    if request.method == 'POST':
+        if not pode_estornar:
+            raise PermissionDenied('Voce nao tem permissao para estornar.')
+        motivo = (request.POST.get('motivo') or '').strip()
+        if 'estornar_todos' in request.POST:
+            if (request.POST.get('confirmacao') or '').strip().upper() != 'ESTORNAR TODOS':
+                messages.error(request, 'Para estornar todos, digite ESTORNAR TODOS na caixa de confirmação.')
+                return redirect('vendas_rock', evento_id=evento.id)
+            estornados, falhas = estornar_pedidos_do_evento(evento, usuario=request.user, motivo=motivo or 'Evento cancelado')
+            if estornados:
+                total = sum((p.valor_total for p in estornados), Decimal('0.00'))
+                messages.success(request, f'{len(estornados)} pedido(s) estornado(s), R$ {total:.2f} devolvidos.')
+            for pedido, erro in falhas:
+                messages.error(request, f'Pedido {pedido.pk} ({pedido.nome_comprador}): {erro}')
+            if not estornados and not falhas:
+                messages.info(request, 'Não há pedidos pagos para estornar.')
+            return redirect('vendas_rock', evento_id=evento.id)
+        pedido = get_object_or_404(PedidoIngressoRock, id=request.POST.get('estornar'), rock_evento=evento)
+        try:
+            estornar_pedido(pedido, usuario=request.user, motivo=motivo, manual=request.POST.get('modo') == 'manual')
+        except EstornoRecusado as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, f'Pedido {pedido.pk} estornado: R$ {pedido.valor_total:.2f} devolvidos para {pedido.nome_comprador} e ingressos cancelados.')
+        return redirect('vendas_rock', evento_id=evento.id)
+
+    filtro = request.GET.get('status') or 'pago'
+    pedidos = PedidoIngressoRock.objects.filter(rock_evento=evento).select_related('lote', 'estornado_por').order_by('-pago_em', '-criado_em')
+    contagem = {s: pedidos.filter(status=s).count() for s in ('pago', 'estornado', 'aguardando_pagamento')}
+    if filtro in contagem:
+        pedidos = pedidos.filter(status=filtro)
+    busca = (request.GET.get('q') or '').strip()
+    if busca:
+        from django.db.models import Q
+        filtro_busca = Q(nome_comprador__icontains=busca) | Q(email__icontains=busca) | Q(txid__icontains=busca)
+        if busca.isdigit():
+            filtro_busca |= Q(pk=int(busca))
+        pedidos = pedidos.filter(filtro_busca)
+    pedidos = list(pedidos[:300])
+    entraram = set(IngressoRock.objects.filter(pedido__in=pedidos, presente_em__isnull=False).values_list('pedido_id', flat=True))
+    for pedido in pedidos:
+        pedido.alguem_entrou = pedido.pk in entraram
+    somas = {
+        s: PedidoIngressoRock.objects.filter(rock_evento=evento, status=s).aggregate(t=Sum('valor_total'))['t'] or Decimal('0.00')
+        for s in ('pago', 'estornado')
+    }
+    return render(request, 'rock/vendas_rock.html', {
+        'evento': evento, 'pedidos': pedidos, 'filtro': filtro, 'busca': busca, 'contagem': contagem,
+        'total_pago': somas['pago'], 'total_estornado': somas['estornado'], 'pode_estornar': pode_estornar,
+    })
+
+
+# =========================
+# PAINEL DE RESULTADOS
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def painel_rock(request):
+    """Resultados e indicadores dos rocks, com gráficos e a planilha para baixar."""
+    from core.models import Organizacao
+    from core.services.painel_rock import anos_com_eventos, montar_painel
+
+    anos = anos_com_eventos()
+    ano_txt = request.GET.get('ano')
+    if ano_txt is None:
+        ano = timezone.localdate().year if timezone.localdate().year in anos else (anos[0] if anos else None)
+    else:
+        ano = int(ano_txt) if ano_txt.isdigit() else None  # "" = todos os anos
+    tipo = request.GET.get('tipo', '')
+    if tipo not in dict(RockEvento.TIPO_CHOICES):
+        tipo = ''
+    evento_txt = request.GET.get('evento', '')
+    painel = montar_painel(ano=ano, tipo=tipo, evento_id=int(evento_txt) if evento_txt.isdigit() else None)
+    filtros_texto = ' · '.join([
+        f'Ano {ano}' if ano else 'Todos os anos',
+        dict(RockEvento.TIPO_CHOICES).get(tipo, 'Todos os tipos'),
+    ])
+
+    if request.GET.get('formato') == 'xlsx':
+        from core.services.planilha_painel_rock import gerar_planilha
+
+        conteudo = gerar_planilha(painel, filtros_texto, Organizacao.atual().nome)
+        resposta = HttpResponse(conteudo, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        nome = f"resultados-rock-{ano or 'todos'}{'-' + tipo if tipo else ''}.xlsx"
+        resposta['Content-Disposition'] = f'attachment; filename="{nome}"'
+        return resposta
+
+    linhas = painel['linhas']
+    graficos = {
+        'por_evento': [{
+            'id': l['id'], 'nome': l['nome'], 'data': l['data'].strftime('%d/%m/%y'),
+            'receita': float(l['receita_total']), 'gastos': float(l['gastos']), 'resultado': float(l['resultado']),
+            'vendidos': l['vendidos'], 'presentes': l['presentes'], 'realizado': l['realizado'],
+        } for l in linhas],
+        'canal': {'online': painel['totais']['vendidos_online'], 'equipe': painel['totais']['vendidos_equipe']},
+    }
+    foco = painel['foco']
+    if foco:
+        graficos['vendas_dia'] = [{'dia': d['dia'].strftime('%d/%m'), 'vendidos': d['vendidos'], 'acumulado': d['acumulado']} for d in foco['vendas_dia']]
+        graficos['lotes'] = [{'nome': l['nome'], 'vendidos': l['vendidos'], 'capacidade': l['capacidade']} for l in foco['lotes']]
+        graficos['antecedencia'] = foco['antecedencia']
+        graficos['capacidade_foco'] = sum(l['capacidade'] for l in foco['lotes'])
+    return render(request, 'rock/painel_rock.html', {
+        'painel': painel, 't': painel['totais'], 'clientes': painel['clientes'], 'foco': foco, 'linhas': linhas,
+        'foco_linha': next((l for l in linhas if foco and l['id'] == foco['evento'].pk), None),
+        'graficos': graficos, 'anos': anos, 'ano': ano, 'tipo': tipo, 'tipos': RockEvento.TIPO_CHOICES,
+        'filtros_texto': filtros_texto,
+    })
+
+
+# =========================
+# CLIENTES DA LOJA
+# =========================
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def clientes_loja(request):
+    """Quem se cadastrou na loja desta organização ou comprou nela, com o histórico de compras."""
+    import csv
+
+    from django.db.models import Count, Max, Q
+
+    from core.models import Organizacao, PerfilCliente
+    from core.services.clientes_loja import mascarar_cpf
+
+    org = Organizacao.atual()
+    pode_exportar = can_edit(request, 'acesso_rock_editar')
+    compras = {
+        linha['usuario']: linha
+        for linha in PedidoIngressoRock.objects.filter(usuario__perfil_cliente__isnull=False)
+        .exclude(status='aguardando_pagamento').values('usuario')
+        .annotate(pedidos=Count('id', filter=Q(status='pago')), total=Sum('valor_total', filter=Q(status='pago')),
+                  estornos=Count('id', filter=Q(status='estornado')), ultima=Max('criado_em'))
+    }
+    perfis = (
+        PerfilCliente.objects.filter(Q(organizacao_origem=org) | Q(usuario_id__in=list(compras)))
+        .select_related('usuario').defer('foto').order_by('usuario__first_name', 'usuario__last_name')
+    )
+    busca = (request.GET.get('q') or '').strip()
+    if busca:
+        digitos = ''.join(c for c in busca if c.isdigit())
+        filtro = Q(usuario__first_name__icontains=busca) | Q(usuario__last_name__icontains=busca) | Q(usuario__email__icontains=busca)
+        if digitos:
+            filtro |= Q(cpf__contains=digitos) | Q(telefone__contains=digitos)
+        perfis = perfis.filter(filtro)
+    clientes = []
+    for perfil in perfis:
+        dados = compras.get(perfil.usuario_id, {})
+        clientes.append({
+            'perfil': perfil, 'nome': perfil.usuario.get_full_name() or perfil.usuario.username,
+            'email': perfil.usuario.email or perfil.usuario.username, 'cpf_mascarado': mascarar_cpf(perfil.cpf),
+            'pedidos': dados.get('pedidos', 0), 'total': dados.get('total') or Decimal('0.00'),
+            'estornos': dados.get('estornos', 0), 'ultima': dados.get('ultima'),
+        })
+
+    if request.GET.get('formato') == 'csv':
+        if not pode_exportar:
+            raise PermissionDenied('Voce nao tem permissao para exportar os clientes.')
+        resposta = HttpResponse(content_type='text/csv; charset=utf-8')
+        resposta['Content-Disposition'] = 'attachment; filename="clientes_loja.csv"'
+        resposta.write('﻿')  # Excel abre com acentos
+        escritor = csv.writer(resposta, delimiter=';')
+        escritor.writerow(['Nome', 'Email', 'Telefone', 'CPF', 'Cadastro', 'Pedidos pagos', 'Total pago', 'Estornos', 'Última compra'])
+        for c in clientes:
+            escritor.writerow([
+                c['nome'], c['email'], c['perfil'].telefone, c['perfil'].cpf,
+                timezone.localtime(c['perfil'].criado_em).strftime('%d/%m/%Y'), c['pedidos'], f"{c['total']:.2f}".replace('.', ','),
+                c['estornos'], timezone.localtime(c['ultima']).strftime('%d/%m/%Y') if c['ultima'] else '',
+            ])
+        return resposta
+
+    return render(request, 'rock/clientes_loja.html', {
+        'clientes': clientes, 'busca': busca, 'pode_exportar': pode_exportar,
+        'total_clientes': len(clientes), 'com_compra': sum(1 for c in clientes if c['pedidos']),
+    })
+
+
+@setor_required(group_name='Rock', morador_view_attr='acesso_rock_visualizar', morador_edit_attr='acesso_rock_editar')
+def clientes_loja_foto(request, perfil_id):
+    """Foto de um cliente desta organização (cadastrado nela ou que comprou nela)."""
+    from django.db.models import Q
+
+    from core.models import Organizacao, PerfilCliente
+    from core.services.foto_cliente import resposta_foto
+
+    org = Organizacao.atual()
+    compradores = PedidoIngressoRock.objects.filter(usuario__isnull=False).values('usuario_id')
+    perfil = get_object_or_404(PerfilCliente, Q(organizacao_origem=org) | Q(usuario_id__in=compradores), pk=perfil_id)
+    return resposta_foto(perfil)
 
 
 # =========================
