@@ -84,9 +84,14 @@ class PaginaDeFaturamentoTests(TestCase):
 
     def test_equipamento_nao_tem_botoes_de_ingresso(self):
         self.client.force_login(User.objects.create_superuser('dono', 'dono@example.com', 'x'))
-        pagina = self.client.get(reverse('rock')).content.decode()
-        self.assertNotIn(reverse('lotes_rock', args=[self.som.pk]), pagina)
-        self.assertIn(reverse('lotes_rock', args=[self.casa.pk]), pagina)
+        # Na página do rock, o painel da operação escolhida só tem lista/lotes/vendas se ela vende ingresso.
+        som = self.client.get(reverse('rock') + f'?rock={self.som.pk}').content.decode()
+        self.assertNotIn(reverse('salvar_lote_rock', args=[self.som.pk]), som)
+        self.assertNotIn(reverse('vendas_rock', args=[self.som.pk]), som)
+        self.assertIn('não vende ingresso', som)
+        casa = self.client.get(reverse('rock') + f'?rock={self.casa.pk}').content.decode()
+        self.assertIn(reverse('salvar_lote_rock', args=[self.casa.pk]), casa)
+        self.assertIn(reverse('vendas_rock', args=[self.casa.pk]), casa)
 
 
 class LojaComTerceirosTests(TestCase):
