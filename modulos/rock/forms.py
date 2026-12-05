@@ -323,3 +323,38 @@ class CompraLojaForm(forms.Form):
             raise forms.ValidationError(f'Só restam {lote.quantidade_disponivel} ingressos neste lote.')
         cleaned['nomes'] = nomes
         return cleaned
+
+
+# =========================
+# ORÇAMENTO (festa contratada)
+# =========================
+
+class OrcamentoForm(forms.ModelForm):
+    class Meta:
+        from core.models import Orcamento
+
+        model = Orcamento
+        fields = [
+            'titulo', 'cliente_nome', 'cliente_contato', 'cliente_documento', 'data_evento', 'horario_inicio',
+            'horario_fim', 'convidados', 'local', 'desconto', 'validade', 'observacoes',
+        ]
+        widgets = {
+            'data_evento': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'validade': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'horario_inicio': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+            'horario_fim': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+            'desconto': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
+            'observacoes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+
+class OrcamentoItemForm(forms.ModelForm):
+    class Meta:
+        from core.models import OrcamentoItem
+
+        model = OrcamentoItem
+        fields = ['descricao', 'quantidade', 'valor_unitario']
+        widgets = {
+            'quantidade': forms.NumberInput(attrs={'step': '0.01', 'min': '0.01'}),
+            'valor_unitario': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
+        }

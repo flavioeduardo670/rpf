@@ -1,0 +1,165 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if orcamento %}Orçamento {{ orcamento.numero }}{% else %}Novo orçamento{% endif %}{% endblock %}
+{% block page_title %}{% if orcamento %}Orçamento nº {{ orcamento.numero }}{% else %}Novo orçamento{% endif %}{% endblock %}
+{% block page_subtitle %}{% if orcamento %}{{ orcamento.get_status_display }}{% if orcamento.rock_evento %} · virou a festa contratada "{{ orcamento.rock_evento.nome }}"{% endif %}{% else %}Itens livres, desconto e validade. Depois é só gerar o PDF.{% endif %}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .orc-grade { display: grid; gap: 8px 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .orc-grade p { margin: 0; }
+    .orc-itens input { width: 100%; min-width: 70px; }
+    .orc-itens td.num, .orc-itens th.num { text-align: right; white-space: nowrap; }
+    .orc-totais { display: grid; justify-content: end; gap: 4px; text-align: right; margin-top: 8px; }
+    .orc-totais strong { font-size: 1.3rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap app-wrap">
+    <div class="top">
+        <div class="actions">
+            <a class="btn light" href="{% url 'orcamentos' %}">Todos os orçamentos</a>
+            {% if orcamento %}
+            <a class="btn" href="{% url 'orcamento_pdf' orcamento.pk %}">Baixar PDF</a>
+            {% if orcamento.rock_evento %}<a class="btn" href="{% url 'rock' %}?rock={{ orcamento.rock_evento.pk }}#painel">Ver a festa</a>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if orcamento and pode_editar %}
+    <section class="panel">
+        <h2>Situação: {{ orcamento.get_status_display }}</h2>
+        <div class="actions">
+            {% if orcamento.status == 'rascunho' %}
+            <form method="post" action="{% url 'orcamento_status' orcamento.pk %}">{% csrf_token %}<button class="btn" name="acao" value="enviado">Marcar como enviado</button></form>
+            {% endif %}
+            {% if orcamento.editavel %}
+            <form method="post" action="{% url 'orcamento_status' orcamento.pk %}" onsubmit="return confirm('Aprovar o orçamento? Ele vira a festa contratada nos {{ termos.eventos }}, com o valor de R$ {{ orcamento.total|floatformat:2 }}.');">{% csrf_token %}<button class="btn btn-primary" name="acao" value="aprovar">Aprovar</button></form>
+            <form method="post" action="{% url 'orcamento_status' orcamento.pk %}">{% csrf_token %}<button class="btn light btn-danger" name="acao" value="recusar">Recusado</button></form>
+            {% else %}
+            <form method="post" action="{% url 'orcamento_status' orcamento.pk %}">{% csrf_token %}<button class="btn light" name="acao" value="reabrir">Reabrir para editar</button></form>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <section class="panel">
+            <h2>Festa e cliente</h2>
+            <fieldset {% if not editavel %}disabled{% endif %} style="border:0;padding:0;margin:0">
+                <div class="orc-grade">
+                    {% for campo in form %}{% if campo.name != 'observacoes' and campo.name != 'desconto' %}
+                    <p>{{ campo.label_tag }} {{ campo }}{{ campo.errors }}</p>
+                    {% endif %}{% endfor %}
+                </div>
+            </fieldset>
+        </section>
+
+        <section class="panel">
+            <h2>Itens</h2>
+            {{ itens.management_form }}
+            {% if itens.non_form_errors %}<div class="form-error-box" role="alert">{{ itens.non_form_errors }}</div>{% endif %}
+            <div class="table-wrap">
+                <table class="orc-itens" data-no-enhance="true">
+                    <thead><tr><th>Item</th><th class="num">Quantidade</th><th class="num">Valor unit. (R$)</th><th class="num">Total</th>{% if editavel %}<th></th>{% endif %}</tr></thead>
+                    <tbody id="orc-itens">
+                    {% for item in itens %}
+                    <tr data-item>
+                        {% for oculto in item.hidden_fields %}{{ oculto }}{% endfor %}
+                        <td>{{ item.descricao }}{{ item.descricao.errors }}</td>
+                        <td class="num">{{ item.quantidade }}{{ item.quantidade.errors }}</td>
+                        <td class="num">{{ item.valor_unitario }}{{ item.valor_unitario.errors }}</td>
+                        <td class="num" data-total>—</td>
+                        {% if editavel %}<td><button type="button" class="btn light btn-danger" data-remover>Remover</button><span hidden>{{ item.DELETE }}</span></td>{% endif %}
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if editavel %}<button type="button" class="btn light" id="orc-add">+ Adicionar item</button>{% endif %}
+            <div class="orc-totais">
+                <span>Subtotal: <span id="orc-subtotal">—</span></span>
+                <label>Desconto (R$): {{ form.desconto }}</label>
+                <span>Total: <strong id="orc-total">—</strong></span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Observações</h2>
+            <p>{{ form.observacoes }}{{ form.observacoes.errors }}<br><small class="muted">{{ form.observacoes.help_text }}</small></p>
+        </section>
+
+        {% if editavel %}<div class="actions"><button type="submit" class="btn btn-primary">Salvar orçamento</button></div>{% endif %}
+    </form>
+</div>
+
+{% if editavel %}
+<template id="orc-modelo">
+    <tr data-item>
+        {% for oculto in itens.empty_form.hidden_fields %}{{ oculto }}{% endfor %}
+        <td>{{ itens.empty_form.descricao }}</td>
+        <td class="num">{{ itens.empty_form.quantidade }}</td>
+        <td class="num">{{ itens.empty_form.valor_unitario }}</td>
+        <td class="num" data-total>—</td>
+        <td><button type="button" class="btn light btn-danger" data-remover>Remover</button><span hidden>{{ itens.empty_form.DELETE }}</span></td>
+    </tr>
+</template>
+{% endif %}
+<script>
+(() => {
+    const corpo = document.getElementById('orc-itens');
+    const total = document.querySelector('input[name="itens-TOTAL_FORMS"]');
+    const desconto = document.querySelector('input[name="desconto"]');
+    const reais = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const numero = (campo) => campo ? (Number.parseFloat(String(campo.value).replace(',', '.')) || 0) : 0;
+
+    // Totais ao vivo enquanto digita (o servidor recalcula ao salvar).
+    const recalcular = () => {
+        let subtotal = 0;
+        corpo.querySelectorAll('tr[data-item]').forEach((linha) => {
+            if (linha.hidden) return;
+            const valor = numero(linha.querySelector('input[name$="-quantidade"]')) * numero(linha.querySelector('input[name$="-valor_unitario"]'));
+            subtotal += valor;
+            linha.querySelector('[data-total]').textContent = reais(valor);
+        });
+        document.getElementById('orc-subtotal').textContent = reais(subtotal);
+        document.getElementById('orc-total').textContent = reais(Math.max(subtotal - numero(desconto), 0));
+    };
+    document.addEventListener('input', recalcular);
+
+    const adicionar = document.getElementById('orc-add');
+    const modelo = document.getElementById('orc-modelo');
+    if (adicionar && modelo && total) {
+        adicionar.addEventListener('click', () => {
+            const n = Number.parseInt(total.value, 10) || 0;
+            const copia = modelo.content.cloneNode(true);
+            copia.querySelectorAll('input').forEach((campo) => {
+                campo.name = campo.name.replace('__prefix__', n);
+                campo.id = campo.id.replace('__prefix__', n);
+            });
+            corpo.appendChild(copia);
+            total.value = n + 1;
+            corpo.lastElementChild.querySelector('input[name$="-descricao"]').focus();
+            recalcular();
+        });
+    }
+    corpo.addEventListener('click', (e) => {
+        const botao = e.target.closest('[data-remover]');
+        if (!botao) return;
+        const linha = botao.closest('tr');
+        const apagar = linha.querySelector('input[name$="-DELETE"]');
+        if (apagar) apagar.checked = true;
+        linha.hidden = true;
+        recalcular();
+    });
+    recalcular();
+    {% if not editavel %}
+    // Aprovado/recusado (ou sem permissão): só leitura. "Reabrir" libera de novo.
+    document.querySelectorAll('form[method="post"]:not([action]) input, form[method="post"]:not([action]) textarea').forEach((campo) => { campo.disabled = true; });
+    {% endif %}
+})();
+</script>
+{% endblock %}

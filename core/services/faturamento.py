@@ -4,6 +4,7 @@
 - Aluguel da Casa: valor do aluguel + comissão (%) sobre cada ingresso vendido.
 - Só a plataforma: só a comissão (%) sobre cada ingresso vendido.
 - Aluguel de equipamento: o valor do aluguel.
+- Festa contratada (nós produzimos): o valor do contrato (entra como "outras receitas").
 
 Nas festas de terceiros o dinheiro dos ingressos entra pelo nosso PIX; o que não é
 comissão é "repasse ao organizador" (dinheiro de quem contratou, não faturamento).
@@ -28,6 +29,7 @@ def regra(evento):
         'aluguel': f'Aluguel + {pct_txt} por ingresso',
         'plataforma': f'{pct_txt} por ingresso',
         'equipamento': 'Aluguel',
+        'contratada': 'Contrato',
     }.get(evento.tipo, '')
 
 
@@ -46,6 +48,8 @@ def faturamento_da_operacao(evento, receita_ingressos):
             partes['aluguel'] = valor
     elif evento.tipo == 'equipamento':
         partes['aluguel'] = valor
+    elif evento.tipo == 'contratada':
+        partes['outras'] = valor
     partes['faturamento'] = partes['ingressos'] + partes['comissao'] + partes['aluguel'] + partes['outras']
     partes['regra'] = regra(evento)
     return partes

@@ -1,13 +1,18 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import views
+from . import orcamentos, views
 
 # Os avisos do Mercado Pago (/rock/pix/webhook/...) continuam no núcleo
 # (core/urls.py): o mesmo webhook atende o financeiro.
 urlpatterns = [
     path('', views.rock, name='rock'),
     path('comprar/', views.comprar_rocks, name='comprar_rocks'),
+    path('orcamentos/', orcamentos.orcamentos, name='orcamentos'),
+    path('orcamentos/novo/', orcamentos.orcamento, name='orcamento_novo'),
+    path('orcamentos/<int:orcamento_id>/', orcamentos.orcamento, name='orcamento'),
+    path('orcamentos/<int:orcamento_id>/status/', orcamentos.orcamento_status, name='orcamento_status'),
+    path('orcamentos/<int:orcamento_id>/pdf/', orcamentos.orcamento_pdf, name='orcamento_pdf'),
     path('painel/', views.painel_rock, name='painel_rock'),
     # O faturamento mudou para o Financeiro; o endereço antigo continua levando para lá.
     path('faturamento/', RedirectView.as_view(pattern_name='financeiro_faturamento', query_string=True, permanent=True)),

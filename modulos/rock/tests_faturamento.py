@@ -56,7 +56,7 @@ class PaginaDeFaturamentoTests(TestCase):
         self.assertEqual(t['faturamento'], Decimal('700') + Decimal('1540') + Decimal('60') + Decimal('350'))
         self.assertEqual((t['comissao'], t['aluguel'], t['repasse']), (Decimal('100.00'), Decimal('1850'), Decimal('9900.00')))
         por_tipo = {p['codigo']: p['faturamento'] for p in dados['por_tipo']}
-        self.assertEqual(por_tipo, {'nosso': Decimal('700'), 'aluguel': Decimal('1540.00'), 'plataforma': Decimal('60.00'), 'equipamento': Decimal('350')})
+        self.assertEqual(por_tipo, {'nosso': Decimal('700'), 'aluguel': Decimal('1540.00'), 'plataforma': Decimal('60.00'), 'equipamento': Decimal('350'), 'contratada': Decimal('0')})
         maio = next(m for m in dados['por_mes'] if m['mes'] == 5)
         self.assertEqual(maio['total'], Decimal('410.00'))
         self.assertEqual(len(dados['por_mes']), 12)

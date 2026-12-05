@@ -545,12 +545,14 @@ class RockEvento(ModeloDaOrganizacao):
     - Aluguel da Casa: valor do aluguel + comissão sobre cada ingresso vendido.
     - Só a plataforma: só a comissão sobre cada ingresso.
     - Aluguel de equipamento: o valor do aluguel (som, canhão de luz...).
+    - Festa contratada: o valor do contrato (nasce de um orçamento aprovado).
     """
     TIPO_CHOICES = [
         ('nosso', 'Nosso Rock'),
         ('aluguel', 'Aluguel da Casa'),
         ('plataforma', 'Festa de terceiros (só a plataforma)'),
         ('equipamento', 'Aluguel de equipamento'),
+        ('contratada', 'Festa contratada (nós produzimos)'),
     ]
     # Tipos que vendem ingresso (aparecem na loja), de terceiros (comissão) e com valor de aluguel.
     TIPOS_COM_INGRESSO = ('nosso', 'aluguel', 'plataforma')
@@ -577,7 +579,7 @@ class RockEvento(ModeloDaOrganizacao):
     data = models.DateField()
     valor_arrecadado = models.DecimalField(
         'Valor arrecadado / do aluguel', max_digits=10, decimal_places=2, default=0,
-        help_text='Nosso Rock: outras receitas (bar etc.). Aluguel da casa ou de equipamento: o valor cobrado pelo aluguel.',
+        help_text='Nosso Rock: outras receitas (bar etc.). Aluguel da casa ou de equipamento: o valor cobrado pelo aluguel. Festa contratada: o valor do contrato.',
     )
 
     def __str__(self):
@@ -592,6 +594,93 @@ class RockEvento(ModeloDaOrganizacao):
         return self.tipo in self.TIPOS_DE_TERCEIROS
 
 
+
+
+class Orcamento(ModeloDaOrganizacao):
+    """Orçamento para quando somos contratados para fazer a festa de alguém.
+
+    Itens livres (descrição, quantidade, valor), desconto e validade; sai em PDF.
+    Aprovado, vira uma operação "Festa contratada" (RockEvento) com o valor do contrato.
+    """
+    STATUS_CHOICES = [
+        ('rascunho', 'Rascunho'),
+        ('enviado', 'Enviado ao cliente'),
+        ('aprovado', 'Aprovado'),
+        ('recusado', 'Recusado'),
+    ]
+
+    numero = models.PositiveIntegerField('Número', editable=False)
+    titulo = models.CharField('Nome da festa', max_length=200, help_text='Ex.: Aniversário de 15 anos da Ana.')
+    cliente_nome = models.CharField('Cliente', max_length=150)
+    cliente_contato = models.CharField('Contato do cliente', max_length=120, blank=True, default='', help_text='Telefone ou email.')
+    cliente_documento = models.CharField('CPF/CNPJ do cliente', max_length=18, blank=True, default='')
+    data_evento = models.DateField('Data da festa')
+    horario_inicio = models.TimeField('Início', null=True, blank=True)
+    horario_fim = models.TimeField('Fim', null=True, blank=True)
+    convidados = models.PositiveIntegerField('Convidados', default=0)
+    local = models.CharField('Local', max_length=200, blank=True, default='')
+    observacoes = models.TextField('Observações', blank=True, default='', help_text='Aparece no PDF (condições, forma de pagamento...).')
+    desconto = models.DecimalField('Desconto (R$)', max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(Decimal('0'))])
+    validade = models.DateField('Válido até', null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='rascunho')
+    rock_evento = models.OneToOneField(
+        'RockEvento', on_delete=models.SET_NULL, null=True, blank=True, related_name='orcamento', editable=False,
+    )
+    criado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', editable=False)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-criado_em']
+        unique_together = ('organizacao', 'numero')
+        verbose_name = 'Orçamento'
+        verbose_name_plural = 'Orçamentos'
+
+    def __str__(self):
+        return f'Orçamento {self.numero} - {self.cliente_nome}'
+
+    def save(self, *args, **kwargs):
+        if not self.numero:
+            if not self.organizacao_id:
+                self.organizacao = Organizacao.atual()
+            ultimo = (
+                Orcamento.todas_as_organizacoes.filter(organizacao_id=self.organizacao_id)
+                .aggregate(maior=models.Max('numero'))['maior'] or 0
+            )
+            self.numero = ultimo + 1
+        super().save(*args, **kwargs)
+
+    @property
+    def subtotal(self):
+        return sum((item.total for item in self.itens.all()), Decimal('0.00'))
+
+    @property
+    def total(self):
+        return max(self.subtotal - (self.desconto or Decimal('0.00')), Decimal('0.00'))
+
+    @property
+    def editavel(self):
+        return self.status in ('rascunho', 'enviado')
+
+
+class OrcamentoItem(ModeloDaOrganizacao):
+    orcamento = models.ForeignKey(Orcamento, on_delete=models.CASCADE, related_name='itens')
+    descricao = models.CharField('Item', max_length=200)
+    quantidade = models.DecimalField(max_digits=10, decimal_places=2, default=1, validators=[MinValueValidator(Decimal('0.01'))])
+    valor_unitario = models.DecimalField('Valor unitário (R$)', max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(Decimal('0'))])
+    ordem = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['ordem', 'id']
+        verbose_name = 'Item do orçamento'
+        verbose_name_plural = 'Itens do orçamento'
+
+    def __str__(self):
+        return self.descricao
+
+    @property
+    def total(self):
+        return ((self.quantidade or 0) * (self.valor_unitario or 0)).quantize(Decimal('0.01'))
 
 
 class NotaParcela(ModeloDaOrganizacao):
