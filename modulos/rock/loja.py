@@ -101,6 +101,12 @@ def vitrine(request, org):
         .annotate(tem_ingresso=Exists(com_lote)).filter(tem_ingresso=True)
         .prefetch_related('lotes').order_by('data', 'horario_inicio')
     )
+    from core.models import ArteRock
+
+    eventos = list(eventos)
+    com_capa = set(ArteRock.objects.filter(rock_evento__in=eventos, capa=True, largura__gt=0).values_list('rock_evento_id', flat=True))
+    for item in eventos:
+        item.tem_capa = item.pk in com_capa
     return render(request, 'rock/loja/vitrine.html', {'loja': organizacao, 'eventos': eventos})
 
 
@@ -318,6 +324,7 @@ def evento(request, org, evento_id):
     eh_cliente = cliente_da_loja(request.user) is not None
     return render(request, 'rock/loja/evento.html', {
         'loja': organizacao, 'evento': rock, 'form': form,
+        'tem_capa': rock.artes.filter(capa=True, largura__gt=0).exists(),
         'nomes_enviados': nomes_enviados,
         'pessoas': pessoas_frequentes(request.user) if eh_cliente else [],
         'max_ingressos': MAX_INGRESSOS_POR_COMPRA, 'faixa_ingressos': range(1, MAX_INGRESSOS_POR_COMPRA + 1),
@@ -397,4 +404,20 @@ def ingresso_qr(request, org, codigo):
     bilhete = get_object_or_404(IngressoRock, codigo=codigo, status_pagamento='pago')
     resposta = HttpResponse(qr_code_png(bilhete.codigo), content_type='image/png')
     resposta['Cache-Control'] = 'private, max-age=86400'
+    return resposta
+
+
+def capa_evento(request, org, evento_id):
+    """Capa do evento (arte marcada como capa), pública só para eventos à venda na loja."""
+    from core.models import ArteRock
+
+    _organizacao_da_loja()
+    rock = get_object_or_404(_eventos_a_venda(), pk=evento_id)
+    arte = ArteRock.objects.filter(rock_evento=rock, capa=True, largura__gt=0).only('imagem', 'miniatura').first()
+    if arte is None:
+        raise Http404
+    dados = arte.miniatura if request.GET.get('t') == 'm' else arte.imagem
+    resposta = HttpResponse(bytes(dados), content_type='image/jpeg')
+    resposta['Cache-Control'] = 'public, max-age=3600'
+    resposta['X-Content-Type-Options'] = 'nosniff'
     return resposta

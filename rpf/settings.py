@@ -161,6 +161,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.navegacao',
                 'core.context_processors.marca',
+                'modulos.rock.contexto.momento_do_rock',
             ],
         },
     },

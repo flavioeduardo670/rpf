@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models.signals import post_save, pre_save
@@ -581,6 +581,19 @@ class RockEvento(ModeloDaOrganizacao):
         'Valor arrecadado / do aluguel', max_digits=10, decimal_places=2, default=0,
         help_text='Nosso Rock: outras receitas (bar etc.). Aluguel da casa ou de equipamento: o valor cobrado pelo aluguel. Festa contratada: o valor do contrato.',
     )
+    # Arte do rock: tema do sistema e da loja nos dias antes do rock (e no "Neste dia").
+    cor_principal = models.CharField(
+        'Cor principal', max_length=7, blank=True, default='', validators=[RegexValidator(r'^#[0-9a-fA-F]{6}$', 'Use uma cor no formato #RRGGBB.')],
+        help_text='Faixa e destaques do tema do rock. Vazio = sem tema.',
+    )
+    cor_destaque = models.CharField(
+        'Cor de destaque', max_length=7, blank=True, default='', validators=[RegexValidator(r'^#[0-9a-fA-F]{6}$', 'Use uma cor no formato #RRGGBB.')],
+        help_text='Botões e realces (fica no lugar do dourado).',
+    )
+    dias_tema = models.PositiveSmallIntegerField(
+        'Dias de tema antes do rock', default=7,
+        help_text='Quantos dias antes o sistema e a loja usam as cores e a capa. 0 = não muda o visual.',
+    )
 
     def __str__(self):
         return self.nome
@@ -681,6 +694,44 @@ class OrcamentoItem(ModeloDaOrganizacao):
     @property
     def total(self):
         return ((self.quantidade or 0) * (self.valor_unitario or 0)).quantize(Decimal('0.01'))
+
+
+class ArteRock(ModeloDaOrganizacao):
+    """Arte de divulgação, foto ou vídeo (link) de um rock.
+
+    Imagens ficam no banco já reduzidas (o disco do Render apaga a cada deploy),
+    com uma miniatura para a galeria. Vídeos entram como link (Instagram, YouTube, Drive).
+    """
+    TIPO_CHOICES = [
+        ('divulgacao', 'Arte de divulgação'),
+        ('foto', 'Foto do rock'),
+        ('video', 'Vídeo (link)'),
+    ]
+
+    rock_evento = models.ForeignKey('RockEvento', on_delete=models.CASCADE, related_name='artes')
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='foto')
+    titulo = models.CharField('Legenda', max_length=150, blank=True, default='')
+    imagem = models.BinaryField(null=True, blank=True, editable=False)
+    miniatura = models.BinaryField(null=True, blank=True, editable=False)
+    largura = models.PositiveIntegerField(default=0, editable=False)
+    altura = models.PositiveIntegerField(default=0, editable=False)
+    link_video = models.URLField('Link do vídeo', blank=True, default='')
+    capa = models.BooleanField('Capa do rock', default=False)
+    ordem = models.PositiveIntegerField(default=0)
+    criado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', editable=False)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-capa', 'ordem', '-criado_em']
+        verbose_name = 'Arte do rock'
+        verbose_name_plural = 'Artes do rock'
+
+    def __str__(self):
+        return self.titulo or f'{self.get_tipo_display()} de {self.rock_evento}'
+
+    @property
+    def tem_imagem(self):
+        return bool(self.largura)
 
 
 class NotaParcela(ModeloDaOrganizacao):

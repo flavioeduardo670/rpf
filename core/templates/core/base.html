@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="{% static 'core/ui/rpf.boneco.css' %}">
     <link rel="stylesheet" href="{% static 'core/ui/rpf.paginas.css' %}">
     {% if tema.css %}<link rel="stylesheet" href="{{ tema.css }}">{% endif %}
+    {% include 'core/partials/tema_rock.html' %}
     {% if tema.boneco %}<script>
         /* Se a página anterior disparou a animação da porta, começa com ela fechada. */
         try {
@@ -39,6 +40,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body class="{{ tema.classe_corpo }}">
+    {% if momento_rock and user.is_authenticated %}{% include 'core/partials/faixa_rock.html' with interno=True %}{% endif %}
     <div class="rpf-shell">
         {% include 'core/partials/topo.html' %}
         <main class="rpf-principal" id="conteudo">

@@ -127,6 +127,7 @@
             <a class="btn" href="{% url 'exportar_planilha_rock' evento.id %}">Exportar planilha</a>
             <a class="btn light" href="{% url 'exportar_planilha_rock' evento.id %}?modelo=1">Modelo em branco</a>
             {% if 'calendario' in modulos_ativos %}<a class="btn light" href="{% url 'calendario' %}?mes={{ painel.mes_calendario }}">Ver no calendário</a>{% endif %}
+            <a class="btn" href="{% url 'arte_rock' evento.id %}">Arte do rock</a>
             <a class="btn light" href="{% url 'agenda_rock' evento.id %}">Adicionar à minha agenda</a>
             {% if can_edit_rock %}<a class="btn light" href="{% url 'editar_rock' evento.id %}">Editar</a>{% endif %}
         </div>

@@ -14,6 +14,7 @@ urlpatterns = [
     path('<slug:org>/conta/foto.jpg', loja.conta_foto, name='loja_conta_foto'),
     path('<slug:org>/sair/', loja.sair, name='loja_sair'),
     path('<slug:org>/evento/<int:evento_id>/', loja.evento, name='loja_evento'),
+    path('<slug:org>/evento/<int:evento_id>/capa.jpg', loja.capa_evento, name='loja_capa_evento'),
     path('<slug:org>/pedido/<int:pedido_id>/', loja.pedido, name='loja_pedido'),
     path('<slug:org>/meus-ingressos/', loja.meus_ingressos, name='loja_meus_ingressos'),
     path('<slug:org>/ingresso/<str:codigo>/', loja.ingresso, name='loja_ingresso'),

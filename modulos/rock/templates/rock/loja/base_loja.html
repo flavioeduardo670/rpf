@@ -42,9 +42,11 @@
         .loja-foto__acoes { display: flex; flex-direction: column; gap: 8px; flex: 1 1 220px; }
         .loja-foto__acoes input[type=file] { max-width: 100%; }
     </style>
-    {% if tema_loja %}<link rel="stylesheet" href="{{ tema_loja.css }}">{% endif %}
+    {% if tema_loja %}<link rel="stylesheet" href="{{ tema_loja.css }}">{% endif %}{% include 'core/partials/tema_rock.html' with sem_cores=tema_loja %}
+    <style>.loja-capa { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; } .loja-capa--grande { max-width: 420px; margin: 0 auto 16px; aspect-ratio: auto; }</style>
 </head>
 <body class="{{ tema_loja.classe|default:'' }}">
+{% if momento_rock %}{% include 'core/partials/faixa_rock.html' with loja=loja %}{% endif %}
 <div class="loja">
     <header class="loja-topo">
         <a class="loja-topo__marca" href="{% if loja %}{% url 'loja_vitrine' org=loja.slug %}{% else %}{% url 'loja_inicio' %}{% endif %}">{{ loja.nome|default:"Ingressos" }}<small>Ingressos</small></a>

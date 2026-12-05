@@ -1,0 +1,19 @@
+{% comment %}
+Tema do rock (modulos/rock/contexto.py): cores do rock que está chegando ou do rock lembrado hoje.
+A cor de destaque só entra nos botões e realces quando é clara (o texto deles é preto).
+sem_cores=True (loja com tema próprio): só a faixa, sem trocar as cores.
+{% endcomment %}{% if momento_rock.tema and not sem_cores %}{% with t=momento_rock.tema %}<style>
+    :root {
+        --rock-principal: {{ t.principal }};
+        --rock-texto: {{ t.texto_principal }};
+        --rock-destaque: {{ t.destaque }};
+        --rock-texto-destaque: {{ t.texto_destaque }};
+        {% if t.texto_destaque == '#000000' %}--amarelo: {{ t.destaque }};
+        --amarelo-claro: color-mix(in srgb, {{ t.destaque }} 22%, #ffffff);{% endif %}
+    }
+    .rpf-faixa-rock { background: var(--rock-principal); color: var(--rock-texto); border-bottom: 3px solid var(--rock-destaque); }
+</style>{% endwith %}{% endif %}
+<style>
+    .rpf-faixa-rock { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center; padding: 8px 16px; font-weight: 700; text-align: center; background: var(--preto); color: var(--branco); }
+    .rpf-faixa-rock a { color: inherit; text-decoration: underline; }
+</style>
