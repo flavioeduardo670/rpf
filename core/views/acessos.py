@@ -29,6 +29,43 @@ ACCESS_FIELDS = [
 ]
 
 
+# Prefixo do campo de acesso -> (módulo em core/modulos.py, rótulo; chaves vêm do vocabulário).
+MODULOS_DE_ACESSO = [
+    ('financeiro', 'financeiro', 'Financeiro'),
+    ('compras', 'compras', 'Compras'),
+    ('estoque', 'almoxarifado', 'Almoxarifado'),
+    ('manutencao', 'manutencao', 'Ordens de serviço'),
+    ('rock', 'rock', '{Eventos}'),
+    ('reunioes', 'reunioes', 'Reuniões'),
+]
+
+
+def modulos_de_acesso_visiveis(organizacao):
+    """Só os módulos ligados aparecem na tela de Acessos (os outros guardam o valor de antes)."""
+    ativos = organizacao.modulos_ativos
+    termos = organizacao.vocabulario
+    return [
+        {'prefixo': prefixo, 'rotulo': rotulo.format_map(termos)}
+        for prefixo, modulo, rotulo in MODULOS_DE_ACESSO if modulo in ativos
+    ]
+
+
+def _so_modulos_ligados(formset, visiveis):
+    """Tira dos formulários os campos dos módulos desligados (não aparecem e não são alterados)."""
+    prefixos = {m['prefixo'] for m in visiveis}
+    ocultos = [
+        f'acesso_{prefixo}_{acao}'
+        for prefixo, _modulo, _rotulo in MODULOS_DE_ACESSO if prefixo not in prefixos
+        for acao in ('visualizar', 'editar')
+    ]
+    for form in formset.forms:
+        for campo in ocultos:
+            form.fields.pop(campo, None)
+        form.campos_modulos = [
+            (form[f'acesso_{m["prefixo"]}_visualizar'], form[f'acesso_{m["prefixo"]}_editar']) for m in visiveis
+        ]
+
+
 def sincronizar_acessos_usuario_para_morador(acesso_usuario, morador):
     for field in ACCESS_FIELDS:
         setattr(morador, field, getattr(acesso_usuario, field, False))
@@ -54,9 +91,12 @@ def gerenciar_acessos(request):
     acessos_usuarios_qs = AcessoUsuario.objects.select_related('user').filter(user__in=usuarios_sem_morador).order_by('user__username')
     moradores_sem_usuario = Morador.objects.filter(user__isnull=True).order_by('ordem_hierarquia', 'nome')
 
+    visiveis = modulos_de_acesso_visiveis(Organizacao.atual())
     if request.method == 'POST':
         formset = AcessoMoradorFormSet(request.POST, queryset=moradores_qs)
         usuario_formset = AcessoUsuarioFormSet(request.POST, queryset=acessos_usuarios_qs, prefix='usuarios')
+        _so_modulos_ligados(formset, visiveis)
+        _so_modulos_ligados(usuario_formset, visiveis)
         if formset.is_valid() and usuario_formset.is_valid():
             formset.save(); usuario_formset.save()
             moradores_livres = {m.id: m for m in Morador.objects.filter(user__isnull=True)}
@@ -72,5 +112,10 @@ def gerenciar_acessos(request):
     else:
         formset = AcessoMoradorFormSet(queryset=moradores_qs)
         usuario_formset = AcessoUsuarioFormSet(queryset=acessos_usuarios_qs, prefix='usuarios')
+    _so_modulos_ligados(formset, visiveis)
+    _so_modulos_ligados(usuario_formset, visiveis)
 
-    return render(request, 'core/gerenciar_acessos.html', {'formset': formset, 'usuario_formset': usuario_formset, 'moradores_sem_usuario': moradores_sem_usuario})
+    return render(request, 'core/gerenciar_acessos.html', {
+        'formset': formset, 'usuario_formset': usuario_formset, 'moradores_sem_usuario': moradores_sem_usuario,
+        'modulos_visiveis': visiveis, 'colunas': 2 + 2 * len(visiveis),
+    })
