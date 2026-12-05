@@ -117,3 +117,95 @@ def pessoas_frequentes(usuario, limite=12):
 def mascarar_cpf(cpf):
     cpf = ''.join(c for c in (cpf or '') if c.isdigit())
     return f'***.{cpf[3:6]}.{cpf[6:9]}-**' if len(cpf) == 11 else cpf
+
+
+# =========================
+# LGPD: cópia dos dados e exclusão da conta (feitas pelo próprio cliente em "Minha conta")
+# =========================
+
+def dados_do_cliente(usuario):
+    """Tudo o que a loja guarda sobre o cliente, em formato legível por máquina (portabilidade)."""
+    from django.utils import timezone
+
+    from core.models import PedidoIngressoRock
+
+    def _data(valor):
+        return timezone.localtime(valor).isoformat() if valor else None
+
+    perfil = getattr(usuario, 'perfil_cliente', None)
+    pedidos = (
+        PedidoIngressoRock.todas_as_organizacoes.filter(usuario=usuario)
+        .select_related('rock_evento', 'lote').prefetch_related('ingressos').order_by('criado_em')
+    )
+    return {
+        'gerado_em': _data(timezone.now()),
+        'conta': {
+            'nome': usuario.get_full_name(), 'email': usuario.email or usuario.username,
+            'criada_em': _data(usuario.date_joined), 'ultimo_acesso': _data(usuario.last_login),
+        },
+        'perfil': {
+            'cpf': perfil.cpf if perfil else '', 'telefone': perfil.telefone if perfil else '',
+            'tem_foto': bool(perfil and perfil.tem_foto),
+            'termos_aceitos_em': _data(perfil.termos_aceitos_em) if perfil else None,
+            'termos_versao': perfil.termos_versao if perfil else '',
+        },
+        'pedidos': [
+            {
+                'pedido': p.pk, 'evento': p.rock_evento.nome, 'data_evento': p.rock_evento.data.isoformat(),
+                'lote': p.lote.nome, 'quantidade': p.quantidade, 'valor_total': f'{p.valor_total:.2f}',
+                'status': p.get_status_display(), 'criado_em': _data(p.criado_em), 'pago_em': _data(p.pago_em),
+                'nome_comprador': p.nome_comprador, 'email': p.email, 'telefone': p.telefone or '', 'cpf': p.cpf,
+                'ingressos': [
+                    {'nome': i.nome, 'situacao': i.get_status_pagamento_display(), 'entrou_em': _data(i.presente_em)}
+                    for i in p.ingressos.all()
+                ],
+            }
+            for p in pedidos
+        ],
+    }
+
+
+def motivo_para_nao_excluir(usuario):
+    """Conta com ingresso pago para evento que ainda vai acontecer não é excluída (perderia o ingresso)."""
+    from django.utils import timezone
+
+    from core.models import PedidoIngressoRock
+
+    futuros = PedidoIngressoRock.todas_as_organizacoes.filter(
+        usuario=usuario, status='pago', rock_evento__data__gte=timezone.localdate(),
+    ).exists()
+    if futuros:
+        return ('Você tem ingresso pago para um evento que ainda vai acontecer. Depois do evento (ou de pedir '
+                'o reembolso), a conta pode ser excluída.')
+    return ''
+
+
+def excluir_conta_do_cliente(usuario):
+    """Apaga os dados da conta (LGPD, art. 18). Pedidos pagos ficam guardados pelo prazo legal.
+
+    A conta vira anônima e inativa: nome, email, telefone, CPF, foto e senha somem. Os pedidos
+    (com os dados da compra) ficam pelo prazo do CDC e das obrigações fiscais, como diz a política.
+    Pedidos ainda não pagos são apagados.
+    """
+    from django.db import transaction
+
+    from core.models import PedidoIngressoRock
+
+    with transaction.atomic():
+        PedidoIngressoRock.todas_as_organizacoes.filter(usuario=usuario, status='aguardando_pagamento').delete()
+        perfil = getattr(usuario, 'perfil_cliente', None)
+        if perfil is not None:
+            perfil.cpf = f'X{perfil.pk}'[:11]
+            perfil.telefone = ''
+            perfil.foto = None
+            perfil.foto_atualizada_em = None
+            perfil.save(update_fields=['cpf', 'telefone', 'foto', 'foto_atualizada_em'])
+        usuario.username = f'excluido-{usuario.pk}'
+        usuario.email = ''
+        usuario.first_name = ''
+        usuario.last_name = ''
+        usuario.is_active = False
+        usuario.set_unusable_password()
+        usuario._cliente_loja = True  # não mexe em organização nenhuma (sinais de User)
+        usuario.save()
+    logger.info('Conta de cliente da loja excluída a pedido do titular.', extra={'event': 'loja.conta.excluida', 'usuario_id': usuario.pk})

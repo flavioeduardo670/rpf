@@ -13,7 +13,7 @@ from core.services.rock import confirmar_pagamento_pedido
 
 COBRANCA = {'txid': 'RPF00000001', 'payload_pix': '00020126PIXTESTE', 'status_gateway': 'pendente'}
 CADASTRO = {
-    'nome': 'Carla Dias', 'email': 'Carla@Example.com', 'telefone': '31 99999-0000', 'cpf': '529.982.247-25',
+    'nome': 'Carla Dias', 'email': 'Carla@Example.com', 'telefone': '31 99999-0000', 'cpf': '529.982.247-25', 'aceite': 'on',
     'senha': 'Ingresso#2026', 'senha_confirmacao': 'Ingresso#2026',
 }
 
@@ -171,8 +171,8 @@ class VitrineJsonTests(LojaTestCase):
         self.assertTrue(evento['url_compra'].endswith(self.url('loja_evento', evento_id=self.rock.pk)))
         self.assertTrue(evento['url_compra'].startswith('http'))
         self.assertEqual(evento['lotes'], [
-            {'id': self.lote.pk, 'nome': '1º lote', 'preco': '30.00', 'disponivel': 50, 'esgotado': False},
-            {'id': evento['lotes'][1]['id'], 'nome': 'Casal', 'preco': '50.00', 'disponivel': 0, 'esgotado': True},
+            {'id': self.lote.pk, 'nome': '1º lote', 'preco': '30.00', 'meia_entrada': False, 'disponivel': 50, 'esgotado': False},
+            {'id': evento['lotes'][1]['id'], 'nome': 'Casal', 'preco': '50.00', 'meia_entrada': False, 'disponivel': 0, 'esgotado': True},
         ])
 
     def test_filtra_um_evento(self):

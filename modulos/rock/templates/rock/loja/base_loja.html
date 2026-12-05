@@ -37,6 +37,13 @@
         .loja-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin: -4px 6px -4px -4px; border: 1.5px solid currentColor; }
         .loja-avatar--grande { width: 120px; height: 120px; margin: 0; border-width: 2px; }
         .loja-avatar--vazio { display: inline-grid; place-items: center; background: var(--amarelo-claro); color: var(--preto); font-weight: 800; font-size: 2.6rem; }
+        .loja-rodape { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--preto); font-size: 0.9rem; color: var(--cinza-texto); }
+        .loja-rodape nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; }
+        .loja-rodape a { color: var(--preto); }
+        .loja-legal { max-width: 760px; line-height: 1.6; }
+        .loja-legal h2 { font-size: 1.15rem; margin: 28px 0 8px; text-transform: none; }
+        .loja-legal table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+        .loja-legal th, .loja-legal td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #ccc; }
         .loja-foto { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
         .loja-foto form { margin: 0; }
         .loja-foto__acoes { display: flex; flex-direction: column; gap: 8px; flex: 1 1 220px; }
@@ -64,7 +71,8 @@
         {% endif %}
     </header>
     {% if messages %}<ul class="messages">{% for message in messages %}<li class="message {{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
-    {% block content %}{% endblock %}
+    <main id="conteudo">{% block content %}{% endblock %}</main>
+    {% if loja %}{% include 'rock/loja/partials/rodape.html' %}{% endif %}
 </div>
 {% block extra_js %}{% endblock %}
 </body>

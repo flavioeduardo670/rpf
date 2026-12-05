@@ -94,7 +94,7 @@ class LoteIngressoRockForm(SemNegativosMixin, forms.ModelForm):
 
     class Meta:
         model = LoteIngressoRock
-        fields = ['nome', 'quantidade_total', 'preco']
+        fields = ['nome', 'quantidade_total', 'preco', 'meia_entrada']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -140,13 +140,33 @@ class CadastroClienteForm(forms.Form):
     nome = forms.CharField(max_length=150, label='Nome completo')
     email = forms.EmailField(label='Email', help_text='É o seu login e onde chegam os ingressos.')
     telefone = forms.CharField(max_length=30, label='Telefone (WhatsApp)')
-    cpf = forms.CharField(max_length=14, label='CPF')
+    cpf = forms.CharField(
+        max_length=14, label='CPF',
+        help_text='Para identificar quem compra com segurança, evitar fraudes e achar sua compra se você pedir ajuda ou reembolso.',
+    )
     senha = forms.CharField(
         label='Senha (opcional)', required=False,
         help_text='Sem senha, você entra pelo link que mandamos no seu email.',
         widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
     )
     senha_confirmacao = forms.CharField(label='Repita a senha', required=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
+    aceite = forms.BooleanField(
+        required=True, label='Tenho 18 anos ou mais e li e aceito os Termos de compra e a Política de privacidade.',
+        error_messages={'required': 'Para criar a conta é preciso aceitar os Termos de compra e a Política de privacidade.'},
+    )
+
+    def __init__(self, *args, organizacao=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        slug = getattr(organizacao, 'slug', '')
+        if slug:
+            from django.urls import reverse
+            from django.utils.html import format_html
+
+            self.fields['aceite'].label = format_html(
+                'Tenho 18 anos ou mais e li e aceito os <a href="{}" target="_blank" rel="noopener">Termos de compra</a> '
+                'e a <a href="{}" target="_blank" rel="noopener">Política de privacidade</a>.',
+                reverse('loja_termos', kwargs={'org': slug}), reverse('loja_privacidade', kwargs={'org': slug}),
+            )
 
     def clean_email(self):
         from django.contrib.auth.models import User
@@ -186,7 +206,10 @@ class CadastroClienteForm(forms.Form):
         from django.contrib.auth.models import User
         from django.db import transaction
 
+        from django.utils import timezone
+
         from core.models import PerfilCliente
+        from modulos.rock.legal import TERMOS_VERSAO
 
         dados = self.cleaned_data
         primeiro, _, resto = ' '.join(dados['nome'].split()).partition(' ')
@@ -201,6 +224,7 @@ class CadastroClienteForm(forms.Form):
             PerfilCliente.objects.create(
                 usuario=usuario, cpf=dados['cpf'], telefone=dados['telefone'].strip(),
                 organizacao_origem=organizacao if getattr(organizacao, 'pk', None) else None,
+                termos_aceitos_em=timezone.now(), termos_versao=TERMOS_VERSAO,
             )
         return usuario
 
@@ -316,7 +340,9 @@ class CompraLojaForm(forms.Form):
         self.evento = evento
         self.fields['lote'].queryset = evento.lotes.filter(quantidade_total__gt=F('quantidade_vendida')).order_by('preco', 'id')
         self.fields['lote'].label_from_instance = (
-            lambda lote: f'{lote.nome} — R$ {lote.preco:.2f}'.replace('.', ',') + f' ({lote.quantidade_disponivel} disponíveis)'
+            lambda lote: f'{lote.nome} — R$ {lote.preco:.2f}'.replace('.', ',')
+            + (' · meia-entrada (documento na entrada)' if lote.meia_entrada else '')
+            + f' ({lote.quantidade_disponivel} disponíveis)'
         )
 
     def clean(self):

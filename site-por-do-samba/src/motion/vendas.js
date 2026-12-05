@@ -35,7 +35,53 @@ function mede(onde) {
   if (window.gtag) window.gtag('event', 'begin_checkout', { item_list_name: onde });
 }
 
+const CHAVE_CONSENTIMENTO = 'pds-cookies';
+
+function consentimento() {
+  try { return localStorage.getItem(CHAVE_CONSENTIMENTO) || ''; } catch { return ''; }
+}
+
+function guardaConsentimento(valor) {
+  try { localStorage.setItem(CHAVE_CONSENTIMENTO, valor); } catch { /* modo privado: pergunta de novo na próxima visita */ }
+}
+
+/* Só existe banner quando há medição configurada (data-pixel / data-ga). Sem isso o site não usa cookies. */
+function pedeConsentimento() {
+  if (!b.pixel && !b.ga) return;
+  const decisao = consentimento();
+  document.querySelectorAll('[data-cookies]').forEach((a) => {
+    a.hidden = false;
+    a.addEventListener('click', (e) => { e.preventDefault(); mostraBanner(); });
+  });
+  if (decisao === 'aceito') instalaMedicao();
+  else if (!decisao) mostraBanner();
+}
+
+function mostraBanner() {
+  if (document.querySelector('.cookies')) return;
+  const caixa = document.createElement('div');
+  caixa.className = 'cookies';
+  caixa.setAttribute('role', 'dialog');
+  caixa.setAttribute('aria-label', 'Cookies');
+  caixa.innerHTML = `
+    <p>Usamos cookies de medição (Meta e Google) para saber de onde vêm as visitas e melhorar a divulgação. Só ligamos se você aceitar.</p>
+    <div class="cookies__botoes">
+      <button type="button" class="botao" data-cookies-aceitar>Aceitar</button>
+      <button type="button" class="botao botao--escuro" data-cookies-recusar>Recusar</button>
+    </div>`;
+  const fecha = (valor) => {
+    guardaConsentimento(valor);
+    caixa.remove();
+    if (valor === 'aceito') instalaMedicao();
+  };
+  caixa.querySelector('[data-cookies-aceitar]').addEventListener('click', () => fecha('aceito'));
+  caixa.querySelector('[data-cookies-recusar]').addEventListener('click', () => fecha('recusado'));
+  document.body.appendChild(caixa);
+  caixa.querySelector('[data-cookies-aceitar]').focus();
+}
+
 function instalaMedicao() {
+  if (window.fbq || window.gtag) return;
   if (b.pixel) {
     /* eslint-disable */
     !function(f,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=e.createElement(v);t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';s=e.getElementsByTagName(v)[0];s.parentNode.insertBefore(t,s)}(window,document,'script');
@@ -56,7 +102,7 @@ function instalaMedicao() {
 }
 
 export function vendas() {
-  instalaMedicao();
+  pedeConsentimento();
   const link = (b.linkIngresso || '').trim();
 
   document.querySelectorAll('[data-comprar]').forEach((a) => {

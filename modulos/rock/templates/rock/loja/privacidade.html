@@ -1,0 +1,73 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Política de privacidade{% endblock %}
+{% block content %}
+<article class="loja-legal">
+    <h1>Política de privacidade</h1>
+    <p class="muted">Versão de {{ versao|slice:"8:10" }}/{{ versao|slice:"5:7" }}/{{ versao|slice:":4" }}. Vale para a loja de ingressos de {{ vendedor.nome }}.</p>
+
+    <p>Aqui explicamos, sem juridiquês, quais dados pessoais coletamos quando você cria a conta e compra ingressos, para que usamos, com quem compartilhamos e como você exerce seus direitos pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
+
+    <h2>1. Quem cuida dos seus dados</h2>
+    <p><strong>Controlador:</strong> {{ vendedor.nome }}{% if vendedor.documento %}, CNPJ/CPF {{ vendedor.documento }}{% endif %}{% if vendedor.endereco %}, {{ vendedor.endereco }}{% endif %}. É quem organiza os eventos, vende os ingressos e decide sobre os dados.</p>
+    <p><strong>Operador:</strong> a plataforma {{ produto_nome }}, que hospeda esta loja e processa os dados só em nome do controlador e conforme as instruções dele.</p>
+    <p><strong>Canal para assuntos de privacidade:</strong> {% if vendedor.email %}<a href="mailto:{{ vendedor.email }}">{{ vendedor.email }}</a>{% else %}pelos contatos do rodapé{% endif %}{% if vendedor.whatsapp %} ou WhatsApp <a href="https://wa.me/55{{ vendedor.whatsapp }}">{{ vendedor.whatsapp }}</a>{% endif %}.</p>
+
+    <h2>2. Quais dados coletamos e por quê</h2>
+    <table>
+        <thead><tr><th>Dado</th><th>Para quê</th><th>Base legal (LGPD, art. 7º)</th></tr></thead>
+        <tbody>
+            <tr><td>Nome completo</td><td>Identificar a conta e quem comprou; aparecer na lista da portaria.</td><td>Execução do contrato de compra</td></tr>
+            <tr><td>Email</td><td>Login, envio dos ingressos, comprovantes e avisos sobre o evento (data, mudança, cancelamento).</td><td>Execução do contrato</td></tr>
+            <tr><td>Telefone (WhatsApp)</td><td>Falar com você sobre o pedido e o evento.</td><td>Execução do contrato</td></tr>
+            <tr><td>CPF</td><td>Identificar com segurança quem compra, evitar contas duplicadas e fraudes, e localizar a compra quando você pedir ajuda ou reembolso.</td><td>Execução do contrato e prevenção à fraude</td></tr>
+            <tr><td>Nomes de quem vai usar cada ingresso</td><td>O ingresso é nominal: o nome vai no ingresso e na lista da portaria.</td><td>Execução do contrato</td></tr>
+            <tr><td>Pedidos e pagamentos (valor, data, status, identificador do PIX)</td><td>Confirmar o pagamento, emitir o ingresso, fazer reembolsos e cumprir obrigações legais e fiscais.</td><td>Execução do contrato e obrigação legal</td></tr>
+            <tr><td>Registro de entrada no evento (data e hora)</td><td>Impedir que o mesmo ingresso entre duas vezes.</td><td>Execução do contrato</td></tr>
+            <tr><td>Foto de perfil (opcional)</td><td>Só aparece na sua conta e para a equipe do evento.</td><td>Consentimento (você pode apagar quando quiser)</td></tr>
+            <tr><td>Data e versão do aceite destes termos</td><td>Comprovar que você foi informado.</td><td>Obrigação legal e exercício regular de direitos</td></tr>
+        </tbody>
+    </table>
+    <p>Não pedimos dados sensíveis (como saúde, religião ou biometria) e não vendemos seus dados. Não usamos seus dados para publicidade de terceiros.</p>
+
+    <h2>3. Com quem compartilhamos</h2>
+    <ul>
+        <li><strong>Mercado Pago</strong>: processa o pagamento por PIX. Recebe o valor e o identificador do pedido.</li>
+        <li><strong>Serviço de envio de email</strong> (Brevo): entrega os ingressos e avisos no seu email.</li>
+        <li><strong>Hospedagem em nuvem</strong> (Render): guarda o sistema e o banco de dados.</li>
+        <li><strong>Equipe do evento</strong>: vê nome, contato e situação dos pedidos para atender você e controlar a entrada.</li>
+        <li><strong>Autoridades</strong>: só quando a lei ou uma ordem judicial exigir.</li>
+    </ul>
+    <p>Alguns desses fornecedores guardam dados em servidores fora do Brasil (por exemplo, nos Estados Unidos ou na Europa). Nesses casos a transferência segue o art. 33 da LGPD, com fornecedores que adotam garantias de proteção de dados.</p>
+
+    <h2>4. Por quanto tempo guardamos</h2>
+    <ul>
+        <li><strong>Conta</strong>: enquanto ela existir. Você pode pedir a exclusão a qualquer momento em "Minha conta".</li>
+        <li><strong>Pedidos, pagamentos e reembolsos</strong>: por 5 anos depois da compra, pelo prazo do Código de Defesa do Consumidor e das obrigações fiscais. Depois disso são apagados ou anonimizados.</li>
+        <li><strong>Foto de perfil</strong>: até você remover ou excluir a conta.</li>
+    </ul>
+
+    <h2>5. Seus direitos</h2>
+    <p>Pela LGPD (art. 18) você pode, de graça: confirmar se tratamos seus dados e acessá-los; corrigir dados errados ou desatualizados; pedir anonimização, bloqueio ou eliminação do que for desnecessário; pedir a portabilidade; saber com quem compartilhamos; revogar o consentimento (foto); e pedir a exclusão da conta.</p>
+    <p>Muita coisa você faz sozinho em <strong>Minha conta</strong>: corrigir dados, baixar uma cópia dos seus dados e excluir a conta. Para o resto, escreva para o canal de privacidade acima; respondemos em até 15 dias. Se não ficar satisfeito, você pode reclamar na Autoridade Nacional de Proteção de Dados (ANPD).</p>
+
+    <h2 id="cookies">6. Cookies</h2>
+    <p>Usamos só cookies <strong>estritamente necessários</strong>, sem os quais a loja não funciona:</p>
+    <table>
+        <thead><tr><th>Cookie</th><th>Para quê</th><th>Duração</th></tr></thead>
+        <tbody>
+            <tr><td>sessionid</td><td>Manter você conectado na sua conta.</td><td>Até sair ou expirar</td></tr>
+            <tr><td>csrftoken</td><td>Proteger os formulários contra envios falsos.</td><td>1 ano</td></tr>
+        </tbody>
+    </table>
+    <p>Não usamos cookies de publicidade, rastreamento ou análise nesta loja. Se você bloquear os cookies no navegador, não conseguirá entrar na conta nem comprar.</p>
+
+    <h2>7. Segurança</h2>
+    <p>A conexão é sempre criptografada (HTTPS), as senhas são guardadas só em forma cifrada (hash), o acesso da equipe é limitado a quem precisa e há bloqueio depois de muitas tentativas de senha erradas. Se acontecer um incidente de segurança que possa causar risco ou dano relevante, avisamos você e a ANPD, como manda a lei.</p>
+
+    <h2>8. Menores de idade</h2>
+    <p>A conta e a compra são para maiores de 18 anos. Se um ingresso for para um menor (em evento que permita), quem compra é o responsável legal.</p>
+
+    <h2>9. Mudanças nesta política</h2>
+    <p>Se mudarmos algo importante, avisamos por email ou na própria loja antes de valer. A data da versão fica no topo desta página.</p>
+</article>
+{% endblock %}

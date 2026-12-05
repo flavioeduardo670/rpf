@@ -29,7 +29,7 @@ class FotoDoPerfilTests(TestCase):
         cache.clear()
         self.org = Organizacao.objects.get()
         self.client.post(reverse('loja_cadastro', kwargs={'org': self.org.slug}), {
-            'nome': 'Carla Dias', 'email': 'carla@example.com', 'telefone': '31 99999-0000', 'cpf': '529.982.247-25',
+            'nome': 'Carla Dias', 'email': 'carla@example.com', 'telefone': '31 99999-0000', 'cpf': '529.982.247-25', 'aceite': 'on',
         })
         self.perfil = PerfilCliente.objects.get(usuario__username='carla@example.com')
         self.conta = reverse('loja_conta', kwargs={'org': self.org.slug})

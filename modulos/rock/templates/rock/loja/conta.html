@@ -75,4 +75,19 @@
     <p class="muted">Nenhuma compra ainda. <a href="{% url 'loja_vitrine' org=loja.slug %}">Ver eventos</a></p>
     {% endif %}
 </section>
+<section class="card" id="privacidade">
+    <h2>Meus dados e privacidade</h2>
+    <p class="muted">Você pode baixar uma cópia de tudo o que a loja guarda sobre você ou excluir a conta. Veja a <a href="{% url 'loja_privacidade' org=loja.slug %}">Política de privacidade</a>.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="baixar_dados"><button class="btn light" type="submit">Baixar meus dados</button></form>
+    <details>
+        <summary>Excluir minha conta</summary>
+        <p>Apaga nome, email, telefone, CPF, foto e senha, e você sai da conta. As compras pagas ficam guardadas pelo prazo legal (5 anos). Não dá para desfazer.</p>
+        <form method="post">
+            {% csrf_token %}<input type="hidden" name="acao" value="excluir_conta">
+            <p><label for="confirmacao-exclusao">Digite EXCLUIR para confirmar</label>
+                <input id="confirmacao-exclusao" name="confirmacao" autocomplete="off" required></p>
+            <button class="btn btn-danger" type="submit">Excluir minha conta</button>
+        </form>
+    </details>
+</section>
 {% endblock %}

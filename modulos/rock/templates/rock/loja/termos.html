@@ -1,0 +1,59 @@
+{% extends 'rock/loja/base_loja.html' %}
+{% block title %}Termos de compra{% endblock %}
+{% block content %}
+<article class="loja-legal">
+    <h1>Termos de compra</h1>
+    <p class="muted">Versão de {{ versao|slice:"8:10" }}/{{ versao|slice:"5:7" }}/{{ versao|slice:":4" }}.</p>
+
+    <h2>1. Quem vende</h2>
+    <p>Os ingressos desta loja são vendidos por <strong>{{ vendedor.nome }}</strong>{% if vendedor.documento %}, CNPJ/CPF {{ vendedor.documento }}{% endif %}{% if vendedor.endereco %}, {{ vendedor.endereco }}{% endif %}, que organiza os eventos e responde por eles. A loja roda na plataforma {{ produto_nome }}.</p>
+    <p>Atendimento: {% if vendedor.email %}<a href="mailto:{{ vendedor.email }}">{{ vendedor.email }}</a>{% endif %}{% if vendedor.email and vendedor.whatsapp %} ou {% endif %}{% if vendedor.whatsapp %}WhatsApp <a href="https://wa.me/55{{ vendedor.whatsapp }}">{{ vendedor.whatsapp }}</a>{% endif %}{% if not vendedor.email and not vendedor.whatsapp %}pelos contatos do rodapé{% endif %}.</p>
+
+    <h2>2. Conta</h2>
+    <p>Para comprar você cria uma conta com dados verdadeiros (nome, email, telefone e CPF) e declara ter 18 anos ou mais. A conta é pessoal: não compartilhe sua senha nem o link de entrada que mandamos por email.</p>
+
+    <h2>3. Compra e pagamento</h2>
+    <ul>
+        <li>O preço de cada lote aparece antes da compra. O valor total é calculado pela loja e não muda depois de gerado o PIX.</li>
+        <li>O pagamento é por PIX, processado pelo Mercado Pago. O pedido só é confirmado quando o pagamento é aprovado; até lá os ingressos não são emitidos.</li>
+        <li>Confirmado o pagamento, você recebe por email um ingresso por pessoa, com QR Code, e o comprovante. Os ingressos também ficam em "Meus ingressos".</li>
+        <li>Cada compra tem limite de ingressos e depende da disponibilidade do lote.</li>
+    </ul>
+
+    <h2>4. Ingresso</h2>
+    <ul>
+        <li>O ingresso é nominal: vale para a pessoa cujo nome está nele. A portaria pode pedir documento com foto.</li>
+        <li>Cada QR Code vale <strong>uma entrada</strong>. Depois de lido, não entra de novo. Não divulgue nem compartilhe o QR Code: quem chegar primeiro com ele entra.</li>
+        <li>Revenda por terceiros não é autorizada. Para trocar o nome de um ingresso, fale com o atendimento antes do evento.</li>
+    </ul>
+
+    <h2>5. Meia-entrada</h2>
+    <p>Quando o evento tiver lote de meia-entrada, ele aparece marcado na loja. Têm direito, pela Lei 12.933/2013 e pelo Estatuto do Idoso:</p>
+    <ul>
+        <li>estudantes, com a Carteira de Identificação Estudantil (CIE) válida;</li>
+        <li>pessoas com 60 anos ou mais, com documento de identidade;</li>
+        <li>pessoas com deficiência e um acompanhante, quando necessário, com o cartão do BPC ou documento do INSS;</li>
+        <li>jovens de 15 a 29 anos de baixa renda, com a ID Jovem.</li>
+    </ul>
+    <p>O documento do benefício é conferido na portaria. Sem ele, a entrada depende de pagar a diferença para o valor inteiro (se ainda houver ingresso inteiro à venda) ou não é liberada.</p>
+
+    <h2>6. Idade e regras do evento</h2>
+    <p>Salvo aviso diferente na página do evento, os eventos são para <strong>maiores de 18 anos</strong>, com documento com foto. É proibido vender ou servir bebida alcoólica a menores. A organização pode recusar a entrada ou retirar do evento quem desrespeitar a lei, a segurança ou as outras pessoas, sem reembolso nesses casos.</p>
+
+    <h2 id="reembolso">7. Cancelamento e reembolso</h2>
+    <p><strong>Desistência (arrependimento):</strong> você pode desistir da compra em até <strong>{{ prazo_arrependimento }} dias</strong> depois do pagamento, desde que o pedido chegue até <strong>{{ antecedencia_horas }} horas antes</strong> do início do evento e o ingresso não tenha sido usado. O reembolso é do valor integral pago.</p>
+    <p><strong>Evento cancelado:</strong> reembolso integral de todos os ingressos, sem precisar pedir prazo nenhum. Avisamos por email.</p>
+    <p><strong>Evento adiado ou com mudança importante</strong> (data, local ou atração principal): você escolhe entre manter o ingresso para a nova data ou receber o reembolso integral, pedindo em até {{ prazo_arrependimento }} dias depois do aviso.</p>
+    <p><strong>Como pedir:</strong> pelo atendimento acima, informando o número do pedido. O reembolso é feito pelo mesmo meio de pagamento (PIX de volta pelo Mercado Pago) em até 10 dias úteis depois de aprovado. Os ingressos reembolsados são cancelados e deixam de valer na portaria.</p>
+    <p>Fora desses casos (por exemplo, pedido depois do prazo, não comparecimento ou ingresso já usado), não há reembolso.</p>
+
+    <h2>8. Responsabilidades</h2>
+    <p>A organização responde pela realização do evento e pelo atendimento ao consumidor, nos termos do Código de Defesa do Consumidor. Você responde pela veracidade dos seus dados e pela guarda dos seus ingressos e QR Codes.</p>
+
+    <h2>9. Privacidade</h2>
+    <p>O uso dos seus dados está explicado na <a href="{% url 'loja_privacidade' org=loja.slug %}">Política de privacidade</a>.</p>
+
+    <h2>10. Mudanças e foro</h2>
+    <p>Estes termos podem ser atualizados; a versão que vale para cada compra é a aceita no momento da compra. Fica eleito o foro do domicílio do consumidor, como prevê o Código de Defesa do Consumidor.</p>
+</article>
+{% endblock %}

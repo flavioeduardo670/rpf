@@ -170,10 +170,11 @@
         </div>
 
         <div class="rock-aba" id="lotes" role="tabpanel" aria-labelledby="aba-lotes" hidden>
-            <p class="muted">Valores e quantidade de cada lote. A quantidade não pode ficar menor que o já vendido.</p>
+            <p class="muted">Valores e quantidade de cada lote. A quantidade não pode ficar menor que o já vendido. Marque "Meia" nos lotes de meia-entrada: quem compra mostra o documento do benefício na portaria.</p>
+            {% with cota=evento.cota_meia_entrada %}{% if cota.falta %}<p class="aviso" role="status">Meia-entrada: a Lei 12.933/2013 garante meia em 40% dos ingressos. Hoje há {{ cota.meia }} de {{ cota.total }} em lotes de meia; faltam {{ cota.falta }}.</p>{% endif %}{% endwith %}
             <div class="table-wrap">
                 <table data-no-enhance="true">
-                    <thead><tr><th>Lote</th><th>Quantidade</th><th>Preço (R$)</th><th>Vendidos</th><th>Disponíveis</th><th></th></tr></thead>
+                    <thead><tr><th>Lote</th><th>Quantidade</th><th>Preço (R$)</th><th>Meia</th><th>Vendidos</th><th>Disponíveis</th><th></th></tr></thead>
                     <tbody>
                     {% for lote in painel.lotes %}
                     <tr>
@@ -181,8 +182,9 @@
                         <td><input form="lote-{{ lote.pk }}" type="text" name="nome" value="{{ lote.nome }}" maxlength="100" required aria-label="Nome do lote"></td>
                         <td><input form="lote-{{ lote.pk }}" type="number" name="quantidade_total" value="{{ lote.quantidade_total }}" min="{{ lote.quantidade_vendida|default:1 }}" required aria-label="Quantidade de {{ lote.nome }}"></td>
                         <td><input form="lote-{{ lote.pk }}" type="number" name="preco" value="{{ lote.preco|stringformat:'.2f' }}" min="0" step="0.01" required aria-label="Preço de {{ lote.nome }}"></td>
+                        <td class="center"><input form="lote-{{ lote.pk }}" type="checkbox" name="meia_entrada"{% if lote.meia_entrada %} checked{% endif %} aria-label="{{ lote.nome }} é meia-entrada"></td>
                         {% else %}
-                        <td>{{ lote.nome }}</td><td>{{ lote.quantidade_total }}</td><td>{{ lote.preco|floatformat:2 }}</td>
+                        <td>{{ lote.nome }}</td><td>{{ lote.quantidade_total }}</td><td>{{ lote.preco|floatformat:2 }}</td><td class="center">{% if lote.meia_entrada %}Sim{% else %}-{% endif %}</td>
                         {% endif %}
                         <td>{{ lote.quantidade_vendida }}</td>
                         <td>{{ lote.quantidade_disponivel }}</td>
@@ -206,11 +208,12 @@
                         <td><input form="lote-novo" type="text" name="nome" maxlength="100" placeholder="Novo lote" required aria-label="Nome do novo lote"></td>
                         <td><input form="lote-novo" type="number" name="quantidade_total" min="1" required aria-label="Quantidade do novo lote"></td>
                         <td><input form="lote-novo" type="number" name="preco" min="0" step="0.01" required aria-label="Preço do novo lote"></td>
+                        <td class="center"><input form="lote-novo" type="checkbox" name="meia_entrada" aria-label="Novo lote é meia-entrada"></td>
                         <td colspan="2"></td>
                         <td><form id="lote-novo" method="post" action="{% url 'salvar_lote_rock' evento.id %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Adicionar</button></form></td>
                     </tr>
                     {% elif not painel.lotes %}
-                    <tr><td colspan="6" class="empty">Nenhum lote cadastrado.</td></tr>
+                    <tr><td colspan="7" class="empty">Nenhum lote cadastrado.</td></tr>
                     {% endif %}
                     </tbody>
                 </table>

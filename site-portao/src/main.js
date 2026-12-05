@@ -147,6 +147,11 @@ function mostrarContato(loja) {
   if (loja.url_conta) $$('[data-conta]').forEach((a) => { a.href = loja.url_conta; a.hidden = false; });
   const ingressos = $('[data-conta-ingressos]');
   if (loja.url_ingressos) ingressos.href = loja.url_ingressos;
+
+  // Termos de compra e Política de privacidade ficam na loja (com os dados de quem vende).
+  [['[data-termos]', loja.url_termos], ['[data-privacidade]', loja.url_privacidade]].forEach(([seletor, url]) => {
+    if (url) $$(seletor).forEach((a) => { a.href = url; a.hidden = false; });
+  });
 }
 
 // ---------- Carregar ----------
