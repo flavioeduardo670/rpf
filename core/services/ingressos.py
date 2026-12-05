@@ -54,7 +54,7 @@ def enviar_ingressos_por_email(pedido) -> bool:
             'Ingressos:\n' + '\n'.join(linhas) + '\n\n'
             'Comprovante de pagamento\n'
             f'  Pedido: {pedido.pk}\n'
-            f'  Lote: {pedido.lote.nome}\n'
+            f'  Lote: {pedido.lote.nome}' + (' (meia-entrada: leve o documento do benefício)' if pedido.lote.meia_entrada else '') + '\n'
             f'  Quantidade: {len(ingressos)}\n'
             f'  Valor pago: {_moeda(pedido.valor_total)}\n'
             f'  Pago em: {timezone.localtime(pedido.pago_em):%d/%m/%Y %H:%M}\n'
@@ -161,4 +161,6 @@ def registrar_entrada(evento, texto: str = '', ingresso_id=None) -> dict:
             return {'resultado': 'ja_entrou', 'mensagem': f'Já entrou às {hora}.', 'ingresso': ingresso}
         ingresso.presente_em = timezone.now()
         ingresso.save(update_fields=['presente_em'])
+        if ingresso.eh_meia_entrada:
+            return {'resultado': 'ok', 'mensagem': 'Entrada liberada. MEIA-ENTRADA: confira o documento do benefício.', 'ingresso': ingresso}
         return {'resultado': 'ok', 'mensagem': 'Entrada liberada.', 'ingresso': ingresso}

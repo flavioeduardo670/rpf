@@ -32,6 +32,10 @@ export function carregaLoja(teto = 3000) {
 
 /* "Minha conta": cadastro, dados salvos e ingressos ficam no ERP (a pessoa entra uma vez e fica conectada lá). */
 function aplicaConta(loja) {
+  /* Termos (com reembolso e meia-entrada) e privacidade ficam na loja, com os dados de quem vende. */
+  [['[data-termos]', loja?.url_termos], ['[data-privacidade]', loja?.url_privacidade]].forEach(([seletor, url]) => {
+    if (url) document.querySelectorAll(seletor).forEach((a) => { a.href = url; a.hidden = false; });
+  });
   if (!loja?.url_conta) return;
   document.querySelectorAll('[data-conta]').forEach((a) => {
     a.href = loja.url_conta;
@@ -51,7 +55,8 @@ function card(lote, atual) {
   const li = document.createElement('li');
   li.className = 'card' + (lote.esgotado ? ' card--esgotado' : '');
   li.dataset.icone = iconeDoLote(lote.nome);
-  const situacao = lote.esgotado ? 'esgotado' : lote.disponivel <= 20 ? `últimos ${lote.disponivel}` : 'à venda';
+  const situacao = (lote.esgotado ? 'esgotado' : lote.disponivel <= 20 ? `últimos ${lote.disponivel}` : 'à venda')
+    + (lote.meia_entrada ? ' · meia-entrada, com documento' : '');
   li.innerHTML = `
     ${lote.esgotado ? '<span class="card__carimbo">Esgotado</span>' : atual ? '<span class="card__selo">Lote atual</span>' : ''}
     <div class="card__img">${icone(li.dataset.icone)}</div>

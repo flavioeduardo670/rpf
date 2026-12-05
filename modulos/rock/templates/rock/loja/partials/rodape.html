@@ -1,0 +1,13 @@
+<footer class="loja-rodape">
+    <nav aria-label="Informações legais">
+        <a href="{% url 'loja_termos' org=loja.slug %}">Termos de compra</a>
+        <a href="{% url 'loja_termos' org=loja.slug %}#reembolso">Cancelamento e reembolso</a>
+        <a href="{% url 'loja_privacidade' org=loja.slug %}">Privacidade</a>
+        <a href="{% url 'loja_privacidade' org=loja.slug %}#cookies">Cookies</a>
+    </nav>
+    <p>
+        Vendido por <strong>{{ loja.razao_social|default:loja.nome }}</strong>{% if loja.documento %} · CNPJ/CPF {{ loja.documento }}{% endif %}{% if loja.endereco_publico or loja.cidade %} · {{ loja.endereco_publico }}{% if loja.endereco_publico and loja.cidade %}, {% endif %}{{ loja.cidade }}{% endif %}
+        {% if loja.email_contato %} · <a href="mailto:{{ loja.email_contato }}">{{ loja.email_contato }}</a>{% endif %}
+    </p>
+    <p>Usamos só os cookies necessários para você entrar na conta e comprar com segurança. Nada de rastreamento ou publicidade.</p>
+</footer>

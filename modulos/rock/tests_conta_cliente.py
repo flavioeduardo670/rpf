@@ -13,7 +13,7 @@ from django.urls import reverse
 from core.models import LoteIngressoRock, Morador, Organizacao, PedidoIngressoRock, PerfilCliente, RockEvento
 from core.services.clientes_loja import DURACAO_SESSAO_CLIENTE, pessoas_frequentes
 
-CADASTRO = {'nome': 'Carla  Dias', 'email': 'carla@example.com', 'telefone': '31 99999-0000', 'cpf': '529.982.247-25'}
+CADASTRO = {'nome': 'Carla  Dias', 'email': 'carla@example.com', 'telefone': '31 99999-0000', 'cpf': '529.982.247-25', 'aceite': 'on'}
 COBRANCA = {'txid': 'RPF00000001', 'payload_pix': '00020126PIXTESTE', 'status_gateway': 'pendente'}
 
 

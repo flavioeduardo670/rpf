@@ -114,7 +114,7 @@ def cadastro(request, org):
     organizacao = _organizacao_da_loja()
     if request.user.is_authenticated:
         return redirect(_proximo_seguro(request, organizacao))
-    form = CadastroClienteForm(request.POST or None)
+    form = CadastroClienteForm(request.POST or None, organizacao=organizacao)
     if request.method == 'POST' and form.is_valid():
         usuario = form.save(organizacao=organizacao)
         _entrar_cliente(request, usuario)
@@ -199,6 +199,33 @@ def conta(request, org):
         remover_foto(perfil)
         messages.success(request, 'Foto removida.')
         return redirect('loja_conta', org=organizacao.slug)
+    if acao == 'baixar_dados':
+        import json
+
+        from core.services.clientes_loja import dados_do_cliente
+
+        resposta = HttpResponse(
+            json.dumps(dados_do_cliente(request.user), ensure_ascii=False, indent=2),
+            content_type='application/json; charset=utf-8',
+        )
+        resposta['Content-Disposition'] = 'attachment; filename="meus-dados.json"'
+        return resposta
+    if acao == 'excluir_conta':
+        from django.contrib.auth import logout
+
+        from core.services.clientes_loja import excluir_conta_do_cliente, motivo_para_nao_excluir
+
+        if request.POST.get('confirmacao', '').strip().upper() != 'EXCLUIR':
+            messages.error(request, 'Para excluir a conta, digite EXCLUIR no campo de confirmação.')
+            return redirect('loja_conta', org=organizacao.slug)
+        motivo = motivo_para_nao_excluir(request.user)
+        if motivo:
+            messages.error(request, motivo)
+            return redirect('loja_conta', org=organizacao.slug)
+        excluir_conta_do_cliente(request.user)
+        logout(request)
+        messages.success(request, 'Conta excluída. Seus dados pessoais foram apagados; as compras pagas ficam guardadas pelo prazo legal, como explica a Política de privacidade.')
+        return redirect('loja_vitrine', org=organizacao.slug)
     if acao == 'senha' and senha_form.is_valid():
         senha_form.save()
         update_session_auth_hash(request, senha_form.user)
@@ -250,6 +277,8 @@ def vitrine_json(request, org):
             'url_conta': request.build_absolute_uri(reverse('loja_conta', kwargs={'org': organizacao.slug})),
             'url_cadastro': request.build_absolute_uri(reverse('loja_cadastro', kwargs={'org': organizacao.slug})),
             'url_ingressos': request.build_absolute_uri(reverse('loja_meus_ingressos', kwargs={'org': organizacao.slug})),
+            'url_termos': request.build_absolute_uri(reverse('loja_termos', kwargs={'org': organizacao.slug})),
+            'url_privacidade': request.build_absolute_uri(reverse('loja_privacidade', kwargs={'org': organizacao.slug})),
             # Contato público (site oficial): vazio = o site esconde o botão.
             'contato': {
                 'whatsapp': ''.join(c for c in organizacao.whatsapp if c.isdigit()),
@@ -278,6 +307,7 @@ def vitrine_json(request, org):
                         'id': lote.pk,
                         'nome': lote.nome,
                         'preco': f'{lote.preco:.2f}',
+                        'meia_entrada': lote.meia_entrada,
                         'disponivel': lote.quantidade_disponivel,
                         'esgotado': lote.quantidade_disponivel == 0,
                     }

@@ -243,6 +243,9 @@ class PerfilCliente(models.Model):
     # servidor é apagado a cada deploy; são poucos KB por pessoa.
     foto = models.BinaryField(null=True, blank=True, editable=False)
     foto_atualizada_em = models.DateTimeField(null=True, blank=True, editable=False)
+    # Aceite dos Termos de compra e da Política de privacidade (prova do consentimento/ciência).
+    termos_aceitos_em = models.DateTimeField(null=True, blank=True, editable=False)
+    termos_versao = models.CharField(max_length=20, blank=True, default='', editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -594,6 +597,19 @@ class RockEvento(ModeloDaOrganizacao):
         'Dias de tema antes do rock', default=7,
         help_text='Quantos dias antes o sistema e a loja usam as cores e a capa. 0 = não muda o visual.',
     )
+
+    @property
+    def cota_meia_entrada(self):
+        """Lei 12.933/2013: meia-entrada garantida em 40% dos ingressos do evento."""
+        from math import ceil
+
+        total = meia = 0
+        for lote in self.lotes.all():
+            total += lote.quantidade_total
+            if lote.meia_entrada:
+                meia += lote.quantidade_total
+        minimo = ceil(total * 0.4)
+        return {'total': total, 'meia': meia, 'minimo': minimo, 'falta': max(minimo - meia, 0)}
 
     def __str__(self):
         return self.nome
@@ -1115,6 +1131,10 @@ class IngressoRock(ModeloDaOrganizacao):
     presente_em = models.DateTimeField('Entrou em', null=True, blank=True)
 
     @property
+    def eh_meia_entrada(self):
+        return bool(self.pedido_id and self.pedido.lote_id and self.pedido.lote.meia_entrada)
+
+    @property
     def valor_total(self):
         return self.quantidade_ingressos * self.valor_unitario
 
@@ -1128,6 +1148,10 @@ class LoteIngressoRock(ModeloDaOrganizacao):
     quantidade_total = models.PositiveIntegerField(default=0)
     quantidade_vendida = models.PositiveIntegerField(default=0)
     preco = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    meia_entrada = models.BooleanField(
+        'Meia-entrada', default=False,
+        help_text='Lote de meia (Lei 12.933/2013): quem compra mostra o documento do benefício na portaria.',
+    )
 
     @property
     def quantidade_disponivel(self):

@@ -5,6 +5,7 @@
     <h1>{{ ingresso.rock_evento.nome }}</h1>
     <p class="loja-data">{{ ingresso.rock_evento.data|date:"l, d/m/Y" }}{% if ingresso.rock_evento.horario_inicio %} · {{ ingresso.rock_evento.horario_inicio|time:"H:i" }}{% endif %}</p>
     <p><strong>{{ ingresso.nome }}</strong></p>
+    {% if ingresso.eh_meia_entrada %}<p class="loja-status">Meia-entrada: leve o documento do benefício</p>{% endif %}
     <img class="loja-qr" src="{% url 'loja_ingresso_qr' org=loja.slug codigo=ingresso.codigo %}" alt="QR Code do ingresso" width="280" height="280">
     <p class="loja-codigo muted">{{ ingresso.codigo|slice:":8"|upper }}</p>
     {% if ingresso.presente_em %}<p class="loja-status loja-status--pago">Entrada registrada em {{ ingresso.presente_em|date:"d/m/Y H:i" }}</p>
