@@ -8,13 +8,24 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from core.models import Comodo, LocalArmazenamento, NotaFiscal, NotaParcela, Produto
+from core.models import Comodo, LocalArmazenamento, NotaFiscal, NotaParcela, Organizacao, Produto
 from core.services.estoque import garantir_setores_e_locais_base
 from core.services.financeiro import resolver_mes_referencia
 from core.views.common import can_edit, setor_required
 
 from .forms import NotaFiscalForm
 from .parcelas import criar_parcelas_nota
+
+
+def _colunas_ocultas():
+    """Colunas da lista de compras que dependem de módulos desligados (índices da tabela)."""
+    ativos = Organizacao.atual().modulos_ativos
+    ocultas = []
+    if 'almoxarifado' not in ativos:
+        ocultas += [3, 4, 8]  # setor, local, "estoque?"
+    if 'financeiro' not in ativos:
+        ocultas.append(9)  # "cobrar no aluguel?"
+    return ocultas
 
 
 @setor_required(group_name='Compras', morador_view_attr='acesso_compras_visualizar', morador_edit_attr='acesso_compras_editar')
@@ -28,7 +39,7 @@ def compras(request):
         if not nota.parcelado:
             nota.quantidade_parcelas = 1
         nota.save()
-        if nota.adicionar_estoque and nota.quantidade > 0 and nota.setor_estoque and nota.local_estoque:
+        if 'almoxarifado' in Organizacao.atual().modulos_ativos and nota.adicionar_estoque and nota.quantidade > 0 and nota.setor_estoque and nota.local_estoque:
             produto, criado = Produto.objects.get_or_create(nome=nota.descricao, setor=nota.setor_estoque, local=nota.local_estoque, defaults={'descricao': nota.tipo_item or '', 'quantidade': nota.quantidade, 'estoque_minimo': 0})
             if not criado:
                 produto.quantidade += nota.quantidade
@@ -67,6 +78,7 @@ def compras(request):
         'meses_disponiveis': meses_disponiveis,
         'comodos': Comodo.objects.select_related('andar').order_by('andar__nome', 'nome'),
         'locais': LocalArmazenamento.objects.select_related('comodo').order_by('nome'),
+        'colunas_ocultas': _colunas_ocultas(),
     })
 
 

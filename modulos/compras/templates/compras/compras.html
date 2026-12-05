@@ -7,6 +7,7 @@
 {% block page_subtitle %}Notas fiscais {{ termos.do_local }} e o que entra no rateio {{ termos.do_cobranca }}.{% endblock %}
 
 {% block content %}
+<style>.col-modulo-off { display: none !important; }</style>
 <div class="wrap">
     <div class="top">
         <div>
@@ -56,13 +57,13 @@
             <label><input type="checkbox" data-col="0" checked> Item</label>
             <label><input type="checkbox" data-col="1" checked> Fornecedor</label>
             <label><input type="checkbox" data-col="2" checked> Categoria</label>
-            <label><input type="checkbox" data-col="3" checked> Setor</label>
-            <label><input type="checkbox" data-col="4" checked> Local</label>
+            <label{% if 3 in colunas_ocultas %} hidden{% endif %}><input type="checkbox" data-col="3" checked> Setor</label>
+            <label{% if 4 in colunas_ocultas %} hidden{% endif %}><input type="checkbox" data-col="4" checked> Local</label>
             <label><input type="checkbox" data-col="5" checked> Tipo</label>
             <label><input type="checkbox" data-col="6" checked> Quantidade</label>
             <label><input type="checkbox" data-col="7" checked> Qualidade</label>
-            <label><input type="checkbox" data-col="8" checked> Estoque?</label>
-            <label><input type="checkbox" data-col="9" checked> Cobrar {{ termos.no_cobranca }}?</label>
+            <label{% if 8 in colunas_ocultas %} hidden{% endif %}><input type="checkbox" data-col="8" checked> Estoque?</label>
+            <label{% if 9 in colunas_ocultas %} hidden{% endif %}><input type="checkbox" data-col="9" checked> Cobrar {{ termos.no_cobranca }}?</label>
             <label><input type="checkbox" data-col="10" checked> Parcelado</label>
             <label><input type="checkbox" data-col="11" checked> Dia compra</label>
             <label><input type="checkbox" data-col="12" checked> Mês cobrança</label>
@@ -88,11 +89,11 @@
                         <span class="th-title">Categoria</span>
                         <button class="filter-btn" type="button" data-col="2">Filtro ▼</button>
                     </th>
-                    <th>
+                    <th{% if 3 in colunas_ocultas %} class="col-modulo-off"{% endif %}>
                         <span class="th-title">Setor</span>
                         <button class="filter-btn" type="button" data-col="3">Filtro ▼</button>
                     </th>
-                    <th>
+                    <th{% if 4 in colunas_ocultas %} class="col-modulo-off"{% endif %}>
                         <span class="th-title">Local</span>
                         <button class="filter-btn" type="button" data-col="4">Filtro ▼</button>
                     </th>
@@ -108,11 +109,11 @@
                         <span class="th-title">Qualidade</span>
                         <button class="filter-btn" type="button" data-col="7">Filtro ▼</button>
                     </th>
-                    <th>
+                    <th{% if 8 in colunas_ocultas %} class="col-modulo-off"{% endif %}>
                         <span class="th-title">Estoque?</span>
                         <button class="filter-btn" type="button" data-col="8">Filtro ▼</button>
                     </th>
-                    <th>
+                    <th{% if 9 in colunas_ocultas %} class="col-modulo-off"{% endif %}>
                         <span class="th-title">Cobrar {{ termos.no_cobranca }}?</span>
                         <button class="filter-btn" type="button" data-col="9">Filtro ▼</button>
                     </th>
@@ -155,13 +156,13 @@
                     <td>{{ nota.descricao }}</td>
                     <td>{{ nota.fornecedor }}</td>
                     <td>{{ nota.categoria_compra|default:"geral" }}</td>
-                    <td>{{ nota.setor_estoque.nome|default:"-" }}</td>
-                    <td>{{ nota.local_estoque.nome|default:"-" }}</td>
+                    <td{% if 3 in colunas_ocultas %} class="col-modulo-off"{% endif %}>{{ nota.setor_estoque.nome|default:"-" }}</td>
+                    <td{% if 4 in colunas_ocultas %} class="col-modulo-off"{% endif %}>{{ nota.local_estoque.nome|default:"-" }}</td>
                     <td>{{ nota.tipo_item|default:"-" }}</td>
                     <td>{{ nota.quantidade|floatformat:2 }}</td>
                     <td>{{ nota.qualidade|default:"-" }}</td>
-                    <td>{% if nota.adicionar_estoque %}Sim{% else %}Nao{% endif %}</td>
-                    <td>{% if nota.cobrar_no_aluguel %}Sim{% else %}Nao{% endif %}</td>
+                    <td{% if 8 in colunas_ocultas %} class="col-modulo-off"{% endif %}>{% if nota.adicionar_estoque %}Sim{% else %}Nao{% endif %}</td>
+                    <td{% if 9 in colunas_ocultas %} class="col-modulo-off"{% endif %}>{% if nota.cobrar_no_aluguel %}Sim{% else %}Nao{% endif %}</td>
                     <td>{% if nota.parcelado %}Sim{% else %}Nao{% endif %}</td>
                     <td>{{ nota.data_emissao|date:"d/m/Y" }}</td>
                     <td>{% if nota.mes_cobranca %}{{ nota.mes_cobranca|date:"m/Y" }}{% else %}-{% endif %}</td>

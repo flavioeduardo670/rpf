@@ -46,6 +46,7 @@
                     <h3>Dados da festa</h3>
                     {{ evento_form.as_p }}
 
+{% if itens_formset %}
                     <h3>Bebidas e itens {{ termos.do_evento }}</h3>
                     {{ itens_formset.management_form }}
                     <div class="table-wrap">
@@ -68,6 +69,7 @@
                         </table>
                     </div>
                     <button type="button" class="btn btn-add" id="add-rock-item">Adicionar linha</button>
+{% endif %}
                     <button type="submit" class="btn btn-primary">Salvar {{ termos.evento }}</button>
                 </form>
             </details>
@@ -234,7 +236,7 @@
     </details>
 </div>
 {% if can_edit_rock %}
-<template id="rock-item-template">
+{% if itens_formset %}<template id="rock-item-template">
     <tr>
         <td>{{ itens_formset.empty_form.produto }}</td>
         <td>{{ itens_formset.empty_form.quantidade }}</td>
@@ -245,7 +247,7 @@
             <span style="display:none;">{{ itens_formset.empty_form.DELETE }}</span>
         </td>
     </tr>
-</template>
+</template>{% endif %}
 {% endif %}
 <script>
 (() => {
