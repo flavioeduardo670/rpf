@@ -1,0 +1,44 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Orçamentos{% endblock %}
+{% block page_title %}Orçamentos{% endblock %}
+{% block page_subtitle %}Festas que fazemos para clientes: monte, mande em PDF e aprove.{% endblock %}
+
+{% block content %}
+<div class="wrap app-wrap">
+    <div class="top">
+        <div class="actions">
+            <a class="btn light" href="{% url 'rock' %}">Voltar para {{ termos.Eventos }}</a>
+            {% if pode_editar %}<a class="btn btn-primary" href="{% url 'orcamento_novo' %}">Novo orçamento</a>{% endif %}
+        </div>
+    </div>
+
+    <section class="panel">
+        <div class="actions">
+            <a class="btn{% if not filtro %} btn-primary{% else %} light{% endif %}" href="?">Todos</a>
+            {% for codigo, rotulo, quantidade in filtros %}
+            <a class="btn{% if filtro == codigo %} btn-primary{% else %} light{% endif %}" href="?status={{ codigo }}">{{ rotulo }} ({{ quantidade }})</a>
+            {% endfor %}
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Nº</th><th>Festa</th><th>Cliente</th><th>Data</th><th>Total</th><th>Situação</th></tr></thead>
+                <tbody>
+                {% for o in orcamentos %}
+                <tr>
+                    <td>{{ o.numero }}</td>
+                    <td><a href="{% url 'orcamento' o.pk %}">{{ o.titulo }}</a></td>
+                    <td>{{ o.cliente_nome }}</td>
+                    <td>{{ o.data_evento|date:"d/m/Y" }}</td>
+                    <td>R$&nbsp;{{ o.total|floatformat:2 }}</td>
+                    <td>{{ o.get_status_display }}{% if o.rock_evento %} · <a href="{% url 'rock' %}?rock={{ o.rock_evento.pk }}#painel">ver festa</a>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="empty">Nenhum orçamento{% if filtro %} nesta situação{% endif %}.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -192,6 +192,7 @@
                 <li><strong>Aluguel da Casa:</strong> o valor do aluguel + a comissão (padrão 1%) sobre cada ingresso vendido.</li>
                 <li><strong>Festa de terceiros (só a plataforma):</strong> só a comissão (padrão 1%) sobre cada ingresso vendido.</li>
                 <li><strong>Aluguel de equipamento:</strong> o valor cobrado pelo aluguel (som, canhão de luz...).</li>
+                <li><strong>Festa contratada:</strong> o valor do contrato (vem do orçamento aprovado).</li>
                 <li><strong>Repasse:</strong> nas festas de terceiros o dinheiro dos ingressos entra pelo nosso PIX; o que não é comissão é de quem contratou.</li>
                 <li>A comissão, o valor do aluguel e as outras receitas são lançados em <strong>Lançar valores</strong>, em cada operação.</li>
                 <li><strong>Sem valor:</strong> operação que já aconteceu e ainda não tem aluguel, receitas nem ingressos lançados. <strong>A realizar:</strong> data futura.</li>
@@ -248,7 +249,8 @@ function lancamento() {
         nosso: { campos: ['valor_arrecadado'], valor: 'Outras receitas', ajuda: 'bar, ingressos vendidos fora do sistema…' },
         aluguel: { campos: ['organizador', 'organizador_contato', 'comissao_percentual', 'valor_arrecadado'], valor: 'Valor do aluguel da casa', ajuda: '' },
         plataforma: { campos: ['organizador', 'organizador_contato', 'comissao_percentual'], valor: null },
-        equipamento: { campos: ['organizador', 'organizador_contato', 'valor_arrecadado'], valor: 'Valor do aluguel do equipamento', ajuda: 'som, canhão de luz…' }
+        equipamento: { campos: ['organizador', 'organizador_contato', 'valor_arrecadado'], valor: 'Valor do aluguel do equipamento', ajuda: 'som, canhão de luz…' },
+        contratada: { campos: ['organizador', 'organizador_contato', 'valor_arrecadado'], valor: 'Valor do contrato', ajuda: 'festa que produzimos para um cliente' }
     };
     function numero(nome) { var v = parseFloat(form.elements[nome].value); return isNaN(v) ? 0 : v; }
     function aplicar() {

@@ -10,7 +10,8 @@
         nosso: { mostra: [], valor: 'Outras receitas (bar etc.):' },
         aluguel: { mostra: ['organizador', 'organizador_contato', 'comissao_percentual'], valor: 'Valor do aluguel da casa:' },
         plataforma: { mostra: ['organizador', 'organizador_contato', 'comissao_percentual'], valor: null },
-        equipamento: { mostra: ['organizador', 'organizador_contato'], valor: 'Valor do aluguel do equipamento:' }
+        equipamento: { mostra: ['organizador', 'organizador_contato'], valor: 'Valor do aluguel do equipamento:' },
+        contratada: { mostra: ['organizador', 'organizador_contato'], valor: 'Valor do contrato:' }
     };
     function aplicar() {
         var r = regras[tipo.value] || regras.nosso;
