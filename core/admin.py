@@ -4,7 +4,7 @@ from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.models import User
 from django import forms
 
-from core.forms import OrganizacaoForm
+from core.forms import AdminLoginComLimiteForm, OrganizacaoForm
 
 from .models import (
     SlideInicio,
@@ -323,3 +323,6 @@ class SlideInicioAdmin(admin.ModelAdmin):
     list_display = ('titulo', 'legenda', 'ordem', 'ativo')
     list_editable = ('ordem', 'ativo')
     search_fields = ('titulo', 'legenda')
+
+# /admin também avisa quando a conta está esperando por excesso de senhas erradas.
+admin.site.login_form = AdminLoginComLimiteForm

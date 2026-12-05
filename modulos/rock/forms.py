@@ -2,11 +2,13 @@
 from django import forms
 from django.db.models import F
 
-from core.forms import apply_form_config
+from core.forms import apply_form_config, SemNegativosMixin
 from core.models import IngressoRock, LoteIngressoRock, Produto, RockEvento, RockItem
 
 
-class RockEventoForm(forms.ModelForm):
+class RockEventoForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor_arrecadado',)
+
     class Meta:
         model = RockEvento
         fields = [
@@ -33,7 +35,9 @@ class RockEventoForm(forms.ModelForm):
         apply_form_config(self, 'rock_evento_form')
 
 
-class RockItemForm(forms.ModelForm):
+class RockItemForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('valor_unitario',)
+
     class Meta:
         model = RockItem
         fields = ['produto', 'quantidade', 'valor_unitario', 'observacao']
@@ -85,7 +89,9 @@ class IngressoRockForm(forms.ModelForm):
         return super().save(commit=commit)
 
 
-class LoteIngressoRockForm(forms.ModelForm):
+class LoteIngressoRockForm(SemNegativosMixin, forms.ModelForm):
+    campos_nao_negativos = ('preco',)
+
     class Meta:
         model = LoteIngressoRock
         fields = ['nome', 'quantidade_total', 'preco']
@@ -287,6 +293,10 @@ class EntrarLojaForm(forms.Form):
         cleaned = super().clean()
         email, senha = (cleaned.get('email') or '').strip().lower(), cleaned.get('senha')
         if email and senha:
+            from core.limite_login import MENSAGEM_BLOQUEIO, esta_bloqueado
+
+            if esta_bloqueado(email):
+                raise forms.ValidationError(MENSAGEM_BLOQUEIO)
             self.usuario = authenticate(self.request, username=email, password=senha)
             if self.usuario is None:
                 raise forms.ValidationError('Email ou senha incorretos.')

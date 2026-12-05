@@ -182,6 +182,14 @@ DATABASES = {
 }
 
 
+# Login com senha: depois de 10 erros seguidos a conta espera 15 minutos (core/limite_login.py).
+# O ModelBackend fica depois só para as sessões já abertas com ele continuarem valendo;
+# com a conta bloqueada o primeiro interrompe a autenticação (PermissionDenied) e ele nem roda.
+AUTHENTICATION_BACKENDS = [
+    'core.limite_login.LimiteDeTentativasBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 

@@ -14,6 +14,13 @@
         if (tipo === 'dinheiro') return Math.abs(valor) >= 10000 ? 'R$ ' + fmt.dinheiroCurto.format(valor) : 'R$ ' + fmt.inteiro.format(valor);
         return Math.abs(valor) >= 10000 ? fmt.dinheiroCurto.format(valor) : fmt.inteiro.format(valor);
     }
+    // Nomes de lotes e eventos são digitados por pessoas: viram texto, nunca HTML.
+    function esc(valor) {
+        if (Array.isArray(valor)) valor = valor.join(' ');
+        return String(valor == null ? '' : valor).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
     function el(nome, attrs, pai) {
         var n = document.createElementNS(NS, nome);
         for (var k in attrs) if (attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
@@ -68,14 +75,14 @@
         ul.className = 'rpf-grafico__legenda';
         series.forEach(function (s, i) {
             var li = document.createElement('li');
-            li.innerHTML = '<span class="rpf-grafico__marca" style="background:var(--serie-' + (i + 1) + ')"></span>' + s.nome;
+            li.innerHTML = '<span class="rpf-grafico__marca" style="background:var(--serie-' + (i + 1) + ')"></span>' + esc(s.nome);
             ul.appendChild(li);
         });
         container.insertBefore(ul, container.firstChild);
     }
     function linhaDica(cor, rotulo, valor) {
-        return '<div class="rpf-grafico__dica-linha"><span class="rpf-grafico__marca" style="background:' + cor + '"></span>' +
-            rotulo + '<strong>' + valor + '</strong></div>';
+        return '<div class="rpf-grafico__dica-linha"><span class="rpf-grafico__marca" style="background:' + esc(cor) + '"></span>' +
+            esc(rotulo) + '<strong>' + esc(valor) + '</strong></div>';
     }
     function eixoY(svg, m, largura, altura, s, tipo) {
         var g = el('g', { class: 'rpf-grafico__eixo' }, svg);
@@ -134,7 +141,7 @@
             var alvo = el('rect', { x: m.l + banda * i, y: m.t, width: banda, height: h, fill: 'transparent', tabindex: 0, class: 'rpf-grafico__alvo' }, alvos);
             function abrir() {
                 marcas.querySelectorAll('path').forEach(function (p) { p.style.opacity = p.getAttribute('data-i') == i ? 1 : 0.35; });
-                var html = '<div class="rpf-grafico__dica-titulo">' + (cfg.titulos ? cfg.titulos[i] : cat) + '</div>';
+                var html = '<div class="rpf-grafico__dica-titulo">' + esc(cfg.titulos ? cfg.titulos[i] : cat) + '</div>';
                 cfg.series.forEach(function (serie, j) { html += linhaDica('var(--serie-' + (j + 1) + ')', serie.nome, formatar(serie.valores[i], cfg.tipo)); });
                 if (cfg.extra) html += cfg.extra(i);
                 mostrarDica(container, dica, html, centros[i], m.t + h - (Math.max.apply(null, cfg.series.map(function (x) { return x.valores[i]; })) / s.teto) * h + (container.querySelector('.rpf-grafico__legenda') ? container.querySelector('.rpf-grafico__legenda').offsetHeight : 0));
@@ -187,7 +194,7 @@
             atual = i;
             guia.setAttribute('x1', xs[i]); guia.setAttribute('x2', xs[i]); guia.setAttribute('visibility', 'visible');
             ponto.setAttribute('cx', xs[i]); ponto.setAttribute('cy', ys[i]); ponto.setAttribute('visibility', 'visible');
-            var html = '<div class="rpf-grafico__dica-titulo">' + cfg.rotulos[i] + '</div>' + linhaDica('var(--serie-1)', cfg.nome || '', formatar(cfg.valores[i], cfg.tipo));
+            var html = '<div class="rpf-grafico__dica-titulo">' + esc(cfg.rotulos[i]) + '</div>' + linhaDica('var(--serie-1)', cfg.nome || '', formatar(cfg.valores[i], cfg.tipo));
             if (cfg.extra) html += cfg.extra(i);
             mostrarDica(container, dica, html, xs[i], ys[i]);
         }
@@ -226,7 +233,7 @@
                 formatar(item.valor, cfg.tipo) + (item.total ? ' de ' + formatar(item.total, cfg.tipo) : '') + pct, { class: 'rpf-grafico__rotulo-fim' });
             var alvo = el('rect', { x: 0, y: y - folga / 2, width: largura, height: alturaBarra + folga, fill: 'transparent', tabindex: 0, class: 'rpf-grafico__alvo' }, svg);
             function abrir() {
-                var html = '<div class="rpf-grafico__dica-titulo">' + item.rotulo + '</div>' + linhaDica(item.cor || 'var(--serie-1)', cfg.nome || 'Vendidos', formatar(item.valor, cfg.tipo));
+                var html = '<div class="rpf-grafico__dica-titulo">' + esc(item.rotulo) + '</div>' + linhaDica(item.cor || 'var(--serie-1)', cfg.nome || 'Vendidos', formatar(item.valor, cfg.tipo));
                 if (item.total) html += linhaDica('var(--trilho)', 'Capacidade', formatar(item.total, cfg.tipo));
                 mostrarDica(container, dica, html, rotuloL + (item.valor / maximo) * w, y);
             }
@@ -269,7 +276,7 @@
             var alvo = el('rect', { x: m.l + banda * i, y: m.t, width: banda, height: h, fill: 'transparent', tabindex: 0, class: 'rpf-grafico__alvo' }, alvos);
             function abrir() {
                 marcas.querySelectorAll('path').forEach(function (p) { p.style.opacity = p.getAttribute('data-i') == i ? 1 : 0.35; });
-                var html = '<div class="rpf-grafico__dica-titulo">' + (cfg.titulos ? cfg.titulos[i] : cat) + '</div>';
+                var html = '<div class="rpf-grafico__dica-titulo">' + esc(cfg.titulos ? cfg.titulos[i] : cat) + '</div>';
                 cfg.series.forEach(function (serie, j) { if (serie.valores[i]) html += linhaDica('var(--serie-' + (j + 1) + ')', serie.nome, formatar(serie.valores[i], cfg.tipo)); });
                 html += '<div class="rpf-grafico__dica-linha" style="border-top:1px solid #e1e1e1;margin-top:4px;padding-top:4px;">Total<strong>' + formatar(totais[i], cfg.tipo) + '</strong></div>';
                 var desloc = container.querySelector('.rpf-grafico__legenda') ? container.querySelector('.rpf-grafico__legenda').offsetHeight + 8 : 0;
