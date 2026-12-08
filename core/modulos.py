@@ -19,6 +19,7 @@ MODULOS = {
     'rock': ('{Eventos}', '{Eventos} com lotes e venda de ingressos por PIX.', False),
     'reunioes': ('Reuniões', 'Pautas, atas e plano de ação.', False),
     'calendario': ('Calendário', 'Agenda do mês, com os itens dos outros módulos.', False),
+    'melhoria': ('Melhoria contínua', 'Ideias, projetos A3/PDCA, Kaizen, Pareto, Ishikawa e aprovações.', False),
 }
 
 TODOS = list(MODULOS)
@@ -26,11 +27,12 @@ OBRIGATORIOS = {chave for chave, (_r, _d, obrigatorio) in MODULOS.items() if obr
 
 # Pacote inicial de cada segmento (a organização pode mudar no Admin).
 PADRAO_POR_SEGMENTO = {
-    'moradia': TODOS,
+    'moradia': [m for m in TODOS if m != 'melhoria'],
     'bar': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'rock', 'calendario'],
     'mercado': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'agro': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'saude': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario'],
+    'industria': ['moradores', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria'],
     'outro': ['moradores', 'financeiro', 'compras', 'calendario'],
 }
 

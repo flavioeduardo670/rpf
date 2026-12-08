@@ -30,6 +30,7 @@ urlpatterns = [
     path('reunioes/', include('modulos.reunioes.urls')),
     path('calendario/', include('modulos.calendario.urls')),
     path('os/', include('modulos.manutencao.urls')),
+    path('melhoria/', include('modulos.melhoria.urls')),
     path('rock/', include('modulos.rock.urls')),
     path('ingressos/', include('modulos.rock.urls_loja')),
     path('almoxarifado/', include('modulos.almoxarifado.urls')),

@@ -1,0 +1,78 @@
+{% extends 'melhoria/_base.html' %}
+{% block title %}Melhoria contínua{% endblock %}
+{% block page_title %}Melhoria contínua{% endblock %}
+{% block page_subtitle %}Da ideia ao ganho comprovado: fila de ideias, projetos em andamento e resultado por área.{% endblock %}
+{% block header_actions %}
+<a class="btn btn-light" href="{% url 'melhoria_ideias' %}#nova">Enviar ideia</a>
+{% if pode_editar %}<a class="btn btn-primary" href="{% url 'melhoria_novo_projeto' %}">Novo projeto</a>{% endif %}
+{% endblock %}
+{% block modulo %}
+<section class="painel-kpis" aria-label="Indicadores do programa">
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Ideias no mês</p><p class="painel-kpi__valor">{{ kpis.ideias_mes }}</p><p class="painel-kpi__nota">{{ kpis.ideias_total }} no total · {{ kpis.na_fila }} na fila</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Projetos ativos</p><p class="painel-kpi__valor">{{ kpis.ativos }}</p><p class="painel-kpi__nota">{% if kpis.atrasados %}<span class="painel-negativo">{{ kpis.atrasados }} com prazo vencido</span>{% else %}nenhum atrasado{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Ganho estimado em andamento</p><p class="painel-kpi__valor">R$ {{ kpis.ganho_estimado|floatformat:"0g" }}</p><p class="painel-kpi__nota">por ano, se os projetos ativos baterem a meta</p></div>
+    <div class="painel-kpi painel-kpi--destaque"><p class="painel-kpi__rotulo">Ganho comprovado</p><p class="painel-kpi__valor">R$ {{ kpis.ganho_real|floatformat:"0g" }}</p><p class="painel-kpi__nota">{{ kpis.concluidos }} projeto{{ kpis.concluidos|pluralize }} concluído{{ kpis.concluidos|pluralize }}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Ações atrasadas</p><p class="painel-kpi__valor {% if kpis.acoes_atrasadas %}painel-kpi__valor--negativo{% endif %}">{{ kpis.acoes_atrasadas }}</p><p class="painel-kpi__nota">do plano 5W2H de todos os projetos</p></div>
+</section>
+
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Projetos por etapa do PDCA</h2>
+        <p class="painel-card__sub">Onde cada projeto ativo está agora.</p>
+        <ol class="mc-etapas">
+            {% for e in etapas %}<li class="{% if e.total %}atual{% endif %}">{{ e.nome }}<br><span style="font-size:1.25rem">{{ e.total }}</span></li>{% endfor %}
+        </ol>
+        <h2>Funil de ideias</h2>
+        <table class="painel-tabela" data-no-enhance="true"><tbody>
+            {% for f in funil %}<tr><td>{{ f.nome }}</td><td class="num">{{ f.total }}</td></tr>{% endfor %}
+        </tbody></table>
+    </section>
+
+    <section class="painel-card">
+        <h2>Ganho por área</h2>
+        <p class="painel-card__sub">Barra clara = estimado · barra escura = comprovado (R$/ano).</p>
+        {% if areas %}
+        <div class="mc-barras-area">
+            {% for a in areas %}
+            <div class="mc-barras-area__linha">
+                <span>{{ a.nome }}</span>
+                <span class="mc-barras-area__trilho" title="Estimado R$ {{ a.estimado|floatformat:'0g' }} · Comprovado R$ {{ a.real|floatformat:'0g' }}">
+                    <span class="mc-barras-area__estimado" style="width: {{ a.pct_estimado }}%"></span>
+                    <span class="mc-barras-area__real" style="width: {{ a.pct_real }}%"></span>
+                </span>
+                <span>R$ {{ a.estimado|floatformat:"0g" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}<p class="painel-vazio">Nenhum projeto ainda.</p>{% endif %}
+    </section>
+
+    <section class="painel-card">
+        <h2>Próximas ideias da fila</h2>
+        <p class="painel-card__sub">Ordenadas pela matriz GUT (gravidade × urgência × tendência).</p>
+        {% if fila %}
+        <table class="painel-tabela" data-no-enhance="true"><tbody>
+            {% for i in fila %}
+            <tr>
+                <td><span class="mc-prioridade mc-prioridade--{{ i.faixa_prioridade }}">{{ i.prioridade }}</span></td>
+                <td>{% if pode_editar %}<a href="{% url 'melhoria_avaliar_ideia' i.pk %}">{{ i.titulo }}</a>{% else %}{{ i.titulo }}{% endif %}<br><small>{{ i.get_area_display }}</small></td>
+                <td class="num">{% if i.ganho_estimado %}R$ {{ i.ganho_estimado|floatformat:"0g" }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody></table>
+        {% else %}<p class="painel-vazio">Fila vazia.</p>{% endif %}
+    </section>
+
+    <section class="painel-card">
+        <h2>Ações atrasadas</h2>
+        <p class="painel-card__sub">Itens do 5W2H com o prazo vencido.</p>
+        {% if acoes_atrasadas %}
+        <table class="painel-tabela" data-no-enhance="true"><tbody>
+            {% for a in acoes_atrasadas %}
+            <tr class="mc-linha-atrasada"><td><a href="{{ a.projeto.get_absolute_url }}#acoes">{{ a.o_que }}</a><br><small>{{ a.projeto.codigo }} · {{ a.quem|default:'sem responsável' }}</small></td><td class="num">{{ a.quando|date:"d/m" }}</td></tr>
+            {% endfor %}
+        </tbody></table>
+        {% else %}<p class="painel-vazio">Nada atrasado. 👏</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

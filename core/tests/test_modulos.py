@@ -8,12 +8,12 @@ from django.urls import reverse
 
 from core.admin import OrganizacaoAdminForm
 from core.models import Organizacao, RockEvento
-from core.modulos import OBRIGATORIOS, TODOS, modulo_do_caminho, resolver_ativos
+from core.modulos import OBRIGATORIOS, TODOS, modulo_do_caminho, modulos_do_segmento, resolver_ativos
 
 
 class RegistroDeModulosTests(SimpleTestCase):
     def test_vazio_usa_o_pacote_do_segmento(self):
-        self.assertEqual(resolver_ativos('moradia', []), frozenset(TODOS))
+        self.assertEqual(resolver_ativos('moradia', []), frozenset(modulos_do_segmento('moradia')))
         mercado = resolver_ativos('mercado', [])
         self.assertNotIn('rock', mercado)
         self.assertNotIn('reunioes', mercado)
@@ -41,7 +41,7 @@ class ModulosDesligadosTests(TestCase):
         Organizacao.objects.update(modulos=list(modulos))
 
     def test_portao_tem_todos_os_modulos(self):
-        self.assertEqual(Organizacao.atual().modulos_ativos, frozenset(TODOS))
+        self.assertEqual(Organizacao.atual().modulos_ativos, frozenset(modulos_do_segmento('moradia')))
         response = self.client.get(reverse('home'))
         for rotulo in ('Financeiro', 'Compras', 'Almoxarifado', 'Rocks', 'Reuniões', 'Calendário'):
             self.assertContains(response, f'>{rotulo}</a>', html=False)
@@ -101,7 +101,7 @@ class AdminDeModulosTests(TestCase):
     def test_caixas_vem_marcadas_com_os_modulos_ligados(self):
         org = Organizacao.atual()
         form = OrganizacaoAdminForm(instance=org)
-        self.assertEqual(set(form.initial['modulos']), set(TODOS))
+        self.assertEqual(set(form.initial['modulos']), set(modulos_do_segmento('moradia')))
 
     def test_salvar_inclui_os_obrigatorios_na_ordem_do_registro(self):
         org = Organizacao.atual()

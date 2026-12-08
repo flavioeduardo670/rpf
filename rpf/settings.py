@@ -126,6 +126,7 @@ INSTALLED_APPS = [
     'modulos.reunioes',
     'modulos.calendario',
     'modulos.manutencao',
+    'modulos.melhoria',
     'modulos.rock',
     'modulos.almoxarifado',
     'modulos.compras',

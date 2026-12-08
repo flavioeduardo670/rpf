@@ -1,0 +1,72 @@
+{% extends 'melhoria/_base.html' %}
+{% block title %}Ideias de melhoria{% endblock %}
+{% block page_title %}Ideias de melhoria{% endblock %}
+{% block page_subtitle %}Qualquer pessoa envia. O comitê dá nota GUT, aprova ou transforma em projeto.{% endblock %}
+{% block modulo %}
+<div class="painel-grade">
+    <section class="painel-card" id="nova">
+        <h2>Enviar uma ideia</h2>
+        <p class="painel-card__sub">Conte o problema que você viu e o que faria. Números ajudam.</p>
+        <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-primary">Enviar ideia</button></form>
+    </section>
+    <section class="painel-card">
+        <h2>Como a prioridade é calculada</h2>
+        <p class="painel-card__sub">Matriz GUT: cada critério vale de 1 a 5 e a nota final é a multiplicação (1 a 125).</p>
+        <table class="painel-tabela" data-no-enhance="true"><tbody>
+            <tr><td><b>G</b>ravidade</td><td>Qual o estrago se nada for feito?</td></tr>
+            <tr><td><b>U</b>rgência</td><td>Quanto tempo dá para esperar?</td></tr>
+            <tr><td><b>T</b>endência</td><td>Fica pior com o tempo?</td></tr>
+            <tr><td><span class="mc-prioridade mc-prioridade--alta">64+</span></td><td>Alta: entra na próxima reunião do comitê</td></tr>
+            <tr><td><span class="mc-prioridade mc-prioridade--media">27+</span></td><td>Média</td></tr>
+            <tr><td><span class="mc-prioridade mc-prioridade--baixa">&lt;27</span></td><td>Baixa: pode virar Kaizen rápido da própria área</td></tr>
+        </tbody></table>
+    </section>
+</div>
+
+<section class="painel-card">
+    <form method="get" class="painel-filtros">
+        <label>Situação
+            <select name="status" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                {% for valor, rotulo in status %}<option value="{{ valor }}" {% if valor == filtro %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Ordem
+            <select name="ordem" onchange="this.form.submit()">
+                <option value="prioridade" {% if ordem != 'data' %}selected{% endif %}>Maior prioridade</option>
+                <option value="data" {% if ordem == 'data' %}selected{% endif %}>Mais recentes</option>
+            </select>
+        </label>
+        <noscript><button class="btn" type="submit">Aplicar</button></noscript>
+        <p class="painel-filtros__resumo">{{ ideias|length }} ideia{{ ideias|pluralize }}</p>
+    </form>
+    <div class="painel-tabela">
+    <table style="min-width: 760px" data-no-enhance="true">
+        <thead><tr><th>GUT</th><th>Ideia</th><th>Área</th><th>Quem enviou</th><th class="num">Ganho estimado</th><th>Situação</th><th></th></tr></thead>
+        <tbody>
+        {% for i in ideias %}
+        <tr>
+            <td><span class="mc-prioridade mc-prioridade--{{ i.faixa_prioridade }}" title="G{{ i.gravidade }} × U{{ i.urgencia }} × T{{ i.tendencia }}">{{ i.prioridade }}</span></td>
+            <td><b>{{ i.titulo }}</b><br><small>{{ i.descricao|truncatechars:110 }}</small></td>
+            <td>{{ i.get_area_display }}</td>
+            <td>{% if i.autor %}{{ i.autor.apelido|default:i.autor.nome }}{% else %}—{% endif %}<br><small>{{ i.criada_em|date:"d/m/Y" }}</small></td>
+            <td class="num">{% if i.ganho_estimado %}R$ {{ i.ganho_estimado|floatformat:"0g" }}{% else %}—{% endif %}</td>
+            <td><span class="mc-status mc-status--{{ i.status }}">{{ i.get_status_display }}</span></td>
+            <td>
+                {% if pode_editar %}
+                <a class="btn btn-light" href="{% url 'melhoria_avaliar_ideia' i.pk %}">Avaliar</a>
+                {% if i.status != 'projeto' and i.status != 'implementada' and i.status != 'reprovada' %}
+                <form method="post" action="{% url 'melhoria_ideia_para_projeto' i.pk %}" class="mc-inline">{% csrf_token %}<button type="submit" class="btn btn-secondary">Virar projeto</button></form>
+                {% endif %}
+                {% endif %}
+                {% for p in i.projetos.all %}<a href="{{ p.get_absolute_url }}">{{ p.codigo }}</a>{% endfor %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="painel-vazio">Nenhuma ideia aqui ainda.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endblock %}

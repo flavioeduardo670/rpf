@@ -75,6 +75,8 @@ class MoradorAdmin(admin.ModelAdmin):
         'acesso_rock_editar',
         'acesso_reunioes_visualizar',
         'acesso_reunioes_editar',
+        'acesso_melhoria_visualizar',
+        'acesso_melhoria_editar',
     )
 
     list_filter = (
@@ -91,6 +93,8 @@ class MoradorAdmin(admin.ModelAdmin):
         'acesso_rock_editar',
         'acesso_reunioes_visualizar',
         'acesso_reunioes_editar',
+        'acesso_melhoria_visualizar',
+        'acesso_melhoria_editar',
     )
 
     search_fields = ('nome', 'apelido', 'email')
@@ -124,6 +128,8 @@ class MoradorAdmin(admin.ModelAdmin):
                 'acesso_rock_editar',
                 'acesso_reunioes_visualizar',
                 'acesso_reunioes_editar',
+                'acesso_melhoria_visualizar',
+                'acesso_melhoria_editar',
             )
         }),
     )

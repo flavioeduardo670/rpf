@@ -29,6 +29,7 @@ class Organizacao(models.Model):
         ('mercado', 'Mercado / varejo'),
         ('agro', 'Propriedade agrícola'),
         ('saude', 'Saúde'),
+        ('industria', 'Indústria'),
         ('outro', 'Outro'),
     ]
     TEMA_CHOICES = [
@@ -400,6 +401,8 @@ class Morador(ModeloDaOrganizacao):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+    acesso_melhoria_visualizar = models.BooleanField(default=False)
+    acesso_melhoria_editar = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['ordem_hierarquia', 'nome']
@@ -433,6 +436,8 @@ class AcessoUsuario(ModeloDaOrganizacao):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+    acesso_melhoria_visualizar = models.BooleanField(default=False)
+    acesso_melhoria_editar = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('organizacao', 'user')

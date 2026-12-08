@@ -1,0 +1,23 @@
+{% extends 'melhoria/_base.html' %}
+{% block title %}Avaliar ideia{% endblock %}
+{% block page_title %}Avaliar ideia{% endblock %}
+{% block page_subtitle %}{{ ideia.titulo }}{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'melhoria_ideias' %}">Voltar</a>{% endblock %}
+{% block modulo %}
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>A ideia</h2>
+        <p class="painel-card__sub">{{ ideia.get_area_display }} · enviada por {{ ideia.autor.nome|default:'—' }} em {{ ideia.criada_em|date:"d/m/Y" }}</p>
+        <p style="white-space: pre-line">{{ ideia.descricao }}</p>
+        {% if ideia.ganho_estimado %}<p><b>Ganho estimado:</b> R$ {{ ideia.ganho_estimado|floatformat:"2g" }} por ano</p>{% endif %}
+        <p><b>Prioridade atual:</b> <span class="mc-prioridade mc-prioridade--{{ ideia.faixa_prioridade }}">{{ ideia.prioridade }}</span></p>
+    </section>
+    <section class="painel-card">
+        <h2>Parecer do comitê</h2>
+        <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-primary">Salvar avaliação</button></form>
+        {% if ideia.status != 'projeto' and ideia.status != 'implementada' %}
+        <form method="post" action="{% url 'melhoria_ideia_para_projeto' ideia.pk %}" style="margin-top:12px">{% csrf_token %}<button type="submit" class="btn btn-secondary">Transformar em projeto A3</button></form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
