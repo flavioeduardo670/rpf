@@ -129,6 +129,7 @@ INSTALLED_APPS = [
     'modulos.melhoria',
     'modulos.utilidades',
     'modulos.demanda',
+    'modulos.producao',
     'modulos.rock',
     'modulos.almoxarifado',
     'modulos.compras',

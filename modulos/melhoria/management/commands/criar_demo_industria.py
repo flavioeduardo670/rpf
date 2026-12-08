@@ -5,7 +5,8 @@ contínua sem usar informação real de nenhuma empresa.
 
     python manage.py criar_demo_industria --nome "Fábrica de Sucos (demo)"
 
-Também cria os sensores de utilidades com 7 dias de leituras e uma chave de
+Também cria 30 dias de lotes de produção com o consumo de matéria-prima, os
+sensores de utilidades com 7 dias de leituras e uma chave de
 aparelho (linha ``demo-industria-chave=`` em .dev-credentials.txt) para o
 comando simular_sensores.
 
@@ -29,6 +30,8 @@ from core.models import Morador, Organizacao, Vinculo
 from core.organizacao_atual import definir_organizacao, desfazer
 from modulos.melhoria.models import Acao, Aprovacao, Causa, Ideia, ItemPareto, Projeto
 from modulos.demanda.models import ItemPlano, Produto, Venda
+from modulos.producao.models import Consumo, ItemReceita, Linha, Lote, MateriaPrima, Receita
+from modulos.producao.simulacao import carregar as carregar_producao
 from modulos.demanda.simulacao import gerar as gerar_demanda, ultimo_mes_fechado
 from modulos.utilidades.models import Alerta, ChaveDispositivo, Leitura, Sensor
 from modulos.utilidades.servicos import registrar_leitura
@@ -65,13 +68,14 @@ class Command(BaseCommand):
         )
         token = definir_organizacao(org)
         try:
-            for modelo in (Venda, ItemPlano, Produto, Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
+            for modelo in (Consumo, Lote, ItemReceita, Receita, Linha, MateriaPrima, Venda, ItemPlano, Produto, Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
                 modelo.todas_as_organizacoes.filter(organizacao=org).delete()
             senha = opts['senha'] or self._senha_gravada() or secrets.token_urlsafe(9)
             pessoas = self._pessoas(org, senha)
             self._dados(pessoas)
             chave = self._utilidades()
             self._demanda()
+            carregar_producao(timezone.now(), operador=get_user_model().objects.filter(username='demo.operador').first())
         finally:
             desfazer(token)
         self._gravar('demo-industria-chave', chave)
@@ -120,6 +124,7 @@ class Command(BaseCommand):
                     'acesso_melhoria_visualizar': True, 'acesso_melhoria_editar': edita,
                     'acesso_utilidades_visualizar': True, 'acesso_utilidades_editar': edita,
                     'acesso_demanda_visualizar': True, 'acesso_demanda_editar': edita,
+                    'acesso_producao_visualizar': True, 'acesso_producao_editar': edita,
                     'acesso_reunioes_visualizar': True, 'acesso_manutencao_visualizar': True,
                 },
             )

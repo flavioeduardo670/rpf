@@ -32,6 +32,8 @@ ACCESS_FIELDS = [
     'acesso_utilidades_editar',
     'acesso_demanda_visualizar',
     'acesso_demanda_editar',
+    'acesso_producao_visualizar',
+    'acesso_producao_editar',
 ]
 
 
@@ -46,6 +48,7 @@ MODULOS_DE_ACESSO = [
     ('melhoria', 'melhoria', 'Melhoria contínua'),
     ('utilidades', 'utilidades', 'Utilidades'),
     ('demanda', 'demanda', 'Demanda (S&OP)'),
+    ('producao', 'producao', 'Produção'),
 ]
 
 

@@ -1,0 +1,10 @@
+{% extends 'producao/_base.html' %}
+{% block title %}Abrir lote{% endblock %}
+{% block page_title %}Abrir lote{% endblock %}
+{% block page_subtitle %}Uma linha só tem um lote em produção por vez: as balanças dela apontam nele.{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'producao' %}">Voltar</a>{% endblock %}
+{% block modulo %}
+<section class="painel-card" style="max-width:560px">
+    <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-primary">Abrir</button></form>
+</section>
+{% endblock %}

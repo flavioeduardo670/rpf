@@ -1,0 +1,19 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/ui/rpf.painel.css' %}">
+<link rel="stylesheet" href="{% static 'melhoria/melhoria.css' %}">
+<link rel="stylesheet" href="{% static 'producao/producao.css' %}">
+{% endblock %}
+{% block content %}
+<div class="wrap painel">
+    {% with n=request.resolver_match.url_name %}
+    <nav class="mc-abas" aria-label="Produção">
+        <a href="{% url 'producao' %}" {% if n == 'producao' or n == 'producao_lote' or n == 'producao_novo_lote' %}aria-current="page"{% endif %}>Painel</a>
+        {% if pode_editar %}<a href="{% url 'producao_apontamento' %}" {% if n == 'producao_apontamento' %}aria-current="page"{% endif %}>Apontar consumo</a>{% endif %}
+        <a href="{% url 'producao_receitas' %}" {% if n == 'producao_receitas' %}aria-current="page"{% endif %}>Receitas e balanças</a>
+    </nav>
+    {% endwith %}
+    {% block modulo %}{% endblock %}
+</div>
+{% endblock %}

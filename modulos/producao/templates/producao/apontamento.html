@@ -1,0 +1,30 @@
+{% extends 'producao/_base.html' %}
+{% block title %}Apontar consumo{% endblock %}
+{% block page_title %}Apontar consumo{% endblock %}
+{% block page_subtitle %}Leia o código de barras da embalagem, digite o peso e confirme.{% endblock %}
+{% block modulo %}
+<section class="painel-card pd-coletor">
+    {% if abertos %}
+    <form method="post">{% csrf_token %}
+        <label for="ap-lote">Lote</label>
+        <select id="ap-lote" name="lote" required>
+            {% for l in abertos %}<option value="{{ l.pk }}" {% if selecionado == l.pk|stringformat:"s" %}selected{% endif %}>{{ l.linha }} · {{ l.receita }} ({{ l.codigo }})</option>{% endfor %}
+        </select>
+        <label for="ap-codigo">Código da matéria-prima</label>
+        <input id="ap-codigo" name="codigo" list="ap-materias" autocomplete="off" autofocus required placeholder="leia o código de barras">
+        <datalist id="ap-materias">{% for m in materias %}<option value="{{ m.codigo }}">{{ m.nome }} ({{ m.unidade }})</option>{% endfor %}</datalist>
+        <label for="ap-qtd">Quantidade</label>
+        <input id="ap-qtd" name="quantidade" inputmode="decimal" autocomplete="off" required placeholder="ex.: 25,0">
+        <button type="submit" class="btn btn-primary">Registrar</button>
+    </form>
+    <script>
+    // O leitor de código de barras "digita" o código e manda Enter: passa para o peso em vez de enviar.
+    document.getElementById('ap-codigo').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('ap-qtd').focus(); }
+    });
+    </script>
+    {% else %}
+    <p class="painel-vazio">Nenhum lote em produção. <a href="{% url 'producao_novo_lote' %}">Abra um lote</a> primeiro.</p>
+    {% endif %}
+</section>
+{% endblock %}

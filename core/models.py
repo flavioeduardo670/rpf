@@ -407,6 +407,8 @@ class Morador(ModeloDaOrganizacao):
     acesso_utilidades_editar = models.BooleanField(default=False)
     acesso_demanda_visualizar = models.BooleanField(default=False)
     acesso_demanda_editar = models.BooleanField(default=False)
+    acesso_producao_visualizar = models.BooleanField(default=False)
+    acesso_producao_editar = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['ordem_hierarquia', 'nome']
@@ -446,6 +448,8 @@ class AcessoUsuario(ModeloDaOrganizacao):
     acesso_utilidades_editar = models.BooleanField(default=False)
     acesso_demanda_visualizar = models.BooleanField(default=False)
     acesso_demanda_editar = models.BooleanField(default=False)
+    acesso_producao_visualizar = models.BooleanField(default=False)
+    acesso_producao_editar = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('organizacao', 'user')
