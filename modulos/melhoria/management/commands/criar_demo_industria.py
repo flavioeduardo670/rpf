@@ -5,6 +5,10 @@ contínua sem usar informação real de nenhuma empresa.
 
     python manage.py criar_demo_industria --nome "Fábrica de Sucos (demo)"
 
+Também cria os sensores de utilidades com 7 dias de leituras e uma chave de
+aparelho (linha ``demo-industria-chave=`` em .dev-credentials.txt) para o
+comando simular_sensores.
+
 Logins criados (mesma senha): ``demo.gestora`` (gestora, aprova etapas) e
 ``demo.operador`` (só envia ideias e vê). A senha vem de ``--senha`` ou é
 gerada e gravada em ``.dev-credentials.txt`` (fora do git).
@@ -24,6 +28,9 @@ from django.utils import timezone
 from core.models import Morador, Organizacao, Vinculo
 from core.organizacao_atual import definir_organizacao, desfazer
 from modulos.melhoria.models import Acao, Aprovacao, Causa, Ideia, ItemPareto, Projeto
+from modulos.utilidades.models import Alerta, ChaveDispositivo, Leitura, Sensor
+from modulos.utilidades.servicos import registrar_leitura
+from modulos.utilidades.simulacao import PERFIS, historico
 
 SLUG = 'demo-industria'
 
@@ -56,15 +63,17 @@ class Command(BaseCommand):
         )
         token = definir_organizacao(org)
         try:
-            for modelo in (Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
+            for modelo in (Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
                 modelo.todas_as_organizacoes.filter(organizacao=org).delete()
             senha = opts['senha'] or self._senha_gravada() or secrets.token_urlsafe(9)
             pessoas = self._pessoas(org, senha)
             self._dados(pessoas)
+            chave = self._utilidades()
         finally:
             desfazer(token)
+        self._gravar('demo-industria-chave', chave)
         if not opts['senha']:
-            self._gravar_senha(senha)
+            self._gravar('demo-industria', senha)
         self.stdout.write(self.style.SUCCESS(
             f'Demonstração pronta: {org.nome}. Logins demo.gestora e demo.operador; '
             f'senha em .dev-credentials.txt' if not opts['senha'] else f'Demonstração pronta: {org.nome}.'
@@ -82,10 +91,10 @@ class Command(BaseCommand):
                     return linha.split('=', 1)[1].strip()
         return ''
 
-    def _gravar_senha(self, senha):
+    def _gravar(self, nome, valor):
         arquivo = self._arquivo()
         linhas = arquivo.read_text(encoding='utf-8').splitlines() if arquivo.exists() else []
-        linhas = [l for l in linhas if not l.startswith('demo-industria=')] + [f'demo-industria={senha}']
+        linhas = [l for l in linhas if not l.startswith(f'{nome}=')] + [f'{nome}={valor}']
         arquivo.write_text('\n'.join(linhas) + '\n', encoding='utf-8')
 
     # --- pessoas -------------------------------------------------------------------
@@ -106,6 +115,7 @@ class Command(BaseCommand):
                 defaults={
                     'user': user, 'apelido': apelido, 'funcoes': funcao, 'ordem_hierarquia': ordem, 'ativo': True,
                     'acesso_melhoria_visualizar': True, 'acesso_melhoria_editar': edita,
+                    'acesso_utilidades_visualizar': True, 'acesso_utilidades_editar': edita,
                     'acesso_reunioes_visualizar': True, 'acesso_manutencao_visualizar': True,
                 },
             )
@@ -248,3 +258,24 @@ class Command(BaseCommand):
             valor_atual=Decimal('2.5'), ganho_estimado=Decimal('10000'), ganho_real=Decimal('12000'),
             verificacao='Tempo médio caiu de 14 para 2,5 minutos.', padronizacao='Auditoria 5S mensal com nota no painel.',
         )
+
+    # --- utilidades: sensores com 7 dias de leituras ------------------------------
+    def _utilidades(self):
+        sensores = {}
+        for codigo, nome, sistema, grandeza, local, minimo, maximo, *_resto, sem_sinal in PERFIS:
+            sensores[codigo] = Sensor.objects.create(
+                codigo=codigo, nome=nome, sistema=sistema, grandeza=grandeza, local=local,
+                limite_min=None if minimo is None else Decimal(str(minimo)),
+                limite_max=None if maximo is None else Decimal(str(maximo)),
+                minutos_sem_sinal=sem_sinal,
+            )
+        fim = timezone.localtime()
+        for codigo, momento, valor in historico(fim - timedelta(days=7), fim):
+            registrar_leitura(sensores[codigo], Decimal(str(valor)), momento)
+        primeiro = Alerta.objects.filter(sensor__codigo='cloro-reservatorio').order_by('inicio').first()
+        if primeiro:
+            primeiro.status = 'encerrado'
+            primeiro.observacao = 'Reposição manual de hipoclorito pelo operador da madrugada.'
+            primeiro.save(update_fields=['status', 'observacao'])
+        _registro, chave = ChaveDispositivo.gerar('Gateway da casa de utilidades (simulador)')
+        return chave

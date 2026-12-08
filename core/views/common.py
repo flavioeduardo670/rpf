@@ -62,6 +62,7 @@ GRUPO_POR_MODULO = {
     'rock': 'Rock',
     'reunioes': 'Reunioes',
     'melhoria': 'Melhoria',
+    'utilidades': 'Utilidades',
 }
 
 

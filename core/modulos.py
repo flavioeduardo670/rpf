@@ -20,6 +20,7 @@ MODULOS = {
     'reunioes': ('Reuniões', 'Pautas, atas e plano de ação.', False),
     'calendario': ('Calendário', 'Agenda do mês, com os itens dos outros módulos.', False),
     'melhoria': ('Melhoria contínua', 'Ideias, projetos A3/PDCA, Kaizen, Pareto, Ishikawa e aprovações.', False),
+    'utilidades': ('Utilidades', 'Sensores de água, vapor, ar comprimido e energia, com limites e alertas.', False),
 }
 
 TODOS = list(MODULOS)
@@ -27,18 +28,18 @@ OBRIGATORIOS = {chave for chave, (_r, _d, obrigatorio) in MODULOS.items() if obr
 
 # Pacote inicial de cada segmento (a organização pode mudar no Admin).
 PADRAO_POR_SEGMENTO = {
-    'moradia': [m for m in TODOS if m != 'melhoria'],
+    'moradia': [m for m in TODOS if m not in ('melhoria', 'utilidades')],
     'bar': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'rock', 'calendario'],
     'mercado': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'agro': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'saude': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario'],
-    'industria': ['moradores', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria'],
+    'industria': ['moradores', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria', 'utilidades'],
     'outro': ['moradores', 'financeiro', 'compras', 'calendario'],
 }
 
 # Endereços que continuam abertos mesmo com o módulo desligado: notificações
 # do Mercado Pago chegam por eles e não podem ser perdidas.
-CAMINHOS_LIVRES = ('/rock/pix/webhook/', '/financeiro/pix/webhook/')
+CAMINHOS_LIVRES = ('/rock/pix/webhook/', '/financeiro/pix/webhook/', '/utilidades/api/')
 
 
 def modulos_do_segmento(segmento):

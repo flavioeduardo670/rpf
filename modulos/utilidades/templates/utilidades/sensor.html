@@ -1,0 +1,41 @@
+{% extends 'utilidades/_base.html' %}
+{% block title %}{{ sensor.nome }}{% endblock %}
+{% block page_title %}{{ sensor.nome }}{% endblock %}
+{% block page_subtitle %}{{ sensor.get_sistema_display }} · {{ sensor.local|default:'sem local' }} · código {{ sensor.codigo }} · faixa {{ sensor.faixa_texto }}{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'utilidades' %}">Voltar</a>{% if pode_editar %}<a class="btn btn-light" href="{% url 'utilidades_editar_sensor' sensor.pk %}">Editar sensor</a>{% endif %}{% endblock %}
+{% block modulo %}
+<section class="painel-kpis">
+    <div class="painel-kpi painel-kpi--destaque"><p class="painel-kpi__rotulo">Agora</p><p class="painel-kpi__valor {% if sensor.situacao != 'ok' %}painel-kpi__valor--negativo{% endif %}">{% if sensor.ultimo_valor is not None %}{{ sensor.ultimo_valor|floatformat:"-2" }} {{ sensor.unidade }}{% else %}—{% endif %}</p><p class="painel-kpi__nota">{% if sensor.ultima_leitura_em %}às {{ sensor.ultima_leitura_em|date:"d/m H:i" }}{% else %}nenhuma leitura{% endif %}</p></div>
+    {% if estatisticas %}
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Média no período</p><p class="painel-kpi__valor">{{ estatisticas.media|floatformat:2 }}</p><p class="painel-kpi__nota">mín {{ estatisticas.minimo|floatformat:2 }} · máx {{ estatisticas.maximo|floatformat:2 }}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Dentro da faixa</p><p class="painel-kpi__valor">{{ estatisticas.pct_dentro|floatformat:1 }}%</p><p class="painel-kpi__nota">{{ estatisticas.fora }} de {{ estatisticas.leituras }} leituras fora</p></div>
+    {% endif %}
+</section>
+
+<section class="painel-card" style="margin-bottom:16px">
+    <div class="painel-foco__topo" style="margin-bottom:8px">
+        <h2>Leituras</h2>
+        <nav class="ut-periodos" aria-label="Período">{% for p in periodos %}<a href="?periodo={{ p }}" {% if p == periodo %}aria-current="page"{% endif %}>{{ p }}</a>{% endfor %}</nav>
+    </div>
+    <p class="painel-card__sub">Faixa verde = aceitável. Pontos vermelhos = leituras fora da faixa.</p>
+    {% if grafico %}{{ grafico }}{% else %}<p class="painel-vazio">Nenhuma leitura neste período.</p>{% endif %}
+</section>
+
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Alertas deste sensor</h2>
+        {% for a in alertas %}
+        <div class="ut-alerta"><span class="ut-selo ut-selo--{{ a.status }}">{{ a.get_status_display }}</span> {{ a.get_tipo_display }} · {{ a.inicio|date:"d/m H:i" }}{% if a.fim %} → {{ a.fim|date:"H:i" }}{% else %} (em curso){% endif %} · pior {{ a.valor_extremo|floatformat:"-2" }}{% if a.ideia %} · <a href="{% url 'melhoria_ideias' %}">ideia de melhoria</a>{% endif %}</div>
+        {% empty %}<p class="painel-vazio">Nenhum alerta.</p>{% endfor %}
+    </section>
+    <section class="painel-card">
+        <h2>Últimas leituras</h2>
+        {% if pode_editar %}
+        <form method="post" class="mc-form-linha" style="margin:0 0 12px">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-secondary">Registrar leitura manual</button></form>
+        {% endif %}
+        <table class="painel-tabela" data-no-enhance="true"><tbody>
+            {% for l in leituras %}<tr {% if l.fora_da_faixa %}class="mc-linha-atrasada"{% endif %}><td>{{ l.em|date:"d/m H:i:s" }}</td><td class="num">{{ l.valor|floatformat:"-3" }} {{ sensor.unidade }}</td></tr>{% endfor %}
+        </tbody></table>
+    </section>
+</div>
+{% endblock %}

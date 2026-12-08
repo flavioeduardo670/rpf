@@ -28,6 +28,8 @@ ACCESS_FIELDS = [
     'acesso_reunioes_editar',
     'acesso_melhoria_visualizar',
     'acesso_melhoria_editar',
+    'acesso_utilidades_visualizar',
+    'acesso_utilidades_editar',
 ]
 
 
@@ -40,6 +42,7 @@ MODULOS_DE_ACESSO = [
     ('rock', 'rock', '{Eventos}'),
     ('reunioes', 'reunioes', 'Reuniões'),
     ('melhoria', 'melhoria', 'Melhoria contínua'),
+    ('utilidades', 'utilidades', 'Utilidades'),
 ]
 
 
