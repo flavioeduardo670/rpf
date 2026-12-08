@@ -1,0 +1,63 @@
+{% extends 'financas/_base.html' %}
+{% block title %}{{ centro }}{% endblock %}
+{% block page_title %}{{ centro }}{% endblock %}
+{% block page_subtitle %}{{ centro.get_tipo_display }}{% if centro.pai %} · dentro de {{ centro.pai }}{% endif %}{% if centro.responsavel %} · responsável {{ centro.responsavel.get_full_name|default:centro.responsavel.username }}, aprova compras até R$ {{ centro.limite_aprovacao|floatformat:"2g" }}{% endif %}{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'financas_centros' %}?mes={{ mes|date:'Y-m' }}">Voltar</a>{% endblock %}
+{% block modulo %}
+<form class="painel-filtros" method="get"><label>Mês<input type="month" name="mes" value="{{ mes|date:'Y-m' }}"></label><button type="submit" class="btn btn-secondary">Ver</button>
+{% if filhos %}<p class="painel-filtros__resumo">Inclui: {% for f in filhos %}<a href="{{ f.get_absolute_url }}?mes={{ mes|date:'Y-m' }}">{{ f.nome }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</form>
+
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Orçado × realizado por conta</h2>
+    {% if linhas %}
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Conta</th><th class="fn-num">Realizado {{ mes|date:"M/y" }}</th><th class="fn-num">Orçado {{ mes|date:"M/y" }}</th><th class="fn-num">Realizado no ano</th><th class="fn-num">Orçado no ano</th><th class="fn-num">Diferença no ano</th></tr></thead>
+        <tbody>{% for l in linhas %}<tr>
+            <td>{{ l.conta }}</td>
+            <td class="fn-num">R$ {{ l.real_mes|floatformat:"0g" }}</td><td class="fn-num">R$ {{ l.orc_mes|floatformat:"0g" }}</td>
+            <td class="fn-num">R$ {{ l.real_ano|floatformat:"0g" }}</td><td class="fn-num">R$ {{ l.orc_ano|floatformat:"0g" }}</td>
+            <td class="fn-num">{% if l.conta.eh_receita %}—{% elif l.real_ano > l.orc_ano %}<span class="fn-neg">acima</span>{% else %}<span class="fn-pos">dentro</span>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="painel-vazio">Sem gastos nem orçamento neste período.</p>{% endif %}
+    {% if pode_editar %}
+    <details><summary>Definir orçamento deste centro</summary>
+        <form method="post">{% csrf_token %}<div class="fn-form-grade">{{ form.as_p }}</div><p><button type="submit" class="btn btn-primary">Gravar orçamento</button></p></form>
+    </details>
+    {% endif %}
+</section>
+
+<div class="painel-grade">
+    {% if linhas_producao is not None %}
+    <section class="painel-card">
+        <h2>Produção</h2>
+        {% if linhas_producao %}
+        <p class="painel-card__sub">Linhas ligadas a este centro: {% for l in linhas_producao %}{{ l.nome }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+        <p>Perda de matéria-prima além da receita nos últimos 30 dias: <b class="{% if desvio > 0 %}fn-neg{% endif %}">R$ {{ desvio|default:0|floatformat:"2g" }}</b>. <a href="{% url 'producao' %}">Ver no painel de produção</a></p>
+        {% else %}<p class="painel-vazio">Nenhuma linha de produção ligada a este centro.</p>{% endif %}
+    </section>
+    {% endif %}
+    {% if projetos is not None %}
+    <section class="painel-card">
+        <h2>Projetos de melhoria</h2>
+        {% if projetos %}
+        <table class="painel-tabela" data-no-enhance="true"><tbody>{% for p in projetos %}<tr><td><a href="{{ p.get_absolute_url }}">{{ p.titulo }}</a></td><td>{{ p.get_etapa_display }}</td><td class="fn-num fn-pos">R$ {{ p.ganho_estimado|floatformat:"0g" }}/ano</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="painel-vazio">Nenhum projeto ligado a este centro.</p>{% endif %}
+    </section>
+    {% endif %}
+    {% if requisicoes is not None %}
+    <section class="painel-card">
+        <h2>Compras em andamento</h2>
+        {% if requisicoes %}
+        <table class="painel-tabela" data-no-enhance="true"><tbody>{% for r in requisicoes %}<tr><td><a href="{{ r.get_absolute_url }}">{{ r.numero }}</a></td><td>{{ r.justificativa|truncatechars:50 }}</td><td>{{ r.get_status_display }}</td><td class="fn-num">R$ {{ r.valor_estimado|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="painel-vazio">Nenhuma requisição aberta.</p>{% endif %}
+    </section>
+    {% endif %}
+    <section class="painel-card">
+        <h2>Últimos lançamentos</h2>
+        {% if titulos %}
+        <table class="painel-tabela" data-no-enhance="true"><tbody>{% for t in titulos %}<tr><td>{{ t.competencia|date:"m/Y" }}</td><td><a href="{{ t.get_absolute_url }}">{{ t.descricao|truncatechars:48 }}</a></td><td class="fn-num">R$ {{ t.valor|floatformat:"2g" }}</td><td>{% include 'financas/_selo_titulo.html' %}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="painel-vazio">Nada lançado ainda.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

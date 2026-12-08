@@ -37,6 +37,8 @@ class MateriaPrima(ModeloDaOrganizacao):
 class Linha(ModeloDaOrganizacao):
     codigo = models.SlugField(max_length=40, help_text='Usado pelas balanças da linha. Ex.: linha-200.')
     nome = models.CharField(max_length=80)
+    centro_custo = models.ForeignKey('financas.CentroCusto', on_delete=models.SET_NULL, null=True, blank=True, related_name='linhas_producao',
+                                     verbose_name='Centro de custo', help_text='Para onde vai o custo do desvio de matéria-prima.')
 
     class Meta:
         ordering = ['nome']

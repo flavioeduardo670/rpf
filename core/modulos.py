@@ -23,6 +23,8 @@ MODULOS = {
     'utilidades': ('Utilidades', 'Sensores de água, vapor, ar comprimido e energia, com limites e alertas.', False),
     'demanda': ('Demanda (S&OP)', 'Plano de vendas, revisões, WMAPE, aderência e previsão estatística por produto.', False),
     'producao': ('Produção', 'Receitas, lotes e consumo de matéria-prima previsto × real, com balanças e coletores.', False),
+    'financas': ('Financeiro (indústria)', 'Centros de custo, plano de contas, contas a pagar e receber, fluxo de caixa, DRE e orçado × realizado.', False),
+    'suprimentos': ('Compras (indústria)', 'Requisição com centro de custo, aprovação, mapa de cotação, pedido e recebimento.', False),
 }
 
 TODOS = list(MODULOS)
@@ -30,12 +32,12 @@ OBRIGATORIOS = {chave for chave, (_r, _d, obrigatorio) in MODULOS.items() if obr
 
 # Pacote inicial de cada segmento (a organização pode mudar no Admin).
 PADRAO_POR_SEGMENTO = {
-    'moradia': [m for m in TODOS if m not in ('melhoria', 'utilidades', 'demanda', 'producao')],
+    'moradia': [m for m in TODOS if m not in ('melhoria', 'utilidades', 'demanda', 'producao', 'financas', 'suprimentos')],
     'bar': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'rock', 'calendario'],
     'mercado': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'agro': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'saude': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario'],
-    'industria': ['moradores', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria', 'utilidades', 'demanda', 'producao'],
+    'industria': ['moradores', 'financas', 'suprimentos', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria', 'utilidades', 'demanda', 'producao'],
     'outro': ['moradores', 'financeiro', 'compras', 'calendario'],
 }
 

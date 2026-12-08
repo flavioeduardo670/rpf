@@ -39,3 +39,7 @@ gestãorpf.txt
 Thumbs.db
 
 .dev-credentials.txt
+
+# Firmware IoT: senha do Wi-Fi e chave do aparelho
+iot/firmware/*/config.h
+iot/gateway-raspberry/gateway.toml

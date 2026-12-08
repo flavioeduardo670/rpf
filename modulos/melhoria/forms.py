@@ -31,7 +31,7 @@ class ProjetoForm(forms.ModelForm):
     class Meta:
         model = Projeto
         fields = [
-            'titulo', 'metodo', 'area', 'lider', 'inicio', 'prazo',
+            'titulo', 'metodo', 'area', 'centro_custo', 'lider', 'inicio', 'prazo',
             'contexto', 'situacao_atual', 'indicador', 'unidade', 'valor_inicial', 'valor_meta', 'valor_atual',
             'verificacao', 'padronizacao', 'ganho_estimado', 'ganho_real',
         ]
@@ -44,6 +44,7 @@ class ProjetoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['lider'].queryset = Morador.objects.filter(ativo=True)
+        self.fields['centro_custo'].queryset = self.fields['centro_custo'].queryset.filter(ativo=True)
 
 
 class ItemParetoForm(forms.ModelForm):

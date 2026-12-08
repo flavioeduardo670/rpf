@@ -65,6 +65,8 @@ GRUPO_POR_MODULO = {
     'utilidades': 'Utilidades',
     'demanda': 'Demanda',
     'producao': 'Producao',
+    'financas': 'Financas',
+    'suprimentos': 'Suprimentos',
 }
 
 

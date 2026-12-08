@@ -1,0 +1,26 @@
+{% extends 'financas/_base.html' %}
+{% block title %}Novo lançamento{% endblock %}
+{% block page_title %}Novo lançamento{% endblock %}
+{% block page_subtitle %}Compras de fornecedor entram sozinhas pelo recebimento do pedido; aqui vão os demais (energia, folha, impostos, vendas).{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'financas_titulos' %}">Voltar</a>{% endblock %}
+{% block modulo %}
+<form method="post">{% csrf_token %}
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Dados do título</h2>
+    <div class="fn-form-grade">{{ form.as_p }}</div>
+</section>
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Rateio por centro de custo</h2>
+    <p class="painel-card__sub">Divida o valor entre os centros que usam o gasto. A soma precisa dar 100%. O rateio vale para todas as parcelas.</p>
+    {{ rateios.management_form }}
+    {% for r in rateios %}
+    <div class="fn-rateio">
+        <div><label for="{{ r.centro.id_for_label }}">Centro de custo</label>{{ r.centro }}</div>
+        <div><label for="{{ r.conta.id_for_label }}">Conta</label>{{ r.conta }}</div>
+        <div><label for="{{ r.percentual.id_for_label }}">%</label>{{ r.percentual }}</div>
+    </div>
+    {% endfor %}
+</section>
+<button type="submit" class="btn btn-primary">Lançar</button>
+</form>
+{% endblock %}

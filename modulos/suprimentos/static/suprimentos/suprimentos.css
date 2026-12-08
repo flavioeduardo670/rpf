@@ -1,0 +1,30 @@
+/* Compras (indústria): etapas da requisição, mapa de cotação e selos. */
+.sp-etapas { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 18px; counter-reset: etapa; }
+.sp-etapas li { counter-increment: etapa; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--cinza-fundo); color: var(--cinza-texto); font-size: .8125rem; font-weight: 700; }
+.sp-etapas li::before { content: counter(etapa); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; font-size: .75rem; }
+.sp-etapas li.feita { background: var(--verde-fundo); color: var(--verde); }
+.sp-etapas li.feita::before { content: "✓"; }
+.sp-etapas li.atual { background: var(--amarelo, #e8702a); color: #fff; }
+.sp-etapas li.atual::before { color: var(--preto); }
+.sp-selo { display: inline-block; font-size: .6875rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; background: var(--cinza-fundo); color: var(--cinza-texto); }
+.sp-selo--aguardando, .sp-selo--urgente { background: #fff1e6; color: #a5470f; }
+.sp-selo--aprovada, .sp-selo--pedido { background: #e8f0fb; color: #1d4f91; }
+.sp-selo--recebida { background: var(--verde-fundo); color: var(--verde); }
+.sp-selo--reprovada, .sp-selo--parada, .sp-selo--atrasado { background: var(--vermelho-fundo); color: var(--vermelho); }
+.sp-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp-mapa td.sp-menor { background: var(--verde-fundo); font-weight: 800; color: var(--verde); }
+.sp-mapa th.sp-melhor, .sp-mapa td.sp-melhor { box-shadow: inset 0 3px 0 var(--verde); }
+.sp-mapa tfoot td { font-weight: 800; }
+.sp-item { display: grid; grid-template-columns: 1.4fr 1.6fr 100px 70px 110px; gap: 8px; align-items: end; margin-bottom: 8px; }
+.sp-item--sem-mp { grid-template-columns: 2fr 100px 70px 110px; }
+.sp-item label { font-size: .75rem; font-weight: 700; color: var(--cinza-texto); }
+.sp-item input, .sp-item select { width: 100%; box-sizing: border-box; }
+.sp-form-grade { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.sp-form-grade p { margin: 0; }
+.sp-form-grade input, .sp-form-grade select, .sp-form-grade textarea { width: 100%; box-sizing: border-box; }
+.sp-ranking { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap: 6px 10px; align-items: center; font-size: .875rem; }
+.sp-ranking span.trilho { background: var(--cinza-fundo); border-radius: 4px; height: 10px; overflow: hidden; }
+.sp-ranking span.barra { display: block; height: 100%; background: var(--amarelo, #e8702a); }
+@media (max-width: 760px) { .sp-item, .sp-item--sem-mp { grid-template-columns: 1fr 1fr; } }
+.painel-card { overflow-x: auto; }
+.painel-tabela table.sp-mapa { min-width: 560px; width: 100%; }

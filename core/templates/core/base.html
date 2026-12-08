@@ -39,10 +39,10 @@
     <script defer src="{% static 'core/ui/rpf.shell.js' %}"></script>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="{{ tema.classe_corpo }}">
+<body class="{{ tema.classe_corpo }}{% if tema.lateral %} com-lateral{% endif %}">
     {% if momento_rock and user.is_authenticated %}{% include 'core/partials/faixa_rock.html' with interno=True %}{% endif %}
     <div class="rpf-shell">
-        {% include 'core/partials/topo.html' %}
+        {% if tema.lateral %}{% include 'core/partials/lateral.html' %}{% else %}{% include 'core/partials/topo.html' %}{% endif %}
         <main class="rpf-principal" id="conteudo">
             {% block cabecalho %}
             <header class="rpf-cabecalho">

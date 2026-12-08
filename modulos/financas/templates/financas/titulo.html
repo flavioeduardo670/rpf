@@ -1,0 +1,34 @@
+{% extends 'financas/_base.html' %}
+{% block title %}{{ titulo.descricao }}{% endblock %}
+{% block page_title %}{{ titulo.descricao }}{% endblock %}
+{% block page_subtitle %}{{ titulo.get_tipo_display }}{% if titulo.parcela %} · parcela {{ titulo.parcela }}{% endif %}{% if titulo.parceiro %} · {{ titulo.parceiro }}{% endif %}{% if titulo.documento %} · documento {{ titulo.documento }}{% endif %}{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'financas_titulos' %}">Voltar</a>{% endblock %}
+{% block modulo %}
+<section class="painel-kpis">
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Valor</p><p class="painel-kpi__valor">R$ {{ titulo.valor|floatformat:"2g" }}</p><p class="painel-kpi__nota">competência {{ titulo.competencia|date:"m/Y" }}</p></div>
+    <div class="painel-kpi {% if titulo.situacao == 'vencido' %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Vencimento</p><p class="painel-kpi__valor {% if titulo.situacao == 'vencido' %}painel-kpi__valor--negativo{% endif %}">{{ titulo.vencimento|date:"d/m/Y" }}</p><p class="painel-kpi__nota">{% include 'financas/_selo_titulo.html' with t=titulo %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Saldo</p><p class="painel-kpi__valor">R$ {{ titulo.saldo|floatformat:"2g" }}</p><p class="painel-kpi__nota">{{ titulo.get_origem_display }}{% if titulo.pedido %} · <a href="{{ titulo.pedido.get_absolute_url }}">{{ titulo.pedido.numero }}</a>{% endif %}</p></div>
+</section>
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Rateio</h2>
+        <table class="painel-tabela" data-no-enhance="true">
+            <thead><tr><th>Centro de custo</th><th>Conta</th><th class="fn-num">Valor</th></tr></thead>
+            <tbody>{% for r in rateios %}<tr><td><a href="{{ r.centro.get_absolute_url }}">{{ r.centro }}</a></td><td>{{ r.conta }}</td><td class="fn-num">R$ {{ r.valor|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </section>
+    <section class="painel-card">
+        <h2>{% if titulo.tipo == 'pagar' %}Pagamentos{% else %}Recebimentos{% endif %}</h2>
+        {% if baixas %}
+        <table class="painel-tabela" data-no-enhance="true">
+            <tbody>{% for b in baixas %}<tr><td>{{ b.data|date:"d/m/Y" }}</td><td>{{ b.conta_bancaria }}</td><td class="fn-num">R$ {{ b.valor|floatformat:"2g" }}</td><td>{{ b.observacao }}</td></tr>{% endfor %}</tbody>
+        </table>
+        {% else %}<p class="painel-vazio">Nenhum ainda.</p>{% endif %}
+        {% if pode_editar and titulo.status == 'aberto' %}
+        <form method="post" action="{% url 'financas_baixar' titulo.pk %}">{% csrf_token %}<div class="fn-form-grade">{{ form.as_p }}</div>
+            <p><button type="submit" class="btn btn-primary">{% if titulo.tipo == 'pagar' %}Registrar pagamento{% else %}Registrar recebimento{% endif %}</button></p></form>
+        {% if not baixas %}<form method="post" action="{% url 'financas_cancelar' titulo.pk %}">{% csrf_token %}<button type="submit" class="btn btn-light">Cancelar título</button></form>{% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

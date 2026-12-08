@@ -28,3 +28,4 @@
 .pd-coletor button { width: 100%; font-size: 1.125rem; padding: 14px; margin-top: 16px; }
 .pd-receita { margin-bottom: 16px; }
 .pd-receita h2 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.painel-card { overflow-x: auto; }

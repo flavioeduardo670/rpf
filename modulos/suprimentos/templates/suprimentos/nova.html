@@ -1,0 +1,27 @@
+{% extends 'suprimentos/_base.html' %}
+{% block title %}Pedir compra{% endblock %}
+{% block page_title %}Pedir compra{% endblock %}
+{% block page_subtitle %}Diga o que precisa, para qual centro de custo e por quê. A aprovação vai para o responsável do centro, dentro da alçada dele.{% endblock %}
+{% block modulo %}
+<form method="post">{% csrf_token %}
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Para onde vai o gasto</h2>
+    <div class="sp-form-grade">{{ form.as_p }}</div>
+</section>
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Itens</h2>
+    <p class="painel-card__sub">{% if itens.forms.0.materia_prima %}Escolha a matéria-prima quando for insumo de receita: o preço que vier no pedido passa a ser o custo usado na produção.{% else %}Até 5 itens por requisição.{% endif %}</p>
+    {{ itens.management_form }}{{ itens.non_form_errors }}
+    {% for f in itens %}
+    <div class="sp-item {% if not f.materia_prima %}sp-item--sem-mp{% endif %}">
+        {% if f.materia_prima %}<div><label for="{{ f.materia_prima.id_for_label }}">Matéria-prima</label>{{ f.materia_prima }}</div>{% endif %}
+        <div><label for="{{ f.descricao.id_for_label }}">Item</label>{{ f.descricao }}</div>
+        <div><label for="{{ f.quantidade.id_for_label }}">Quantidade</label>{{ f.quantidade }}{{ f.quantidade.errors }}</div>
+        <div><label for="{{ f.unidade.id_for_label }}">Unid.</label>{{ f.unidade }}</div>
+        <div><label for="{{ f.preco_estimado.id_for_label }}">Preço estimado</label>{{ f.preco_estimado }}</div>
+    </div>
+    {% endfor %}
+</section>
+<button type="submit" class="btn btn-primary">Enviar para aprovação</button>
+</form>
+{% endblock %}

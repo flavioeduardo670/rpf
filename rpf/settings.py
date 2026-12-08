@@ -130,6 +130,8 @@ INSTALLED_APPS = [
     'modulos.utilidades',
     'modulos.demanda',
     'modulos.producao',
+    'modulos.financas',
+    'modulos.suprimentos',
     'modulos.rock',
     'modulos.almoxarifado',
     'modulos.compras',

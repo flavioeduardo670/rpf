@@ -1,0 +1,1 @@
+<span class="fn-selo fn-selo--{{ t.situacao }}">{% if t.situacao == 'pago' %}quitado{% elif t.situacao == 'vencido' %}vencido{% elif t.situacao == 'parcial' %}parcial{% elif t.situacao == 'cancelado' %}cancelado{% else %}em aberto{% endif %}</span>

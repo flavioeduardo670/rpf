@@ -51,6 +51,8 @@ SECOES = [
     ('/utilidades', 'utilidades', 'Utilidades', 'utilidades', 'utilidades'),
     ('/demanda', 'demanda', 'Demanda', 'demanda', 'demanda'),
     ('/producao', 'producao', 'Produção', 'producao', 'producao'),
+    ('/financas', 'financas', 'Financeiro', 'financas', 'financas'),
+    ('/suprimentos', 'suprimentos', 'Compras', 'suprimentos', 'suprimentos'),
     ('/moradores', 'moradores', '{Membros}', 'moradores', None),
     ('/perfil', 'perfil', 'Meu perfil', 'perfil', None),
     ('/acessos', 'acessos', 'Acessos', 'gerenciar_acessos', 'superuser'),
@@ -62,7 +64,7 @@ SECOES = [
 
 # Ordem do menu do topo (nomes das rotas de SECOES).
 ORDEM_MENU = [
-    'moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao',
+    'moradores', 'financeiro', 'financas', 'compras', 'suprimentos', 'almoxarifado', 'manutencao',
     'rock', 'reunioes', 'calendario', 'melhoria', 'utilidades', 'demanda', 'producao',
 ]
 

@@ -1,0 +1,19 @@
+{% extends 'financas/_base.html' %}
+{% block title %}Fluxo de caixa{% endblock %}
+{% block page_title %}Fluxo de caixa{% endblock %}
+{% block page_subtitle %}Saldo das contas hoje e a projeção semanal pelos títulos em aberto.{% endblock %}
+{% block modulo %}
+<section class="painel-kpis">
+    <div class="painel-kpi painel-kpi--destaque"><p class="painel-kpi__rotulo">Saldo total hoje</p><p class="painel-kpi__valor">R$ {{ saldo|floatformat:"2g" }}</p><p class="painel-kpi__nota">{% for c, s in contas %}{{ c.nome }}: R$ {{ s|floatformat:"0g" }}{% if not forloop.last %} · {% endif %}{% endfor %}</p></div>
+</section>
+<section class="painel-card" style="margin-bottom:16px">{{ grafico }}
+    <div class="fn-legenda"><span><i style="background:#0f8f7e"></i>Entradas</span><span><i style="background:#e8702a"></i>Saídas</span><span><i style="background:#2f2a26"></i>Saldo projetado</span></div></section>
+<section class="painel-card">
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Semana</th><th class="fn-num">Entradas</th><th class="fn-num">Saídas</th><th class="fn-num">Saldo no fim</th></tr></thead>
+        <tbody>{% for l in linhas %}<tr><td>{{ l.de|date:"d/m" }} a {{ l.ate|date:"d/m" }}{% if forloop.first %} <small>(com vencidos)</small>{% endif %}</td>
+            <td class="fn-num fn-pos">R$ {{ l.entradas|floatformat:"0g" }}</td><td class="fn-num">R$ {{ l.saidas|floatformat:"0g" }}</td>
+            <td class="fn-num {% if l.saldo < 0 %}fn-neg{% endif %}"><b>R$ {{ l.saldo|floatformat:"0g" }}</b></td></tr>{% endfor %}</tbody>
+    </table>
+</section>
+{% endblock %}

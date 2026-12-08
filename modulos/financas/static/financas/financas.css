@@ -1,0 +1,32 @@
+/* Financeiro (indústria): selos de situação, barras de orçado × realizado, DRE e gráfico. */
+.fn-selo { display: inline-block; font-size: .6875rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; background: var(--cinza-fundo); color: var(--cinza-texto); }
+.fn-selo--pago, .fn-selo--ok, .fn-selo--receber { background: var(--verde-fundo); color: var(--verde); }
+.fn-selo--vencido, .fn-selo--estourado { background: var(--vermelho-fundo); color: var(--vermelho); }
+.fn-selo--parcial, .fn-selo--atencao, .fn-selo--pagar { background: #fff1e6; color: #a5470f; }
+.fn-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-neg { color: var(--vermelho); }
+.fn-pos { color: var(--verde); }
+.fn-grafico { width: 100%; height: auto; display: block; }
+.fn-legenda { display: flex; gap: 16px; font-size: .8125rem; color: var(--cinza-texto); margin-top: 6px; flex-wrap: wrap; }
+.fn-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.fn-barra { position: relative; height: 10px; background: var(--cinza-fundo); border-radius: 5px; overflow: hidden; min-width: 120px; }
+.fn-barra > span { position: absolute; inset: 0 auto 0 0; background: var(--verde); border-radius: 5px; }
+.fn-barra--atencao > span { background: #e8a23a; }
+.fn-barra--estourado > span { background: var(--vermelho); }
+.fn-arvore td:first-child { white-space: nowrap; }
+.fn-nivel-1 td:first-child { padding-left: 22px; }
+.fn-nivel-2 td:first-child { padding-left: 40px; }
+.fn-nivel-0 td { font-weight: 700; }
+.fn-dre td, .fn-dre th { padding: 7px 10px; }
+.fn-dre tr.fn-subtotal td { font-weight: 800; background: var(--amarelo-claro); }
+.fn-dre tr.fn-resultado td { font-weight: 800; border-top: 2px solid var(--preto); }
+.fn-rateio { display: grid; grid-template-columns: 2fr 2fr 90px; gap: 8px; align-items: end; margin-bottom: 8px; }
+.fn-rateio label { font-size: .75rem; font-weight: 700; color: var(--cinza-texto); }
+.fn-form-grade { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.fn-form-grade p { margin: 0; }
+.fn-form-grade input, .fn-form-grade select { width: 100%; box-sizing: border-box; }
+.fn-ligacao { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--cinza-linha); font-size: .875rem; align-items: center; }
+.fn-ligacao:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .fn-rateio { grid-template-columns: 1fr; } }
+.painel-card { overflow-x: auto; }
+.painel-tabela table.fn-dre { min-width: 860px; width: 100%; }

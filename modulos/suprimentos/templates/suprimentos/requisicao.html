@@ -1,0 +1,82 @@
+{% extends 'suprimentos/_base.html' %}
+{% block title %}{{ req.numero }}{% endblock %}
+{% block page_title %}Requisição {{ req.numero }}{% endblock %}
+{% block page_subtitle %}{{ req.justificativa|truncatechars:140 }}{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'suprimentos' %}">Voltar</a>{% endblock %}
+{% block modulo %}
+{% with s=req.status %}
+<ol class="sp-etapas" aria-label="Etapas">
+    <li class="{% if s == 'aguardando' %}atual{% elif s != 'reprovada' and s != 'cancelada' %}feita{% endif %}">Aprovação</li>
+    <li class="{% if s == 'aprovada' %}atual{% elif s == 'pedido' or s == 'recebida' %}feita{% endif %}">Cotação</li>
+    <li class="{% if s == 'pedido' %}atual{% elif s == 'recebida' %}feita{% endif %}">Pedido e entrega</li>
+    <li class="{% if s == 'recebida' %}feita{% endif %}">Nota e contas a pagar</li>
+</ol>
+{% endwith %}
+<section class="painel-kpis">
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Situação</p><p class="painel-kpi__valor" style="font-size:1.1rem"><span class="sp-selo sp-selo--{{ req.status }}">{{ req.get_status_display }}</span></p><p class="painel-kpi__nota">{% if req.status == 'aguardando' %}quem aprova: {{ quem_aprova }}{% elif req.decidida_por %}por {{ req.decidida_por.get_full_name|default:req.decidida_por.username }} em {{ req.decidida_em|date:"d/m H:i" }}{% endif %}{% if req.motivo %} — {{ req.motivo }}{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Centro de custo · conta</p><p class="painel-kpi__valor" style="font-size:1.05rem; white-space:normal"><a href="{{ req.centro.get_absolute_url }}">{{ req.centro }}</a></p><p class="painel-kpi__nota">{{ req.conta }}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Valor estimado</p><p class="painel-kpi__valor">R$ {{ req.valor_estimado|floatformat:"2g" }}</p><p class="painel-kpi__nota">pedido por {{ req.solicitante.get_full_name|default:req.solicitante.username }} em {{ req.criada_em|date:"d/m/Y" }}{% if req.necessaria_em %} · precisa até {{ req.necessaria_em|date:"d/m" }}{% endif %}{% if req.prioridade != 'normal' %} · <span class="sp-selo sp-selo--{{ req.prioridade }}">{{ req.get_prioridade_display }}</span>{% endif %}</p></div>
+</section>
+{% if req.projeto %}<p>Faz parte do projeto de melhoria <a href="{{ req.projeto.get_absolute_url }}">{{ req.projeto.titulo }}</a>.</p>{% endif %}
+
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Itens</h2>
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Item</th><th class="sp-num">Quantidade</th><th class="sp-num">Preço estimado</th><th class="sp-num">Total estimado</th></tr></thead>
+        <tbody>{% for i in itens %}<tr><td>{{ i.descricao }}{% if i.materia_prima %} <small>(matéria-prima <code>{{ i.materia_prima.codigo }}</code>)</small>{% endif %}</td><td class="sp-num">{{ i.quantidade|floatformat:"-3g" }} {{ i.unidade }}</td><td class="sp-num">R$ {{ i.preco_estimado|floatformat:"-4g" }}</td><td class="sp-num">R$ {{ i.total_estimado|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% if pode_aprovar %}
+    <form method="post" action="{% url 'suprimentos_decidir' req.pk %}" style="margin-top:14px">{% csrf_token %}
+        <label for="motivo">Comentário (obrigatório para reprovar)</label>
+        <input id="motivo" name="motivo" maxlength="200" style="width:100%; box-sizing:border-box; margin:4px 0 10px">
+        <button type="submit" name="decisao" value="aprovar" class="btn btn-primary">Aprovar</button>
+        <button type="submit" name="decisao" value="reprovar" class="btn btn-light">Reprovar</button>
+    </form>
+    {% endif %}
+    {% if pode_cancelar %}<form method="post" action="{% url 'suprimentos_cancelar' req.pk %}" style="margin-top:10px">{% csrf_token %}<button type="submit" class="btn btn-light">Cancelar requisição</button></form>{% endif %}
+</section>
+
+{% if mapa %}
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Mapa de cotação</h2>
+    <p class="painel-card__sub">{% if mapa.faltam and req.status == 'aprovada' %}A política pede 3 cotações: faltam {{ mapa.faltam }}. {% endif %}Em verde, o menor preço de cada item e a proposta de menor total.</p>
+    {% if mapa.colunas %}
+    <div class="painel-tabela"><table class="sp-mapa" data-no-enhance="true">
+        <thead><tr><th>Item</th>{% for c in mapa.colunas %}<th class="sp-num {% if c.melhor %}sp-melhor{% endif %}">{{ c.cotacao.fornecedor }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for l in mapa.linhas %}<tr><td>{{ l.item.descricao }} <small>({{ l.item.quantidade|floatformat:"-3g" }} {{ l.item.unidade }})</small></td>{% for cel in l.celulas %}<td class="sp-num {% if cel.menor %}sp-menor{% endif %}">{% if cel.preco is not None %}R$ {{ cel.preco|floatformat:"-4g" }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}
+        <tr><td>Frete</td>{% for c in mapa.colunas %}<td class="sp-num">R$ {{ c.cotacao.frete|floatformat:"2g" }}</td>{% endfor %}</tr>
+        <tr><td>Prazo · pagamento</td>{% for c in mapa.colunas %}<td class="sp-num">{{ c.cotacao.prazo_entrega_dias }} dias · {{ c.cotacao.condicao_pagamento }}</td>{% endfor %}</tr>
+        </tbody>
+        <tfoot><tr><td>Total</td>{% for c in mapa.colunas %}<td class="sp-num {% if c.melhor %}sp-menor{% endif %}">R$ {{ c.total|floatformat:"2g" }}<br><small>{% if c.saving >= 0 %}economia R$ {{ c.saving|floatformat:"0g" }}{% else %}R$ {{ c.acima|floatformat:"0g" }} acima do estimado{% endif %}</small></td>{% endfor %}</tr>
+        {% if req.status == 'aprovada' and pode_editar %}<tr><td></td>{% for c in mapa.colunas %}<td class="sp-num"><form method="post" action="{% url 'suprimentos_emitir' req.pk c.cotacao.pk %}">{% csrf_token %}<button type="submit" class="btn {% if c.melhor %}btn-primary{% else %}btn-light{% endif %}">Emitir pedido</button></form></td>{% endfor %}</tr>{% endif %}
+        </tfoot>
+    </table></div>
+    {% else %}<p class="painel-vazio">Nenhuma cotação registrada.</p>{% endif %}
+    {% if req.status == 'aprovada' and pode_editar %}
+    <details {% if not mapa.colunas %}open{% endif %}><summary>Registrar cotação de um fornecedor</summary>
+        <form method="post" action="{% url 'suprimentos_cotar' req.pk %}">{% csrf_token %}
+            <div class="sp-form-grade">{{ form_cotacao.as_p }}{% for i in itens %}<p><label for="preco_{{ i.pk }}">Preço unitário — {{ i.descricao }} ({{ i.unidade }})</label><input id="preco_{{ i.pk }}" name="preco_{{ i.pk }}" inputmode="decimal" required></p>{% endfor %}</div>
+            <p><button type="submit" class="btn btn-primary">Registrar cotação</button></p>
+        </form>
+    </details>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if pedido %}
+<section class="painel-card">
+    <h2>Pedido {{ pedido.numero }}</h2>
+    <p>{{ pedido.fornecedor }} · R$ {{ pedido.total|floatformat:"2g" }} · pagamento {{ pedido.condicao_pagamento }} · emitido em {{ pedido.emitido_em|date:"d/m/Y" }}
+    {% if pedido.status == 'emitido' %}· entrega prevista {{ pedido.previsao_entrega|date:"d/m" }} {% if pedido.atrasado %}<span class="sp-selo sp-selo--atrasado">atrasado</span>{% endif %}{% else %}· recebido em {{ pedido.recebido_em|date:"d/m/Y" }}, nota {{ pedido.nota_fiscal }}{% endif %}</p>
+    {% if pedido.status == 'emitido' and pode_editar %}
+    <form method="post" action="{% url 'suprimentos_receber' req.pk %}">{% csrf_token %}<div class="sp-form-grade">{{ form_recebimento.as_p }}</div><p><button type="submit" class="btn btn-primary">Dar entrada na nota</button></p>
+        <p class="painel-card__sub">A entrada gera as contas a pagar no financeiro, pela condição de pagamento, no centro de custo desta requisição{% if itens.0.materia_prima %}, e atualiza o custo da matéria-prima nas receitas{% endif %}.</p></form>
+    {% endif %}
+    {% if titulos %}
+    <h3 style="font-size:.9375rem">Contas a pagar geradas</h3>
+    <table class="painel-tabela" data-no-enhance="true"><tbody>{% for t in titulos %}<tr><td><a href="{{ t.get_absolute_url }}">{{ t.descricao }} {{ t.parcela }}</a></td><td>vence {{ t.vencimento|date:"d/m/Y" }}</td><td class="sp-num">R$ {{ t.valor|floatformat:"2g" }}</td><td>{{ t.get_status_display }}</td></tr>{% endfor %}</tbody></table>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

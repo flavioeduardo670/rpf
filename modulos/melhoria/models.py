@@ -93,6 +93,8 @@ class Projeto(ModeloDaOrganizacao):
     metodo = models.CharField('Método', max_length=10, choices=METODOS, default='a3')
     area = models.CharField('Área', max_length=20, choices=AREAS, default='producao')
     lider = models.ForeignKey(Morador, verbose_name='Líder', on_delete=models.SET_NULL, null=True, blank=True, related_name='projetos_melhoria')
+    centro_custo = models.ForeignKey('financas.CentroCusto', on_delete=models.SET_NULL, null=True, blank=True, related_name='projetos_melhoria',
+                                     verbose_name='Centro de custo', help_text='Onde o ganho aparece no financeiro.')
     etapa = models.CharField(max_length=10, choices=ETAPAS, default='planejar')
     aprovacao = models.CharField(max_length=10, choices=SITUACAO_APROVACAO, default='livre')
 

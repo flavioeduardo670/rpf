@@ -32,6 +32,9 @@ from modulos.melhoria.models import Acao, Aprovacao, Causa, Ideia, ItemPareto, P
 from modulos.demanda.models import ItemPlano, Produto, Venda
 from modulos.producao.models import Consumo, ItemReceita, Linha, Lote, MateriaPrima, Receita
 from modulos.producao.simulacao import carregar as carregar_producao
+from modulos.financas import simulacao as simulacao_financas
+from modulos.financas.models import Baixa, CentroCusto, ContaBancaria, ContaContabil, Orcamento, Parceiro, Rateio, Titulo
+from modulos.suprimentos.models import Cotacao, ItemCotacao, ItemRequisicao, Pedido, Requisicao
 from modulos.demanda.simulacao import gerar as gerar_demanda, ultimo_mes_fechado
 from modulos.utilidades.models import Alerta, ChaveDispositivo, Leitura, Sensor
 from modulos.utilidades.servicos import registrar_leitura
@@ -63,19 +66,20 @@ class Command(BaseCommand):
             slug=SLUG,
             defaults={
                 'nome': opts['nome'], 'nome_curto': opts['nome_curto'][:30], 'segmento': 'industria',
-                'tema': 'padrao', 'cidade': 'Viçosa', 'modulos': [], 'ativa': True,
+                'tema': 'industria', 'cidade': 'Viçosa', 'modulos': [], 'ativa': True,
             },
         )
         token = definir_organizacao(org)
         try:
-            for modelo in (Consumo, Lote, ItemReceita, Receita, Linha, MateriaPrima, Venda, ItemPlano, Produto, Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
+            CentroCusto.todas_as_organizacoes.filter(organizacao=org).update(pai=None)  # a árvore protege o pai
+            for modelo in (Baixa, Rateio, Titulo, Orcamento, Pedido, ItemCotacao, Cotacao, ItemRequisicao, Requisicao, Consumo, Lote, ItemReceita, Receita, Linha, MateriaPrima, Venda, ItemPlano, Produto, Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia, CentroCusto, ContaContabil, Parceiro, ContaBancaria):
                 modelo.todas_as_organizacoes.filter(organizacao=org).delete()
             senha = opts['senha'] or self._senha_gravada() or secrets.token_urlsafe(9)
             pessoas = self._pessoas(org, senha)
             self._dados(pessoas)
             chave = self._utilidades()
             self._demanda()
-            carregar_producao(timezone.now(), operador=get_user_model().objects.filter(username='demo.operador').first())
+            self._financas_e_compras()
         finally:
             desfazer(token)
         self._gravar('demo-industria-chave', chave)
@@ -125,6 +129,8 @@ class Command(BaseCommand):
                     'acesso_utilidades_visualizar': True, 'acesso_utilidades_editar': edita,
                     'acesso_demanda_visualizar': True, 'acesso_demanda_editar': edita,
                     'acesso_producao_visualizar': True, 'acesso_producao_editar': edita,
+                    'acesso_financas_visualizar': True, 'acesso_financas_editar': edita,
+                    'acesso_suprimentos_visualizar': True, 'acesso_suprimentos_editar': edita,
                     'acesso_reunioes_visualizar': True, 'acesso_manutencao_visualizar': True,
                 },
             )
@@ -288,6 +294,28 @@ class Command(BaseCommand):
             primeiro.save(update_fields=['status', 'observacao'])
         _registro, chave = ChaveDispositivo.gerar('Gateway da casa de utilidades (simulador)')
         return chave
+
+    # --- produção, financeiro e compras (ligados pelo centro de custo) --------------
+    def _financas_e_compras(self):
+        from modulos.producao.models import Linha, MateriaPrima
+
+        User = get_user_model()
+        gestora, operador = User.objects.get(username='demo.gestora'), User.objects.get(username='demo.operador')
+        agora = timezone.now()
+        carregar_producao(agora, operador=operador)
+        centros, contas, parceiros = simulacao_financas.carregar(agora, gestor=gestora, operador=operador)
+        for codigo, centro in (('linha-200', '2.1.01'), ('linha-250', '2.1.02'), ('linha-1000', '2.1.03')):
+            Linha.objects.filter(codigo=codigo).update(centro_custo=centros[centro])
+        por_area = {'producao': '2.1', 'qualidade': '2.3', 'utilidades': '3.01', 'manutencao': '3.03', 'logistica': '4.02', 'administrativo': '1.01', 'seguranca': '1.02'}
+        setup = None
+        for projeto in Projeto.objects.all():
+            codigo = '2.1.01' if '200 ml' in projeto.titulo else por_area.get(projeto.area, '1.01')
+            projeto.centro_custo = centros[codigo]
+            projeto.save(update_fields=['centro_custo'])
+            if '200 ml' in projeto.titulo:
+                setup = projeto
+        simulacao_financas.compras(agora, centros, contas, parceiros, gestora, operador, projeto=setup,
+                                   materias={m.codigo: m for m in MateriaPrima.objects.all()})
 
     # --- demanda: 18 meses de vendas, planos e revisões ------------------------------
     def _demanda(self):

@@ -1,0 +1,31 @@
+{% extends 'financas/_base.html' %}
+{% block title %}Cadastros do financeiro{% endblock %}
+{% block page_title %}Cadastros{% endblock %}
+{% block page_subtitle %}Centros de custo, plano de contas, fornecedores e clientes, e contas bancárias.{% endblock %}
+{% block modulo %}
+<section class="painel-card" id="centros" style="margin-bottom:16px">
+    <h2>Centros de custo</h2>
+    <p class="painel-card__sub">Use códigos com pontos para a hierarquia (1 Administrativo, 2 Produção, 2.1 Envase, 2.1.01 Linha 200 ml). A alçada define até quanto o responsável aprova uma compra sozinho.</p>
+    <table class="painel-tabela fn-arvore" data-no-enhance="true"><thead><tr><th>Código e nome</th><th>Tipo</th><th>Responsável</th><th class="fn-num">Alçada</th></tr></thead>
+        <tbody>{% for c in centros %}<tr class="fn-nivel-{{ c.nivel }}"><td><a href="{{ c.get_absolute_url }}">{{ c }}</a></td><td>{{ c.get_tipo_display }}</td><td>{{ c.responsavel.get_full_name|default:"—" }}</td><td class="fn-num">R$ {{ c.limite_aprovacao|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>
+    {% if pode_editar %}<details><summary>Novo centro de custo</summary><form method="post">{% csrf_token %}<input type="hidden" name="qual" value="centro"><div class="fn-form-grade">{{ forms.centro.as_p }}</div><p><button type="submit" class="btn btn-primary">Salvar</button></p></form></details>{% endif %}
+</section>
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Plano de contas</h2>
+        <p class="painel-card__sub">O grupo decide a linha da DRE.</p>
+        <table class="painel-tabela" data-no-enhance="true"><tbody>{% for k in contas %}<tr><td>{{ k.codigo }}</td><td>{{ k.nome }}</td><td>{{ k.get_grupo_display }}</td></tr>{% endfor %}</tbody></table>
+        {% if pode_editar %}<details><summary>Nova conta</summary><form method="post">{% csrf_token %}<input type="hidden" name="qual" value="conta">{{ forms.conta.as_p }}<button type="submit" class="btn btn-primary">Salvar</button></form></details>{% endif %}
+    </section>
+    <section class="painel-card">
+        <h2>Fornecedores e clientes</h2>
+        <table class="painel-tabela" data-no-enhance="true"><tbody>{% for p in parceiros %}<tr><td>{{ p.nome }}</td><td>{{ p.get_tipo_display }}</td><td>{{ p.categoria }}</td></tr>{% endfor %}</tbody></table>
+        {% if pode_editar %}<details><summary>Novo cadastro</summary><form method="post">{% csrf_token %}<input type="hidden" name="qual" value="parceiro">{{ forms.parceiro.as_p }}<button type="submit" class="btn btn-primary">Salvar</button></form></details>{% endif %}
+    </section>
+    <section class="painel-card">
+        <h2>Contas bancárias</h2>
+        <table class="painel-tabela" data-no-enhance="true"><tbody>{% for b, saldo in bancos %}<tr><td>{{ b.nome }}</td><td class="fn-num">R$ {{ saldo|floatformat:"2g" }}</td></tr>{% endfor %}</tbody></table>
+        {% if pode_editar %}<details><summary>Nova conta bancária</summary><form method="post">{% csrf_token %}<input type="hidden" name="qual" value="banco">{{ forms.banco.as_p }}<button type="submit" class="btn btn-primary">Salvar</button></form></details>{% endif %}
+    </section>
+</div>
+{% endblock %}
