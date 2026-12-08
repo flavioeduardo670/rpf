@@ -1,0 +1,34 @@
+{% extends 'demanda/_base.html' %}
+{% block title %}Previsão de demanda{% endblock %}
+{% block page_title %}Previsão de demanda{% endblock %}
+{% block page_subtitle %}Para cada produto, o sistema testa quatro métodos nos últimos meses e usa o que mais acertou. Compare com o plano antes de fechar o S&amp;OP.{% endblock %}
+{% block modulo %}
+{% if vazio %}{% include 'demanda/_vazio.html' %}{% else %}
+<section class="painel-kpis">
+    <div class="painel-kpi painel-kpi--destaque"><p class="painel-kpi__rotulo">Erro do modelo nos últimos 3 meses</p><p class="painel-kpi__valor">{% if wmape_modelo is not None %}{{ wmape_modelo|floatformat:1 }}%{% else %}—{% endif %}</p><p class="painel-kpi__nota">WMAPE se a previsão estatística tivesse sido usada</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Erro do plano S&amp;OP no mesmo período</p><p class="painel-kpi__valor">{% if wmape_plano is not None %}{{ wmape_plano|floatformat:1 }}%{% else %}—{% endif %}</p><p class="painel-kpi__nota">meta {{ meta|floatformat:0 }}%</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Próximo mês</p><p class="painel-kpi__valor">{{ proximo }}</p><p class="painel-kpi__nota">com vendas até {{ ultimo }}</p></div>
+</section>
+<section class="painel-card">
+    <div class="painel-tabela">
+    <table data-no-enhance="true" style="min-width: 860px">
+        <thead><tr><th>Produto</th><th>Últimos 6 meses → previsão</th><th class="num">Previsão {{ proximo }}</th><th>Método escolhido</th><th class="num">Erro no teste</th><th class="num">Plano S&amp;OP</th><th class="num">Plano × previsão</th></tr></thead>
+        <tbody>
+        {% for l in linhas %}
+        <tr {% if l.alerta %}class="mc-linha-atrasada"{% endif %}>
+            <td style="min-width: 210px">{{ l.produto }}</td>
+            <td><span class="dm-mini" aria-hidden="true">{% for b in l.barras %}<span style="height: {{ b }}%"></span>{% endfor %}</span></td>
+            <td class="num"><b>{{ l.previsao|floatformat:"0g" }}</b></td>
+            <td style="min-width: 150px">{{ l.metodo }}</td>
+            <td class="num">{{ l.erro_teste|floatformat:1 }}%</td>
+            <td class="num">{% if l.plano %}{{ l.plano|floatformat:"0g" }}{% else %}—{% endif %}</td>
+            <td class="num">{% if l.diferenca is not None %}{% if l.diferenca > 0 %}+{% endif %}{{ l.diferenca|floatformat:0 }}%{% if l.alerta %} <span class="painel-selo painel-selo--ruim">revisar</span>{% endif %}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="painel-card__sub" style="margin-top:8px">Em vermelho: o plano difere mais de 20% da previsão estatística. Métodos testados: média móvel, suavização exponencial, tendência (Holt) e sazonal (mesmo mês do ano anterior).</p>
+</section>
+{% endif %}
+{% endblock %}

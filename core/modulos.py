@@ -21,6 +21,7 @@ MODULOS = {
     'calendario': ('Calendário', 'Agenda do mês, com os itens dos outros módulos.', False),
     'melhoria': ('Melhoria contínua', 'Ideias, projetos A3/PDCA, Kaizen, Pareto, Ishikawa e aprovações.', False),
     'utilidades': ('Utilidades', 'Sensores de água, vapor, ar comprimido e energia, com limites e alertas.', False),
+    'demanda': ('Demanda (S&OP)', 'Plano de vendas, revisões, WMAPE, aderência e previsão estatística por produto.', False),
 }
 
 TODOS = list(MODULOS)
@@ -28,12 +29,12 @@ OBRIGATORIOS = {chave for chave, (_r, _d, obrigatorio) in MODULOS.items() if obr
 
 # Pacote inicial de cada segmento (a organização pode mudar no Admin).
 PADRAO_POR_SEGMENTO = {
-    'moradia': [m for m in TODOS if m not in ('melhoria', 'utilidades')],
+    'moradia': [m for m in TODOS if m not in ('melhoria', 'utilidades', 'demanda')],
     'bar': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'rock', 'calendario'],
     'mercado': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'agro': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'calendario'],
     'saude': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario'],
-    'industria': ['moradores', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria', 'utilidades'],
+    'industria': ['moradores', 'compras', 'almoxarifado', 'manutencao', 'reunioes', 'calendario', 'melhoria', 'utilidades', 'demanda'],
     'outro': ['moradores', 'financeiro', 'compras', 'calendario'],
 }
 

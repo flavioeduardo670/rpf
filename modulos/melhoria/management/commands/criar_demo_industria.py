@@ -28,6 +28,8 @@ from django.utils import timezone
 from core.models import Morador, Organizacao, Vinculo
 from core.organizacao_atual import definir_organizacao, desfazer
 from modulos.melhoria.models import Acao, Aprovacao, Causa, Ideia, ItemPareto, Projeto
+from modulos.demanda.models import ItemPlano, Produto, Venda
+from modulos.demanda.simulacao import gerar as gerar_demanda, ultimo_mes_fechado
 from modulos.utilidades.models import Alerta, ChaveDispositivo, Leitura, Sensor
 from modulos.utilidades.servicos import registrar_leitura
 from modulos.utilidades.simulacao import PERFIS, historico
@@ -63,12 +65,13 @@ class Command(BaseCommand):
         )
         token = definir_organizacao(org)
         try:
-            for modelo in (Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
+            for modelo in (Venda, ItemPlano, Produto, Alerta, Leitura, Sensor, ChaveDispositivo, Acao, Aprovacao, Causa, ItemPareto, Projeto, Ideia):
                 modelo.todas_as_organizacoes.filter(organizacao=org).delete()
             senha = opts['senha'] or self._senha_gravada() or secrets.token_urlsafe(9)
             pessoas = self._pessoas(org, senha)
             self._dados(pessoas)
             chave = self._utilidades()
+            self._demanda()
         finally:
             desfazer(token)
         self._gravar('demo-industria-chave', chave)
@@ -116,6 +119,7 @@ class Command(BaseCommand):
                     'user': user, 'apelido': apelido, 'funcoes': funcao, 'ordem_hierarquia': ordem, 'ativo': True,
                     'acesso_melhoria_visualizar': True, 'acesso_melhoria_editar': edita,
                     'acesso_utilidades_visualizar': True, 'acesso_utilidades_editar': edita,
+                    'acesso_demanda_visualizar': True, 'acesso_demanda_editar': edita,
                     'acesso_reunioes_visualizar': True, 'acesso_manutencao_visualizar': True,
                 },
             )
@@ -279,3 +283,12 @@ class Command(BaseCommand):
             primeiro.save(update_fields=['status', 'observacao'])
         _registro, chave = ChaveDispositivo.gerar('Gateway da casa de utilidades (simulador)')
         return chave
+
+    # --- demanda: 18 meses de vendas, planos e revisões ------------------------------
+    def _demanda(self):
+        vendas, planos = gerar_demanda(ultimo_mes_fechado(timezone.localdate()))
+        produtos = {}
+        for (marca, categoria, ml) in {chave for chave, *_ in vendas}:
+            produtos[(marca, categoria, ml)] = Produto.objects.create(marca=marca, categoria=categoria, volume_ml=ml)
+        Venda.objects.bulk_create(Venda(produto=produtos[c], mes=m, quantidade=q) for c, m, q in vendas)
+        ItemPlano.objects.bulk_create(ItemPlano(produto=produtos[c], mes=m, versao=v, quantidade=q) for c, m, v, q in planos)

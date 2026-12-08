@@ -136,6 +136,8 @@ class AcessoMoradorForm(forms.ModelForm):
             'acesso_melhoria_editar',
             'acesso_utilidades_visualizar',
             'acesso_utilidades_editar',
+            'acesso_demanda_visualizar',
+            'acesso_demanda_editar',
         ]
 
     def __init__(self, *args, **kwargs):
@@ -163,6 +165,8 @@ class AcessoUsuarioForm(forms.ModelForm):
             'acesso_melhoria_editar',
             'acesso_utilidades_visualizar',
             'acesso_utilidades_editar',
+            'acesso_demanda_visualizar',
+            'acesso_demanda_editar',
         ]
 
     def __init__(self, *args, **kwargs):

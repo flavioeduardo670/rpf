@@ -49,6 +49,7 @@ SECOES = [
     ('/calendario', 'calendario', 'Calendário', 'calendario', 'calendario'),
     ('/melhoria', 'melhoria', 'Melhoria contínua', 'melhoria', 'melhoria'),
     ('/utilidades', 'utilidades', 'Utilidades', 'utilidades', 'utilidades'),
+    ('/demanda', 'demanda', 'Demanda', 'demanda', 'demanda'),
     ('/moradores', 'moradores', '{Membros}', 'moradores', None),
     ('/perfil', 'perfil', 'Meu perfil', 'perfil', None),
     ('/acessos', 'acessos', 'Acessos', 'gerenciar_acessos', 'superuser'),
@@ -61,7 +62,7 @@ SECOES = [
 # Ordem do menu do topo (nomes das rotas de SECOES).
 ORDEM_MENU = [
     'moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao',
-    'rock', 'reunioes', 'calendario', 'melhoria', 'utilidades',
+    'rock', 'reunioes', 'calendario', 'melhoria', 'utilidades', 'demanda',
 ]
 
 # Item do menu que depende de um módulo com outro nome (ligado/desligado na organização).

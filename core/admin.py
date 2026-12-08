@@ -79,6 +79,8 @@ class MoradorAdmin(admin.ModelAdmin):
         'acesso_melhoria_editar',
         'acesso_utilidades_visualizar',
         'acesso_utilidades_editar',
+        'acesso_demanda_visualizar',
+        'acesso_demanda_editar',
     )
 
     list_filter = (
@@ -99,6 +101,8 @@ class MoradorAdmin(admin.ModelAdmin):
         'acesso_melhoria_editar',
         'acesso_utilidades_visualizar',
         'acesso_utilidades_editar',
+        'acesso_demanda_visualizar',
+        'acesso_demanda_editar',
     )
 
     search_fields = ('nome', 'apelido', 'email')
@@ -136,6 +140,8 @@ class MoradorAdmin(admin.ModelAdmin):
                 'acesso_melhoria_editar',
                 'acesso_utilidades_visualizar',
                 'acesso_utilidades_editar',
+                'acesso_demanda_visualizar',
+                'acesso_demanda_editar',
             )
         }),
     )

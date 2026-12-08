@@ -1,0 +1,20 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/ui/rpf.painel.css' %}">
+<link rel="stylesheet" href="{% static 'melhoria/melhoria.css' %}">
+<link rel="stylesheet" href="{% static 'demanda/demanda.css' %}">
+{% endblock %}
+{% block content %}
+<div class="wrap painel">
+    {% with n=request.resolver_match.url_name %}
+    <nav class="mc-abas" aria-label="Demanda">
+        <a href="{% url 'demanda' %}" {% if n == 'demanda' %}aria-current="page"{% endif %}>Acurácia (WMAPE)</a>
+        <a href="{% url 'demanda_revisoes' %}" {% if n == 'demanda_revisoes' %}aria-current="page"{% endif %}>Revisões (S&amp;OE)</a>
+        <a href="{% url 'demanda_previsao' %}" {% if n == 'demanda_previsao' %}aria-current="page"{% endif %}>Previsão</a>
+        {% if pode_editar %}<a href="{% url 'demanda_importar' %}" {% if n == 'demanda_importar' %}aria-current="page"{% endif %}>Importar planilha</a>{% endif %}
+    </nav>
+    {% endwith %}
+    {% block modulo %}{% endblock %}
+</div>
+{% endblock %}

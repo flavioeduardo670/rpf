@@ -1,0 +1,29 @@
+{% extends 'demanda/_base.html' %}
+{% block title %}Importar planilha do S&OP{% endblock %}
+{% block page_title %}Importar planilha do S&amp;OP{% endblock %}
+{% block page_subtitle %}Vendas faturadas, plano original e revisões, em CSV ou Excel. Importar de novo o mesmo mês substitui os números.{% endblock %}
+{% block modulo %}
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Enviar arquivo</h2>
+        <form method="post" enctype="multipart/form-data">{% csrf_token %}
+            <p><input type="file" name="arquivo" accept=".csv,.xlsx,.xlsm" required></p>
+            <button type="submit" class="btn btn-primary">Importar</button>
+            <a class="btn btn-light" href="{% url 'demanda_modelo' %}">Baixar modelo (CSV)</a>
+        </form>
+        <h3>Formato</h3>
+        <div class="ut-codigo" style="font-family:ui-monospace,Consolas,monospace;font-size:.8125rem;background:var(--cinza-fundo);padding:10px;border-radius:6px;white-space:pre;overflow-x:auto">marca;categoria;ml;mes;tipo;quantidade
+Vale Verde;Néctar;1000;2026-10;real;15230
+Vale Verde;Néctar;1000;2026-10;sop;14800
+Vale Verde;Néctar;1000;2026-10;rev1;15100</div>
+        <p class="painel-card__sub">tipo: <b>real</b> (faturado), <b>sop</b> (plano original), <b>rev1</b>, <b>rev2</b>… (revisões semanais). Mês como 2026-10, 10/2026 ou out/26.</p>
+    </section>
+    <section class="painel-card">
+        <h2>O que já está no sistema</h2>
+        <p class="painel-card__sub">{{ produtos|length }} produtos · {{ total_vendas }} meses de venda · {{ total_planos }} linhas de plano</p>
+        <table class="painel-tabela" data-no-enhance="true"><tbody>
+            {% for p in produtos %}<tr><td>{{ p }}</td></tr>{% empty %}<tr><td class="painel-vazio">Nenhum produto ainda.</td></tr>{% endfor %}
+        </tbody></table>
+    </section>
+</div>
+{% endblock %}
