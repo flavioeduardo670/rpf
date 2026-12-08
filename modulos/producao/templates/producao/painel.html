@@ -58,7 +58,7 @@
             <td><a href="{{ e.lote.get_absolute_url }}">{{ e.lote.codigo }}</a></td>
             <td>{{ e.lote.receita }}</td><td>{{ e.lote.linha }}</td>
             <td class="pd-num">{{ e.lote.volume_produzido|floatformat:"0g" }}</td>
-            <td>{% if e.fora %}<span class="pd-situacao pd-situacao--acima">{{ e.fora|length }} fora</span>{% if e.lote.ideia %} · <a href="{% url 'melhoria_ideias' %}">ideia</a>{% endif %}{% elif e.dentro %}<span class="pd-situacao pd-situacao--ok">na receita</span>{% else %}<span class="pd-situacao pd-situacao--sem_registro">sem registro</span>{% endif %}</td>
+            <td>{% if e.fora %}<span class="pd-situacao pd-situacao--acima">{{ e.fora|length }} fora</span>{% if e.lote.ideia and 'melhoria' in modulos_ativos %} · <a href="{% url 'melhoria_ideias' %}">ideia</a>{% endif %}{% elif e.dentro %}<span class="pd-situacao pd-situacao--ok">na receita</span>{% else %}<span class="pd-situacao pd-situacao--sem_registro">sem registro</span>{% endif %}</td>
             <td class="pd-num">R$ {{ e.custo_desvio|floatformat:"2g" }}</td>
         </tr>
         {% endfor %}

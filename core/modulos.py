@@ -23,14 +23,22 @@ MODULOS = {
     'utilidades': ('Utilidades', 'Sensores de água, vapor, ar comprimido e energia, com limites e alertas.', False),
     'demanda': ('Demanda (S&OP)', 'Plano de vendas, revisões, WMAPE, aderência e previsão estatística por produto.', False),
     'producao': ('Produção', 'Receitas, lotes e consumo de matéria-prima previsto × real, com balanças e coletores.', False),
-    'financas': ('Financeiro (indústria)', 'Centros de custo, plano de contas, contas a pagar e receber, fluxo de caixa, DRE e orçado × realizado.', False),
-    'suprimentos': ('Compras (indústria)', 'Requisição com centro de custo, aprovação, mapa de cotação, pedido e recebimento.', False),
+    'financas': ('Financeiro gerencial', 'Centros de custo, plano de contas, contas a pagar e receber, fluxo de caixa, DRE e orçado × realizado.', False),
+    'suprimentos': ('Compras com aprovação', 'Requisição com centro de custo, aprovação por alçada, mapa de cotação, pedido e recebimento. Liga junto o Financeiro gerencial.', False),
 }
 
 TODOS = list(MODULOS)
 OBRIGATORIOS = {chave for chave, (_r, _d, obrigatorio) in MODULOS.items() if obrigatorio}
 
-# Pacote inicial de cada segmento (a organização pode mudar no Admin).
+# Módulo que só funciona com outro: ligar o primeiro liga o segundo junto.
+# (As compras com aprovação usam os centros de custo e o plano de contas do
+# financeiro gerencial, e o recebimento lança lá as contas a pagar.)
+REQUISITOS = {
+    'suprimentos': ('financas',),
+}
+
+# Pacote inicial de cada segmento. É só o ponto de partida: qualquer
+# organização pode ligar qualquer módulo (Admin ou "Minha organização").
 PADRAO_POR_SEGMENTO = {
     'moradia': [m for m in TODOS if m not in ('melhoria', 'utilidades', 'demanda', 'producao', 'financas', 'suprimentos')],
     'bar': ['moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao', 'rock', 'calendario'],
@@ -52,7 +60,9 @@ def modulos_do_segmento(segmento):
 
 def resolver_ativos(segmento, escolhidos):
     """Módulos ligados: os escolhidos (ou o pacote do segmento) + os obrigatórios."""
-    base = [m for m in (escolhidos or []) if m in MODULOS] or modulos_do_segmento(segmento)
+    base = set(m for m in (escolhidos or []) if m in MODULOS) or set(modulos_do_segmento(segmento))
+    for modulo in list(base):
+        base.update(REQUISITOS.get(modulo, ()))
     return frozenset(base) | OBRIGATORIOS
 
 

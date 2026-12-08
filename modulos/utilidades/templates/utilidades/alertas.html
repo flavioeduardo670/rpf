@@ -17,7 +17,7 @@
         <td class="num">{{ a.duracao_minutos }} min</td>
         <td class="num">{{ a.valor_extremo|floatformat:"-2" }} {{ a.sensor.unidade }}</td>
         <td>
-            {% if a.ideia %}<a href="{% url 'melhoria_ideias' %}">Ideia: {{ a.ideia.get_status_display|lower }}</a><br>{% endif %}
+            {% if a.ideia and 'melhoria' in modulos_ativos %}<a href="{% url 'melhoria_ideias' %}">Ideia: {{ a.ideia.get_status_display|lower }}</a><br>{% endif %}
             {% if a.observacao %}<small>{{ a.observacao }}{% if a.reconhecido_por %} — {{ a.reconhecido_por.get_full_name|default:a.reconhecido_por.username }}{% endif %}</small>{% endif %}
             {% if pode_editar and a.status == 'aberto' %}
             <form method="post" action="{% url 'utilidades_reconhecer_alerta' a.pk %}" class="mc-form-linha" style="margin-top:4px">{% csrf_token %}

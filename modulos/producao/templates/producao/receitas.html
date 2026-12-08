@@ -17,7 +17,7 @@
 
 <section class="painel-card">
     <h2>Balanças e medidores</h2>
-    <p class="painel-card__sub">Cada aparelho manda o peso para a linha; o sistema lança no lote que estiver em produção nela. A chave é a mesma dos sensores de utilidades{% if pode_editar %} (<a href="{% url 'utilidades_configurar' %}">gerar chave</a>){% endif %}.</p>
+    <p class="painel-card__sub">Cada aparelho manda o peso para a linha; o sistema lança no lote que estiver em produção nela. A chave é a mesma dos sensores de utilidades{% if pode_editar and 'utilidades' in modulos_ativos %} (<a href="{% url 'utilidades_configurar' %}">gerar chave</a>){% elif pode_editar %} (para gerar a chave, ligue o módulo Utilidades){% endif %}.</p>
     <pre class="ut-codigo" style="font-family: ui-monospace, Consolas, monospace; font-size:.8125rem; background: var(--cinza-fundo); padding:10px; border-radius:6px; overflow-x:auto">POST {{ request.scheme }}://{{ request.get_host }}{% url 'producao_api_consumos' %}
 Authorization: Bearer &lt;chave do aparelho&gt;
 Content-Type: application/json

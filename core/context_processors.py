@@ -71,6 +71,19 @@ ORDEM_MENU = [
 # Item do menu que depende de um módulo com outro nome (ligado/desligado na organização).
 MODULO_DO_ITEM = {}
 
+# Módulos com o mesmo nome no menu. Se a organização ligar os dois (ex.: uma
+# república com o financeiro dela e o gerencial), este usa o nome longo.
+ROTULO_SE_REPETIR = {
+    # rota: (módulo com o mesmo nome, nome longo)
+    'financas': ('financeiro', 'Financeiro gerencial'),
+    'suprimentos': ('compras', 'Compras com aprovação'),
+}
+
+
+def rotulo_no_menu(rota, rotulo, ativos):
+    repetido = ROTULO_SE_REPETIR.get(rota)
+    return repetido[1] if repetido and repetido[0] in ativos else rotulo
+
 INICIO = {'variante': 'inicio', 'rotulo': 'Início'}
 
 # Animações em vídeo do boneco (loop-<seção>.webp, boneco preto com fundo
@@ -143,7 +156,7 @@ def navegacao(request):
     termos = organizacao.vocabulario
     ativos = organizacao.modulos_ativos
     secao = secao_por_caminho(request.path)
-    secao = dict(secao, rotulo=secao['rotulo'].format_map(termos))
+    secao = dict(secao, rotulo=rotulo_no_menu(secao.get('rota'), secao['rotulo'].format_map(termos), ativos))
     user = getattr(request, 'user', None)
     menu = []
     if user is not None and user.is_authenticated:
@@ -153,14 +166,14 @@ def navegacao(request):
             if MODULO_DO_ITEM.get(chave, variante) in ativos and pode_ver_modulo(user, modulo):
                 menu.append({
                     'variante': variante,
-                    'rotulo': rotulo.format_map(termos),
+                    'rotulo': rotulo_no_menu(rota, rotulo.format_map(termos), ativos),
                     'url': reverse(rota),
                     'ativo': secao.get('rota') == rota,
                     'imagens': imagens_boneco(variante),
                 })
     mapa = {
         'secoes': [
-            {'prefixo': prefixo, 'variante': variante, 'rotulo': rotulo.format_map(termos),
+            {'prefixo': prefixo, 'variante': variante, 'rotulo': rotulo_no_menu(_rota, rotulo.format_map(termos), ativos),
              'corrida': static(f'core/boneco/corrida-{variante}.svg')}
             for prefixo, variante, rotulo, _rota, _modulo in SECOES
             if variante not in MODULOS or variante in ativos

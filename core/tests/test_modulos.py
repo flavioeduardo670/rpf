@@ -119,3 +119,24 @@ class AdminDeModulosTests(TestCase):
         org.refresh_from_db()
         self.assertEqual(org.modulos, [])
         self.assertNotIn('rock', org.modulos_ativos)
+
+
+class ModulosNovosEmQualquerOrganizacaoTests(TestCase):
+    """Os módulos da indústria também funcionam numa república (segmento moradia)."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser('dono2', 'dono2@example.com', 'senha-teste-123')
+        self.client.force_login(self.user)
+
+    def test_compras_com_aprovacao_liga_o_financeiro_gerencial(self):
+        self.assertIn('financas', resolver_ativos('moradia', ['suprimentos']))
+
+    def test_republica_liga_tudo_e_o_menu_nao_repete_nomes(self):
+        Organizacao.objects.update(segmento='moradia', modulos=list(TODOS))
+        for nome in ('financas', 'suprimentos', 'melhoria', 'utilidades', 'demanda', 'producao', 'financeiro', 'compras'):
+            self.assertEqual(self.client.get(reverse(nome)).status_code, 200, nome)
+        resposta = self.client.get(reverse('financas'))
+        rotulos = [item['rotulo'] for item in resposta.context['menu_secoes']]
+        self.assertEqual(len(rotulos), len(set(rotulos)))
+        self.assertIn('Financeiro gerencial', rotulos)
+        self.assertIn('Compras com aprovação', rotulos)

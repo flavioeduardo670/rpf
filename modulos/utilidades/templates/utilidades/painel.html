@@ -21,7 +21,7 @@
     <div class="ut-alerta">
         <span class="ut-selo ut-selo--{{ a.status }}">{{ a.get_status_display }}</span>
         <b><a href="{{ a.sensor.get_absolute_url }}">{{ a.sensor.nome }}</a></b> — {{ a.get_tipo_display|lower }} desde {{ a.inicio|date:"H:i" }} ({{ a.duracao_minutos }} min) · pior valor {{ a.valor_extremo|floatformat:"-2" }} {{ a.sensor.unidade }} · faixa {{ a.sensor.faixa_texto }}
-        {% if a.ideia %}· <a href="{% url 'melhoria_ideias' %}">virou ideia de melhoria</a>{% endif %}
+        {% if a.ideia and 'melhoria' in modulos_ativos %}· <a href="{% url 'melhoria_ideias' %}">virou ideia de melhoria</a>{% endif %}
     </div>
     {% endfor %}
 </section>

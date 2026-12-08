@@ -102,15 +102,6 @@ class FluxoTests(ComprasBase):
         self.acucar.refresh_from_db()
         self.assertEqual(self.acucar.custo_unitario, Decimal('3.90'))
 
-    def test_sem_financeiro_ligado_recebe_sem_titulo(self):
-        Organizacao.objects.filter(pk=self.org.pk).update(modulos=['suprimentos', 'producao', 'moradores'])
-        req = self._requisicao()
-        with na_organizacao(self.org):
-            servicos.decidir(req, self.operador, True)
-            cot = servicos.registrar_cotacao(req, self.fornecedores[0], {req.itens.get().pk: '4'})
-            self.assertEqual(servicos.receber(servicos.emitir_pedido(req, cot, self.comprador), 'NF 9'), [])
-        self.assertFalse(Titulo.todas_as_organizacoes.exists())
-
 
 class TelasTests(ComprasBase):
     def test_operador_pede_e_aprova_na_alcada_mas_nao_cota(self):

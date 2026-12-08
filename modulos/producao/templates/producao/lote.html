@@ -6,7 +6,7 @@
 {% block modulo %}
 <section class="painel-kpis">
     <div class="painel-kpi"><p class="painel-kpi__rotulo">{% if lote.status == 'aberto' %}Volume planejado{% else %}Volume produzido{% endif %}</p><p class="painel-kpi__valor">{{ lote.volume_de_referencia|floatformat:"0g" }} L</p><p class="painel-kpi__nota">receita para {{ lote.receita.volume_base|floatformat:"0g" }} L, proporcional</p></div>
-    <div class="painel-kpi {% if fora %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Insumos fora da tolerância</p><p class="painel-kpi__valor {% if fora %}painel-kpi__valor--negativo{% endif %}">{{ fora|length }}</p><p class="painel-kpi__nota">{% if lote.ideia %}<a href="{% url 'melhoria_ideias' %}">virou ideia de melhoria</a>{% elif lote.status == 'aberto' %}parcial: o lote ainda está aberto{% else %}de {{ linhas|length }} na receita{% endif %}</p></div>
+    <div class="painel-kpi {% if fora %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Insumos fora da tolerância</p><p class="painel-kpi__valor {% if fora %}painel-kpi__valor--negativo{% endif %}">{{ fora|length }}</p><p class="painel-kpi__nota">{% if lote.ideia and 'melhoria' in modulos_ativos %}<a href="{% url 'melhoria_ideias' %}">virou ideia de melhoria</a>{% elif lote.status == 'aberto' %}parcial: o lote ainda está aberto{% else %}de {{ linhas|length }} na receita{% endif %}</p></div>
     <div class="painel-kpi"><p class="painel-kpi__rotulo">Custo do desvio</p><p class="painel-kpi__valor {% if custo_desvio > 0 %}painel-kpi__valor--negativo{% endif %}">R$ {{ custo_desvio|floatformat:"2g" }}</p><p class="painel-kpi__nota">positivo = gastou a mais</p></div>
 </section>
 

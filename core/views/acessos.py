@@ -53,8 +53,8 @@ MODULOS_DE_ACESSO = [
     ('utilidades', 'utilidades', 'Utilidades'),
     ('demanda', 'demanda', 'Demanda (S&OP)'),
     ('producao', 'producao', 'Produção'),
-    ('financas', 'financas', 'Financeiro (indústria)'),
-    ('suprimentos', 'suprimentos', 'Compras (indústria)'),
+    ('financas', 'financas', 'Financeiro gerencial'),
+    ('suprimentos', 'suprimentos', 'Compras com aprovação'),
 ]
 
 

@@ -25,7 +25,7 @@
     <section class="painel-card">
         <h2>Alertas deste sensor</h2>
         {% for a in alertas %}
-        <div class="ut-alerta"><span class="ut-selo ut-selo--{{ a.status }}">{{ a.get_status_display }}</span> {{ a.get_tipo_display }} · {{ a.inicio|date:"d/m H:i" }}{% if a.fim %} → {{ a.fim|date:"H:i" }}{% else %} (em curso){% endif %} · pior {{ a.valor_extremo|floatformat:"-2" }}{% if a.ideia %} · <a href="{% url 'melhoria_ideias' %}">ideia de melhoria</a>{% endif %}</div>
+        <div class="ut-alerta"><span class="ut-selo ut-selo--{{ a.status }}">{{ a.get_status_display }}</span> {{ a.get_tipo_display }} · {{ a.inicio|date:"d/m H:i" }}{% if a.fim %} → {{ a.fim|date:"H:i" }}{% else %} (em curso){% endif %} · pior {{ a.valor_extremo|floatformat:"-2" }}{% if a.ideia and 'melhoria' in modulos_ativos %} · <a href="{% url 'melhoria_ideias' %}">ideia de melhoria</a>{% endif %}</div>
         {% empty %}<p class="painel-vazio">Nenhum alerta.</p>{% endfor %}
     </section>
     <section class="painel-card">
