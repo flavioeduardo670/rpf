@@ -1,17 +1,17 @@
 /* Cores em PAPÉIS, nunca pelo nome. A paleta inteira troca aqui.
-   Paleta da festa: bordô e creme. */
+   Paleta da festa: Cast Iron (ferro fundido escuro + laranja de brasa + sálvia). */
 :root {
-  --cor-hero: #9B1D30;     /* vintage burgundy: hero e fecho */
-  --cor-papel: #FFF5E1;    /* cream: texto sobre cor, papel, ingresso */
-  --cor-tinta: #3B0A12;    /* dark burgundy: sombra dura, texto, botão */
-  --cor-fria: #5E0F1A;     /* oxblood: abertura, ingressos */
-  --cor-quente: #B0303C;   /* wine red: mural, palavras gigantes */
-  --cor-acento: #DCC8A3;   /* dark cream: selo, foco */
-  --cor-destaque: #F7ECD4; /* ivory cream: selo que segue o cursor */
+  --cor-hero: #1B1918;     /* paper: fundo do hero e do fecho */
+  --cor-papel: #EFEAE4;    /* ink: texto sobre cor, papel, ingresso */
+  --cor-tinta: #0B0B0C;    /* on-primary: sombra dura, texto sobre claro, botão */
+  --cor-fria: #272524;     /* surface: abertura, ingressos */
+  --cor-quente: #B44807;   /* primary-600: mural, palavras gigantes */
+  --cor-acento: #E0703C;   /* primary: selo, foco, links, destaques */
+  --cor-destaque: #9CC2B0; /* accent: selo que segue o cursor */
   /* tons de apoio (horas do dia, cards) */
-  --cor-burgundy: #800020;
-  --cor-soft: #EFE2C6;
-  --cor-warm: #E6D7B9;
+  --cor-burgundy: #4A4543; /* secondary */
+  --cor-soft: #FFDCCE;     /* primary-200 */
+  --cor-warm: #ECAF93;     /* chart-4 */
 
   --fonte-titulo: 'Dela Gothic One', 'Arial Black', sans-serif;
   --fonte-texto: 'Zen Kaku Gothic New', system-ui, sans-serif;
@@ -20,22 +20,20 @@
   --margem: clamp(16px, 4vw, 56px);
 }
 
-/* ?tema=claro: tudo um tom acima, mais creme */
+/* ?tema=claro: tudo um tom acima */
 :root[data-tema="claro"] {
-  --cor-hero: #B0303C;
-  --cor-fria: #9B1D30;
-  --cor-quente: #800020;
-  --cor-tinta: #3B0A12;
-  --cor-acento: #FFF5E1;
-  --cor-burgundy: #9B1D30;
+  --cor-hero: #272524;
+  --cor-fria: #4A4543;
+  --cor-quente: #D76733;
+  --cor-acento: #EF8E63;
+  --cor-burgundy: #726E6B;
 }
 
-/* ?tema=noite: fundo dark burgundy, títulos em creme */
+/* ?tema=noite: quase preto, brasa mais funda */
 :root[data-tema="noite"] {
-  --cor-hero: #3B0A12;
-  --cor-fria: #2A0710;
-  --cor-quente: #5E0F1A;
-  --cor-tinta: #14030A;
-  --cor-burgundy: #5E0F1A;
-  --cor-warm: #9B1D30;
+  --cor-hero: #121110;
+  --cor-fria: #1B1918;
+  --cor-quente: #8A3300;
+  --cor-burgundy: #272524;
+  --cor-warm: #B44807;
 }
