@@ -458,6 +458,6 @@ html.reduz .selo svg { animation: none; }
 
 /* Banner de cookies (só aparece se houver Pixel/Analytics configurado) */
 .cookies { position: fixed; inset: auto 16px 16px; z-index: 50; max-width: 520px; margin: 0 auto; padding: 16px 18px;
-  background: #fff; color: #111; border: 2px solid #111; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  background: var(--cor-papel); color: var(--cor-tinta); border: 2px solid var(--cor-tinta); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .cookies p { margin: 0 0 12px; font-size: .95rem; line-height: 1.45; }
 .cookies__botoes { display: flex; gap: 10px; flex-wrap: wrap; }
