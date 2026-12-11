@@ -61,6 +61,12 @@ GRUPO_POR_MODULO = {
     'manutencao': 'Manutencao',
     'rock': 'Rock',
     'reunioes': 'Reunioes',
+    'melhoria': 'Melhoria',
+    'utilidades': 'Utilidades',
+    'demanda': 'Demanda',
+    'producao': 'Producao',
+    'financas': 'Financas',
+    'suprimentos': 'Suprimentos',
 }
 
 

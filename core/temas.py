@@ -6,6 +6,9 @@
 - ``padrao``: tema neutro do ERP para qualquer outro cliente — mesmas telas e
   componentes, sem boneco nem marca da Portão, fundo liso, destaque azul e o
   nome curto da organização no lugar do logo.
+- ``industria``: visual da versão para indústria — menu lateral com ícones de
+  linha, laranja como destaque, verde-água para o que está bom, cartões
+  arredondados e títulos sem caixa alta.
 
 Os templates leem ``tema`` (context processor ``core.context_processors.marca``).
 """
@@ -30,6 +33,17 @@ TEMAS = {
         'icone_192': 'core/tema/padrao/app-192.png',
         'icone_512': 'core/tema/padrao/app-512.png',
         'cor': '#1d2b3a',
+        'frase_entrada': 'Use seu usuário e senha.',
+    },
+    'industria': {
+        'boneco': False,
+        'lateral': True,  # menu lateral com ícones em vez do menu do topo
+        'classe_corpo': 'tema-padrao tema-industria',
+        'css': 'core/tema/industria/tema.css',
+        'favicon': 'core/tema/industria/favicon.svg',
+        'icone_192': 'core/tema/padrao/app-192.png',
+        'icone_512': 'core/tema/padrao/app-512.png',
+        'cor': '#e8702a',
         'frase_entrada': 'Use seu usuário e senha.',
     },
 }

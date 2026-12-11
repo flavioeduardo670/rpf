@@ -59,6 +59,13 @@ PRESETS = {
         'evento': ('evento', 'eventos', 'm'),
         'unidade': ('setor', 'setores', 'm'),
     },
+    'industria': {
+        'membro': ('colaborador', 'colaboradores', 'm'),
+        'local': ('fábrica', 'fábricas', 'f'),
+        'cobranca': ('mensalidade', 'mensalidades', 'f'),
+        'evento': ('evento', 'eventos', 'm'),
+        'unidade': ('setor', 'setores', 'm'),
+    },
     'outro': {
         'membro': ('membro', 'membros', 'm'),
         'local': ('organização', 'organizações', 'f'),

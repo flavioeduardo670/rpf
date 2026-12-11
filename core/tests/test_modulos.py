@@ -8,12 +8,12 @@ from django.urls import reverse
 
 from core.admin import OrganizacaoAdminForm
 from core.models import Organizacao, RockEvento
-from core.modulos import OBRIGATORIOS, TODOS, modulo_do_caminho, resolver_ativos
+from core.modulos import OBRIGATORIOS, TODOS, modulo_do_caminho, modulos_do_segmento, resolver_ativos
 
 
 class RegistroDeModulosTests(SimpleTestCase):
     def test_vazio_usa_o_pacote_do_segmento(self):
-        self.assertEqual(resolver_ativos('moradia', []), frozenset(TODOS))
+        self.assertEqual(resolver_ativos('moradia', []), frozenset(modulos_do_segmento('moradia')))
         mercado = resolver_ativos('mercado', [])
         self.assertNotIn('rock', mercado)
         self.assertNotIn('reunioes', mercado)
@@ -41,7 +41,7 @@ class ModulosDesligadosTests(TestCase):
         Organizacao.objects.update(modulos=list(modulos))
 
     def test_portao_tem_todos_os_modulos(self):
-        self.assertEqual(Organizacao.atual().modulos_ativos, frozenset(TODOS))
+        self.assertEqual(Organizacao.atual().modulos_ativos, frozenset(modulos_do_segmento('moradia')))
         response = self.client.get(reverse('home'))
         for rotulo in ('Financeiro', 'Compras', 'Almoxarifado', 'Rocks', 'Reuniões', 'Calendário'):
             self.assertContains(response, f'>{rotulo}</a>', html=False)
@@ -101,7 +101,7 @@ class AdminDeModulosTests(TestCase):
     def test_caixas_vem_marcadas_com_os_modulos_ligados(self):
         org = Organizacao.atual()
         form = OrganizacaoAdminForm(instance=org)
-        self.assertEqual(set(form.initial['modulos']), set(TODOS))
+        self.assertEqual(set(form.initial['modulos']), set(modulos_do_segmento('moradia')))
 
     def test_salvar_inclui_os_obrigatorios_na_ordem_do_registro(self):
         org = Organizacao.atual()
@@ -119,3 +119,24 @@ class AdminDeModulosTests(TestCase):
         org.refresh_from_db()
         self.assertEqual(org.modulos, [])
         self.assertNotIn('rock', org.modulos_ativos)
+
+
+class ModulosNovosEmQualquerOrganizacaoTests(TestCase):
+    """Os módulos da indústria também funcionam numa república (segmento moradia)."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser('dono2', 'dono2@example.com', 'senha-teste-123')
+        self.client.force_login(self.user)
+
+    def test_compras_com_aprovacao_liga_o_financeiro_gerencial(self):
+        self.assertIn('financas', resolver_ativos('moradia', ['suprimentos']))
+
+    def test_republica_liga_tudo_e_o_menu_nao_repete_nomes(self):
+        Organizacao.objects.update(segmento='moradia', modulos=list(TODOS))
+        for nome in ('financas', 'suprimentos', 'melhoria', 'utilidades', 'demanda', 'producao', 'financeiro', 'compras'):
+            self.assertEqual(self.client.get(reverse(nome)).status_code, 200, nome)
+        resposta = self.client.get(reverse('financas'))
+        rotulos = [item['rotulo'] for item in resposta.context['menu_secoes']]
+        self.assertEqual(len(rotulos), len(set(rotulos)))
+        self.assertIn('Financeiro gerencial', rotulos)
+        self.assertIn('Compras com aprovação', rotulos)

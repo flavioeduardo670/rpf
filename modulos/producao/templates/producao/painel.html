@@ -1,0 +1,69 @@
+{% extends 'producao/_base.html' %}
+{% block title %}Produção{% endblock %}
+{% block page_title %}Produção{% endblock %}
+{% block page_subtitle %}Consumo de matéria-prima previsto pela receita contra o medido em cada lote.{% endblock %}
+{% block header_actions %}{% if pode_editar %}<a class="btn btn-primary" href="{% url 'producao_novo_lote' %}">Abrir lote</a>{% endif %}{% endblock %}
+{% block modulo %}
+<section class="painel-kpis" aria-label="Resumo dos últimos 30 dias">
+    <div class="painel-kpi {% if kpis.custo_desvio > 0 %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Custo do desvio (30 dias)</p><p class="painel-kpi__valor {% if kpis.custo_desvio > 0 %}painel-kpi__valor--negativo{% endif %}">R$ {{ kpis.custo_desvio|floatformat:"2g" }}</p><p class="painel-kpi__nota">matéria-prima gasta além da receita</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Lotes dentro da tolerância</p><p class="painel-kpi__valor">{% if kpis.pct_dentro is not None %}{{ kpis.pct_dentro }}%{% else %}—{% endif %}</p><p class="painel-kpi__nota">{{ kpis.lotes }} lote{{ kpis.lotes|pluralize }} encerrado{{ kpis.lotes|pluralize }}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Registro automático</p><p class="painel-kpi__valor">{% if kpis.pct_automatico is not None %}{{ kpis.pct_automatico }}%{% else %}—{% endif %}</p><p class="painel-kpi__nota">{{ kpis.apontamentos }} apontamentos por balança ou coletor</p></div>
+</section>
+
+{% if em_producao %}
+<h2 style="font-size:1rem; margin:0 0 8px">Em produção agora</h2>
+<div class="pd-lotes-abertos">
+    {% for e in em_producao %}
+    <a class="pd-lote-aberto" href="{{ e.lote.get_absolute_url }}">
+        <p><b>{{ e.lote.receita }}</b></p>
+        <p>{{ e.lote.codigo }} · {{ e.lote.linha }} · {{ e.lote.volume_planejado|floatformat:"0g" }} L planejados</p>
+        <p>Desde {{ e.lote.inicio|date:"H:i" }} · {% with n=e.fora|length %}{% if n %}<span class="pd-situacao pd-situacao--acima">{{ n }} insumo{{ n|pluralize }} fora</span>{% else %}<span class="pd-situacao pd-situacao--aberto">em andamento</span>{% endif %}{% endwith %}</p>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Onde a matéria-prima está sobrando ou faltando</h2>
+        <p class="painel-card__sub">Custo do desvio por insumo nos lotes fora da tolerância (30 dias).</p>
+        {% if ranking %}
+        <div class="pd-ranking">
+            {% for r in ranking %}
+            <div class="pd-ranking__linha"><span>{{ r.nome }}</span>
+                <span class="pd-ranking__trilho"><span class="pd-ranking__barra" style="display:block; width: {{ r.pct }}%"></span></span>
+                <span class="pd-num">R$ {{ r.custo|floatformat:"2g" }} · {{ r.lotes }} lote{{ r.lotes|pluralize }}</span></div>
+            {% endfor %}
+        </div>
+        {% else %}<p class="painel-vazio">Nenhum lote fora da tolerância no período.</p>{% endif %}
+    </section>
+    <section class="painel-card">
+        <h2>De onde vêm os apontamentos</h2>
+        <p class="painel-card__sub">Quanto do consumo já entra sem digitação.</p>
+        {% if kpis.apontamentos %}
+        <div class="pd-origens" role="img" aria-label="Divisão dos apontamentos por origem">{% for nome, qtd, pct in origens %}<span style="width: {{ pct }}%"></span>{% endfor %}</div>
+        <div class="pd-legenda">{% for nome, qtd, pct in origens %}<span><i style="background: {% cycle 'var(--verde)' '#2f7bd8' 'var(--cinza-borda)' %}"></i>{{ nome }}: {{ pct }}% ({{ qtd }})</span>{% endfor %}</div>
+        {% else %}<p class="painel-vazio">Nenhum apontamento ainda.</p>{% endif %}
+    </section>
+</div>
+
+<section class="painel-card" style="margin-top:16px">
+    <h2>Lotes encerrados</h2>
+    {% if encerrados %}
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Lote</th><th>Produto</th><th>Linha</th><th class="pd-num">Produzido (L)</th><th>Situação</th><th class="pd-num">Custo do desvio</th></tr></thead>
+        <tbody>
+        {% for e in encerrados %}
+        <tr {% if e.fora %}class="pd-linha-fora"{% endif %}>
+            <td><a href="{{ e.lote.get_absolute_url }}">{{ e.lote.codigo }}</a></td>
+            <td>{{ e.lote.receita }}</td><td>{{ e.lote.linha }}</td>
+            <td class="pd-num">{{ e.lote.volume_produzido|floatformat:"0g" }}</td>
+            <td>{% if e.fora %}<span class="pd-situacao pd-situacao--acima">{{ e.fora|length }} fora</span>{% if e.lote.ideia and 'melhoria' in modulos_ativos %} · <a href="{% url 'melhoria_ideias' %}">ideia</a>{% endif %}{% elif e.dentro %}<span class="pd-situacao pd-situacao--ok">na receita</span>{% else %}<span class="pd-situacao pd-situacao--sem_registro">sem registro</span>{% endif %}</td>
+            <td class="pd-num">R$ {{ e.custo_desvio|floatformat:"2g" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p class="painel-vazio">Nenhum lote encerrado nos últimos 30 dias.</p>{% endif %}
+</section>
+{% endblock %}

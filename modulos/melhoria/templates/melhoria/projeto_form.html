@@ -1,0 +1,26 @@
+{% extends 'melhoria/_base.html' %}
+{% block title %}{% if projeto %}Editar {{ projeto.codigo }}{% else %}Novo projeto{% endif %}{% endblock %}
+{% block page_title %}{% if projeto %}Editar A3 · {{ projeto.codigo }}{% else %}Novo projeto de melhoria{% endif %}{% endblock %}
+{% block page_subtitle %}Preencha o que já souber; o A3 vai sendo completado a cada etapa do PDCA.{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% if projeto %}{{ projeto.get_absolute_url }}{% else %}{% url 'melhoria_projetos' %}{% endif %}">Voltar</a>{% endblock %}
+{% block modulo %}
+<form method="post" class="painel-card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="mc-a3">
+        <div>
+            <h2>Identificação</h2>
+            {% for campo in form %}{% if campo.name in 'titulo metodo area lider inicio prazo' %}<p>{{ campo.label_tag }} {{ campo }} {{ campo.errors }}</p>{% endif %}{% endfor %}
+            <h2>Planejar</h2>
+            {% for campo in form %}{% if campo.name == 'contexto' or campo.name == 'situacao_atual' %}<p>{{ campo.label_tag }} {{ campo }} {{ campo.errors }}</p>{% endif %}{% endfor %}
+        </div>
+        <div>
+            <h2>Indicador e meta</h2>
+            {% for campo in form %}{% if campo.name in 'indicador unidade valor_inicial valor_meta valor_atual' %}<p>{{ campo.label_tag }} {{ campo }} {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %} {{ campo.errors }}</p>{% endif %}{% endfor %}
+            <h2>Verificar e padronizar</h2>
+            {% for campo in form %}{% if campo.name in 'verificacao padronizacao ganho_estimado ganho_real' %}<p>{{ campo.label_tag }} {{ campo }} {{ campo.errors }}</p>{% endif %}{% endfor %}
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Salvar</button>
+</form>
+{% endblock %}

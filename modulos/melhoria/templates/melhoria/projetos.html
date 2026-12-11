@@ -1,0 +1,24 @@
+{% extends 'melhoria/_base.html' %}
+{% block title %}Projetos de melhoria{% endblock %}
+{% block page_title %}Projetos de melhoria{% endblock %}
+{% block page_subtitle %}Quadro do PDCA: cada cartão é um A3 ou Kaizen. Vermelho na borda = prazo vencido.{% endblock %}
+{% block header_actions %}{% if pode_editar %}<a class="btn btn-primary" href="{% url 'melhoria_novo_projeto' %}">Novo projeto</a>{% endif %}{% endblock %}
+{% block modulo %}
+<div class="mc-quadro">
+    {% for c in colunas %}
+    <section class="mc-coluna" aria-label="{{ c.nome }}">
+        <h2><span>{{ c.nome }}</span><span>{{ c.projetos|length }}</span></h2>
+        {% for p in c.projetos %}
+        <a class="mc-cartao {% if p.atrasado %}mc-cartao--atrasado{% endif %}" href="{{ p.get_absolute_url }}">
+            <small>{{ p.codigo }} · {{ p.get_metodo_display }}</small>
+            <strong>{{ p.titulo }}</strong>
+            <small>{{ p.get_area_display }}{% if p.lider %} · {{ p.lider.apelido|default:p.lider.nome }}{% endif %}</small>
+            {% if p.aprovacao == 'aguardando' %}<small><span class="mc-status mc-status--projeto">Aguardando aprovação</span></small>{% endif %}
+            {% if p.progresso_meta is not None %}<div class="mc-barra" title="{{ p.progresso_meta }}% do caminho até a meta"><span style="width: {{ p.progresso_meta }}%"></span></div>{% endif %}
+            <small>{% if p.etapa == 'concluido' %}Ganho R$ {{ p.ganho_real|floatformat:"0g" }}/ano{% else %}Estimado R$ {{ p.ganho_estimado|floatformat:"0g" }}/ano{% if p.prazo %} · prazo {{ p.prazo|date:"d/m" }}{% endif %}{% endif %}</small>
+        </a>
+        {% empty %}<p class="painel-vazio" style="padding:12px 0">—</p>{% endfor %}
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

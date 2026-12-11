@@ -1,0 +1,66 @@
+{% extends 'demanda/_base.html' %}
+{% block title %}Acurácia do S&OP{% endblock %}
+{% block page_title %}Acurácia do S&amp;OP{% endblock %}
+{% block page_subtitle %}WMAPE e aderência dos últimos três meses por produto, agrupados pela curva ABC. Meta de WMAPE: {{ meta|floatformat:0 }}%.{% endblock %}
+{% block modulo %}
+{% if vazio %}{% include 'demanda/_vazio.html' %}{% else %}
+<form method="get" class="painel-filtros">
+    <label>Trimestre até
+        <select name="mes" onchange="this.form.submit()">
+            {% for valor, nome in meses_disponiveis %}<option value="{{ valor }}" {% if valor == ultimo|date:'Y-m' %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+        </select>
+    </label>
+    <noscript><button class="btn" type="submit">Aplicar</button></noscript>
+</form>
+
+<section class="painel-kpis">
+    {% with u=total.mapes|last %}
+    <div class="painel-kpi painel-kpi--destaque"><p class="painel-kpi__rotulo">WMAPE de {{ meses|last }}</p><p class="painel-kpi__valor {% if u.valor > meta %}painel-kpi__valor--negativo{% endif %}">{{ u.texto }}</p><p class="painel-kpi__nota">meta {{ meta|floatformat:0 }}% · {% if u.valor <= meta %}dentro{% else %}fora{% endif %} da meta</p></div>
+    {% endwith %}
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">WMAPE médio do trimestre</p><p class="painel-kpi__valor">{{ wmape_medio.texto }}</p><p class="painel-kpi__nota">{{ meses|join:" · " }}</p></div>
+    {% with a=total.aders|last %}
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Aderência de {{ meses|last }}</p><p class="painel-kpi__valor">{{ a.texto }}</p><p class="painel-kpi__nota">faturado ÷ planejado</p></div>
+    {% endwith %}
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Itens da curva A fora da meta</p><p class="painel-kpi__valor {% if foras_a %}painel-kpi__valor--negativo{% endif %}">{{ foras_a }}</p><p class="painel-kpi__nota">no trimestre</p></div>
+</section>
+
+<section class="painel-card" style="margin-bottom:16px">
+    <div class="dm-tabela">
+    <table class="dm-acuracia" data-no-enhance="true">
+        <thead><tr><th>Produto</th>{% for m in meses %}<th>MAPE {{ m }}</th>{% endfor %}<th>MAPE total</th>{% for m in meses %}<th {% if forloop.first %}class="dm-sep"{% endif %}>Aderência {{ m }}</th>{% endfor %}<th>Aderência total</th>{% if pode_editar and melhoria_ligada %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for l in linhas %}
+        <tr class="dm-{{ l.tipo }}">
+            <td>{% if l.tipo == 'grupo' %}Curva {{ l.nome }}{% else %}{{ l.nome }}{% endif %}</td>
+            {% for c in l.mapes %}<td class="{% if l.tipo == 'item' %}{% endif %}">{{ c.texto }}</td>{% endfor %}
+            <td class="{{ l.mape_total.classe }}">{{ l.mape_total.texto }}</td>
+            {% for c in l.aders %}<td class="{{ c.classe }} {% if forloop.first %}dm-sep{% endif %}">{{ c.texto }}</td>{% endfor %}
+            <td class="{{ l.ader_total.classe }}">{{ l.ader_total.texto }}</td>
+            {% if pode_editar and melhoria_ligada %}<td>{% if l.tipo == 'item' and l.mape_total.valor > meta %}
+                <form method="post" action="{% url 'demanda_abrir_ideia' l.produto.pk %}" class="mc-inline">{% csrf_token %}
+                    <input type="hidden" name="resumo" value="MAPE de {{ l.mape_total.texto }} no trimestre até {{ meses|last }} (meta {{ meta|floatformat:0 }}%), aderência {{ l.ader_total.texto }}.">
+                    <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+                    <button type="submit" class="dm-botao-ideia">abrir ideia</button>
+                </form>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+        <tr class="dm-total">
+            <td>Total geral</td>
+            {% for c in total.mapes %}<td>{{ c.texto }}</td>{% endfor %}
+            <td class="{{ total.mape_total.classe }}">{{ total.mape_total.texto }}</td>
+            {% for c in total.aders %}<td class="{{ c.classe }}">{{ c.texto }}</td>{% endfor %}
+            <td class="{{ total.ader_total.classe }}">{{ total.ader_total.texto }}</td>
+            {% if pode_editar and melhoria_ligada %}<td></td>{% endif %}
+        </tr>
+        </tbody>
+    </table>
+    </div>
+    <p class="painel-card__sub" style="margin-top:8px">MAPE = |faturado − plano| ÷ faturado. WMAPE pesa cada item pelo volume. Aderência: verde 90–110%, amarelo 80–120%, vermelho fora disso.</p>
+</section>
+
+<section class="painel-card">
+    <h2>Leitura do trimestre</h2>
+    <ul class="dm-insights">{% for i in insights %}<li>{{ i }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

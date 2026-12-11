@@ -1,0 +1,28 @@
+{% extends 'financas/_base.html' %}
+{% block title %}Centros de custo{% endblock %}
+{% block page_title %}Centros de custo{% endblock %}
+{% block page_subtitle %}Quanto cada área gastou contra o orçado. Os valores dos centros filhos somam no pai.{% endblock %}
+{% block header_actions %}{% if pode_editar %}<a class="btn btn-secondary" href="{% url 'financas_cadastros' %}#centros">Cadastrar centro</a>{% endif %}{% endblock %}
+{% block modulo %}
+<form class="painel-filtros" method="get">
+    <label>Mês<input type="month" name="mes" value="{{ mes|date:'Y-m' }}"></label>
+    <label>Período<select name="periodo"><option value="mes">Só o mês</option><option value="ano" {% if acumulado %}selected{% endif %}>Acumulado do ano até o mês</option></select></label>
+    <button type="submit" class="btn btn-secondary">Ver</button>
+    <p class="painel-filtros__resumo">Total realizado R$ {{ total_real|floatformat:"2g" }} de R$ {{ total_orcado|floatformat:"2g" }} orçados</p>
+</form>
+<section class="painel-card">
+    <table class="painel-tabela fn-arvore" data-no-enhance="true">
+        <thead><tr><th>Centro de custo</th><th>Tipo</th><th>Responsável · alçada</th><th class="fn-num">Realizado</th><th class="fn-num">Orçado</th><th>Uso do orçamento</th><th class="fn-num">Perda de MP (30 d)</th><th class="fn-num">Ganho melhoria/ano</th></tr></thead>
+        <tbody>{% for l in linhas %}<tr class="fn-nivel-{{ l.centro.nivel }}">
+            <td><a href="{{ l.centro.get_absolute_url }}?mes={{ mes|date:'Y-m' }}">{{ l.centro }}</a></td>
+            <td>{{ l.centro.get_tipo_display }}</td>
+            <td>{% if l.centro.responsavel %}{{ l.centro.responsavel.get_full_name|default:l.centro.responsavel.username }} · R$ {{ l.centro.limite_aprovacao|floatformat:"0g" }}{% else %}—{% endif %}</td>
+            <td class="fn-num">R$ {{ l.real|floatformat:"0g" }}</td>
+            <td class="fn-num">{% if l.orcado %}R$ {{ l.orcado|floatformat:"0g" }}{% else %}—{% endif %}</td>
+            <td>{% if l.pct is not None %}<div style="display:flex; gap:8px; align-items:center"><div class="fn-barra fn-barra--{{ l.situacao }}"><span style="width: {{ l.barra }}%"></span></div><span class="fn-selo fn-selo--{{ l.situacao }}">{{ l.pct|floatformat:0 }}%</span></div>{% else %}<span class="fn-selo">sem orçamento</span>{% endif %}</td>
+            <td class="fn-num {% if l.desvio > 0 %}fn-neg{% endif %}">{% if l.desvio %}R$ {{ l.desvio|floatformat:"0g" }}{% endif %}</td>
+            <td class="fn-num fn-pos">{% if l.ganho %}R$ {{ l.ganho|floatformat:"0g" }}{% endif %}</td>
+        </tr>{% empty %}<tr><td colspan="8" class="painel-vazio">Nenhum centro de custo cadastrado.</td></tr>{% endfor %}</tbody>
+    </table>
+</section>
+{% endblock %}

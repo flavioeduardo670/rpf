@@ -1,0 +1,18 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/ui/rpf.painel.css' %}">
+<link rel="stylesheet" href="{% static 'melhoria/melhoria.css' %}">
+{% endblock %}
+{% block content %}
+<div class="wrap painel">
+    {% with n=request.resolver_match.url_name %}
+    <nav class="mc-abas mc-sem-impressao" aria-label="Melhoria contínua">
+        <a href="{% url 'melhoria' %}" {% if n == 'melhoria' %}aria-current="page"{% endif %}>Painel</a>
+        <a href="{% url 'melhoria_ideias' %}" {% if 'ideia' in n %}aria-current="page"{% endif %}>Ideias</a>
+        <a href="{% url 'melhoria_projetos' %}" {% if 'projeto' in n and 'ideia' not in n %}aria-current="page"{% endif %}>Projetos</a>
+    </nav>
+    {% endwith %}
+    {% block modulo %}{% endblock %}
+</div>
+{% endblock %}

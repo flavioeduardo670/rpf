@@ -1,0 +1,20 @@
+# systemd: sudo cp gateway.service /etc/systemd/system/gateway-agua.service
+#          sudo systemctl enable --now gateway-agua
+# A chave fica em /etc/gateway-agua.env (chmod 600), na linha CHAVE_APARELHO=...
+[Unit]
+Description=Gateway de sensores de agua -> sistema
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gateway
+Group=dialout
+WorkingDirectory=/opt/gateway-agua
+EnvironmentFile=/etc/gateway-agua.env
+ExecStart=/opt/gateway-agua/venv/bin/python gateway.py gateway.toml
+StateDirectory=gateway-agua
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+# Copie para gateway.toml. A chave do aparelho vai na variável CHAVE_APARELHO
+# (arquivo /etc/gateway-agua.env do serviço), não aqui.
+
+intervalo_leitura_s = 60
+intervalo_envio_s = 60
+fila = "/var/lib/gateway-agua/fila.sqlite3"
+
+[sistema]
+url = "https://SEU-SISTEMA.onrender.com"
+
+# Exemplo 1: controlador de cloro/pH com saída Modbus RTU pelo RS-485 (adaptador USB-RS485).
+# Os registros abaixo são ILUSTRATIVOS: use o mapa Modbus do manual do seu equipamento.
+[[dispositivos]]
+nome = "analisador-reservatorio"
+tipo = "rtu"
+porta_serial = "/dev/ttyUSB0"
+baud = 9600
+paridade = "N"
+unidade = 1
+pontos = [
+  { sensor = "cloro-reservatorio",    registro = 0, formato = "float32", ordem = "ABCD" },
+  { sensor = "ph-reservatorio",       registro = 2, formato = "float32", ordem = "ABCD" },
+  { sensor = "turbidez-reservatorio", registro = 4, formato = "float32", ordem = "ABCD" },
+]
+
+# Exemplo 2: medidor eletromagnético de vazão em Modbus TCP (rede da fábrica).
+[[dispositivos]]
+nome = "vazao-cip"
+tipo = "tcp"
+host = "192.168.10.50"
+porta = 502
+unidade = 1
+pontos = [
+  # muitos medidores mandam L/h em inteiro: escala 0.001 converte para m³/h
+  { sensor = "vazao-cip", registro = 100, formato = "uint16", funcao = 4, escala = 0.001 },
+]

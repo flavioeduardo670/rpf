@@ -1,0 +1,35 @@
+{% extends 'utilidades/_base.html' %}
+{% block title %}Alertas de utilidades{% endblock %}
+{% block page_title %}Alertas{% endblock %}
+{% block page_subtitle %}Cada vez que um sensor sai da faixa abre um alerta; ele se encerra sozinho quando a medida volta.{% endblock %}
+{% block modulo %}
+<section class="painel-card">
+<div class="painel-tabela">
+<table style="min-width: 900px" data-no-enhance="true">
+    <thead><tr><th>Situação</th><th>Sensor</th><th>Desvio</th><th>Início</th><th class="num">Duração</th><th class="num">Pior valor</th><th>Tratamento</th></tr></thead>
+    <tbody>
+    {% for a in alertas %}
+    <tr {% if a.em_curso %}class="mc-linha-atrasada"{% endif %}>
+        <td><span class="ut-selo ut-selo--{{ a.status }}">{{ a.get_status_display }}</span>{% if a.em_curso %}<br><small>em curso</small>{% endif %}</td>
+        <td><a href="{{ a.sensor.get_absolute_url }}">{{ a.sensor.nome }}</a><br><small>{{ a.sensor.local }}</small></td>
+        <td>{{ a.get_tipo_display }}<br><small>faixa {{ a.sensor.faixa_texto }}</small></td>
+        <td>{{ a.inicio|date:"d/m/Y H:i" }}</td>
+        <td class="num">{{ a.duracao_minutos }} min</td>
+        <td class="num">{{ a.valor_extremo|floatformat:"-2" }} {{ a.sensor.unidade }}</td>
+        <td>
+            {% if a.ideia and 'melhoria' in modulos_ativos %}<a href="{% url 'melhoria_ideias' %}">Ideia: {{ a.ideia.get_status_display|lower }}</a><br>{% endif %}
+            {% if a.observacao %}<small>{{ a.observacao }}{% if a.reconhecido_por %} — {{ a.reconhecido_por.get_full_name|default:a.reconhecido_por.username }}{% endif %}</small>{% endif %}
+            {% if pode_editar and a.status == 'aberto' %}
+            <form method="post" action="{% url 'utilidades_reconhecer_alerta' a.pk %}" class="mc-form-linha" style="margin-top:4px">{% csrf_token %}
+                <p><input type="text" name="observacao" placeholder="O que foi feito?" aria-label="Observação"></p>
+                <button type="submit" class="btn btn-secondary">Assumir</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="painel-vazio">Nenhum alerta até agora.</td></tr>{% endfor %}
+    </tbody>
+</table>
+</div>
+</section>
+{% endblock %}

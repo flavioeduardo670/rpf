@@ -26,6 +26,18 @@ ACCESS_FIELDS = [
     'acesso_rock_editar',
     'acesso_reunioes_visualizar',
     'acesso_reunioes_editar',
+    'acesso_melhoria_visualizar',
+    'acesso_melhoria_editar',
+    'acesso_utilidades_visualizar',
+    'acesso_utilidades_editar',
+    'acesso_demanda_visualizar',
+    'acesso_demanda_editar',
+    'acesso_producao_visualizar',
+    'acesso_producao_editar',
+    'acesso_financas_visualizar',
+    'acesso_financas_editar',
+    'acesso_suprimentos_visualizar',
+    'acesso_suprimentos_editar',
 ]
 
 
@@ -37,6 +49,12 @@ MODULOS_DE_ACESSO = [
     ('manutencao', 'manutencao', 'Ordens de serviço'),
     ('rock', 'rock', '{Eventos}'),
     ('reunioes', 'reunioes', 'Reuniões'),
+    ('melhoria', 'melhoria', 'Melhoria contínua'),
+    ('utilidades', 'utilidades', 'Utilidades'),
+    ('demanda', 'demanda', 'Demanda (S&OP)'),
+    ('producao', 'producao', 'Produção'),
+    ('financas', 'financas', 'Financeiro gerencial'),
+    ('suprimentos', 'suprimentos', 'Compras com aprovação'),
 ]
 
 

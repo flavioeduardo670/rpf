@@ -1,0 +1,39 @@
+<aside class="lat" aria-label="Navegação principal">
+    <div class="lat__topo">
+        <a class="lat__marca" href="{% url 'home' %}">
+            <span class="lat__sigla" aria-hidden="true">{{ organizacao.nome_curto|truncatechars:6 }}</span>
+            <span class="lat__nome">{{ organizacao.nome }}</span>
+        </a>
+        <button class="lat__alternar" type="button" aria-expanded="false" aria-controls="lat-menu">Menu</button>
+    </div>
+    <nav class="lat__menu" id="lat-menu" aria-label="Seções">
+        <a class="lat__item" href="{% url 'home' %}"{% if secao_atual.variante == 'inicio' %} aria-current="page"{% endif %}>
+            <span class="lat__icone">{% include 'core/partials/icone_linha.html' with nome='inicio' %}</span>
+            <span class="lat__rotulo">Início</span>
+            <span class="lat__seta">{% include 'core/partials/icone_linha.html' with nome='seta' %}</span>
+        </a>
+        {% for item in menu_secoes %}
+        <a class="lat__item" href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>
+            <span class="lat__icone">{% include 'core/partials/icone_linha.html' with nome=item.variante %}</span>
+            <span class="lat__rotulo">{{ item.rotulo }}</span>
+            <span class="lat__seta">{% include 'core/partials/icone_linha.html' with nome='seta' %}</span>
+        </a>
+        {% endfor %}
+        {% if user.is_authenticated %}
+        <a class="lat__item lat__item--perfil" href="{% url 'perfil' %}"{% if secao_atual.variante == 'perfil' %} aria-current="page"{% endif %}>
+            <span class="lat__icone lat__icone--inicial" aria-hidden="true">{{ user.first_name|default:user.username|first|upper }}</span>
+            <span class="lat__rotulo">{{ user.first_name|default:user.username }}<small>Meu perfil</small></span>
+            <span class="lat__seta">{% include 'core/partials/icone_linha.html' with nome='seta' %}</span>
+        </a>
+        {% endif %}
+    </nav>
+    <script>
+    (function () {
+        var b = document.querySelector('.lat__alternar'), lat = document.querySelector('.lat');
+        if (b) b.addEventListener('click', function () {
+            var aberto = lat.classList.toggle('aberto');
+            b.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+        });
+    })();
+    </script>
+</aside>

@@ -1,0 +1,28 @@
+{% extends 'producao/_base.html' %}
+{% block title %}Receitas e balanças{% endblock %}
+{% block page_title %}Receitas e balanças{% endblock %}
+{% block page_subtitle %}Ficha técnica de cada produto e como os aparelhos da linha enviam o consumo.{% endblock %}
+{% block modulo %}
+{% for r in receitas %}
+<section class="painel-card pd-receita">
+    <h2><span>{{ r.nome }}{% if not r.ativa %} <span class="pd-situacao pd-situacao--sem_registro">inativa</span>{% endif %}</span><small class="painel-card__sub">lote de referência: {{ r.volume_base|floatformat:"0g" }} L</small></h2>
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Matéria-prima</th><th>Código</th><th class="pd-num">Quantidade</th><th class="pd-num">Tolerância</th><th class="pd-num">Custo no lote</th></tr></thead>
+        <tbody>{% for i in r.itens.all %}<tr><td>{{ i.materia_prima.nome }}</td><td><code>{{ i.materia_prima.codigo }}</code></td><td class="pd-num">{{ i.quantidade|floatformat:"-3g" }} {{ i.materia_prima.unidade }}</td><td class="pd-num">±{{ i.tolerancia|floatformat:"-1" }}%</td><td class="pd-num">R$ {{ i.custo|floatformat:"2g" }}</td></tr>{% endfor %}</tbody>
+    </table>
+</section>
+{% empty %}
+<section class="painel-card"><p class="painel-vazio">Nenhuma receita cadastrada.{% if pode_editar %} Cadastre pelo <a href="/admin/producao/receita/">administrador</a>.{% endif %}</p></section>
+{% endfor %}
+
+<section class="painel-card">
+    <h2>Balanças e medidores</h2>
+    <p class="painel-card__sub">Cada aparelho manda o peso para a linha; o sistema lança no lote que estiver em produção nela. A chave é a mesma dos sensores de utilidades{% if pode_editar and 'utilidades' in modulos_ativos %} (<a href="{% url 'utilidades_configurar' %}">gerar chave</a>){% elif pode_editar %} (para gerar a chave, ligue o módulo Utilidades){% endif %}.</p>
+    <pre class="ut-codigo" style="font-family: ui-monospace, Consolas, monospace; font-size:.8125rem; background: var(--cinza-fundo); padding:10px; border-radius:6px; overflow-x:auto">POST {{ request.scheme }}://{{ request.get_host }}{% url 'producao_api_consumos' %}
+Authorization: Bearer &lt;chave do aparelho&gt;
+Content-Type: application/json
+
+{"linha": "{% if linhas %}{{ linhas.0.codigo }}{% else %}linha-200{% endif %}", "materia": "{% if materias %}{{ materias.0.codigo }}{% else %}acucar-cristal{% endif %}", "quantidade": 125.4}</pre>
+    {% if linhas %}<p class="painel-card__sub">Linhas: {% for l in linhas %}<code>{{ l.codigo }}</code> ({{ l.nome }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+</section>
+{% endblock %}

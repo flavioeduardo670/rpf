@@ -1,0 +1,53 @@
+{% extends 'utilidades/_base.html' %}
+{% block title %}Sensores e chaves{% endblock %}
+{% block page_title %}Sensores e chaves{% endblock %}
+{% block page_subtitle %}Cadastre cada ponto de medição com a faixa aceitável e gere a chave que o aparelho usa para mandar as leituras.{% endblock %}
+{% block modulo %}
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>{% if instancia %}Editar {{ instancia.nome }}{% else %}Novo sensor{% endif %}</h2>
+        <form method="post">{% csrf_token %}{{ form.as_p }}
+            <button type="submit" class="btn btn-primary">Salvar sensor</button>
+            {% if instancia %}<a class="btn btn-light" href="{% url 'utilidades_configurar' %}">Cancelar</a>{% endif %}
+        </form>
+    </section>
+    <section class="painel-card">
+        <h2>Sensores cadastrados</h2>
+        <table class="painel-tabela" data-no-enhance="true">
+            <thead><tr><th>Sensor</th><th>Código</th><th>Faixa</th><th></th></tr></thead>
+            <tbody>
+            {% for s in sensores %}<tr><td>{{ s.nome }}{% if not s.ativo %} <small>(inativo)</small>{% endif %}<br><small>{{ s.get_sistema_display }}</small></td><td><code>{{ s.codigo }}</code></td><td>{{ s.faixa_texto }}</td><td><a href="{% url 'utilidades_editar_sensor' s.pk %}">Editar</a></td></tr>
+            {% empty %}<tr><td colspan="4" class="painel-vazio">Nenhum sensor.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<section class="painel-card" id="chaves">
+    <h2>Chaves dos aparelhos</h2>
+    <p class="painel-card__sub">O gateway, CLP ou placa (ESP32, Raspberry) manda as leituras para o endereço abaixo usando uma chave. Só guardamos o resumo da chave: ela aparece uma única vez.</p>
+    {% if nova_chave %}
+    <p><b>Chave nova — copie agora, ela não será mostrada de novo:</b></p>
+    <p class="ut-chave">{{ nova_chave }}</p>
+    {% endif %}
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Nome</th><th>Começo</th><th>Criada</th><th>Último envio</th><th></th></tr></thead>
+        <tbody>
+        {% for c in chaves %}<tr><td>{{ c.nome }}</td><td><code>erp_{{ c.prefixo }}…</code></td><td>{{ c.criada_em|date:"d/m/Y" }}</td><td>{{ c.ultimo_uso|date:"d/m H:i"|default:'nunca' }}</td>
+            <td>{% if c.ativa %}<form method="post" action="{% url 'utilidades_desativar_chave' c.pk %}" class="mc-inline">{% csrf_token %}<button type="submit" class="btn btn-light">Desativar</button></form>{% else %}<span class="ut-selo ut-selo--encerrado">desativada</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="painel-vazio">Nenhuma chave.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    <form method="post" action="{% url 'utilidades_gerar_chave' %}" class="mc-form-linha">{% csrf_token %}
+        <p><label for="nome-chave">Nome do aparelho</label><input id="nome-chave" type="text" name="nome" placeholder="Gateway da casa de utilidades"></p>
+        <button type="submit" class="btn btn-primary">Gerar chave</button>
+    </form>
+    <h3 style="margin-top:16px">Como o aparelho envia</h3>
+    <div class="ut-codigo">POST {{ endereco_api }}
+Authorization: Bearer erp_…
+Content-Type: application/json
+
+[{"sensor": "cloro-reservatorio", "valor": 0.82},
+ {"sensor": "ph-reservatorio", "valor": 7.1, "em": "2026-12-08T14:30:00-03:00"}]</div>
+</section>
+{% endblock %}

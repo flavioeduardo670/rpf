@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/ui/rpf.painel.css' %}">
+<link rel="stylesheet" href="{% static 'melhoria/melhoria.css' %}">
+<link rel="stylesheet" href="{% static 'financas/financas.css' %}">
+{% endblock %}
+{% block content %}
+<div class="wrap painel">
+    {% with n=request.resolver_match.url_name %}
+    <nav class="mc-abas" aria-label="Financeiro">
+        <a href="{% url 'financas' %}" {% if n == 'financas' %}aria-current="page"{% endif %}>Visão geral</a>
+        <a href="{% url 'financas_titulos' %}" {% if 'titulo' in n %}aria-current="page"{% endif %}>Contas a pagar e receber</a>
+        <a href="{% url 'financas_centros' %}" {% if 'centro' in n %}aria-current="page"{% endif %}>Centros de custo</a>
+        <a href="{% url 'financas_dre' %}" {% if n == 'financas_dre' %}aria-current="page"{% endif %}>DRE</a>
+        <a href="{% url 'financas_fluxo' %}" {% if n == 'financas_fluxo' %}aria-current="page"{% endif %}>Fluxo de caixa</a>
+        <a href="{% url 'financas_cadastros' %}" {% if n == 'financas_cadastros' %}aria-current="page"{% endif %}>Cadastros</a>
+    </nav>
+    {% endwith %}
+    {% block modulo %}{% endblock %}
+</div>
+{% endblock %}

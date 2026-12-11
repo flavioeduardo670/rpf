@@ -1,0 +1,23 @@
+{% extends 'financas/_base.html' %}
+{% block title %}DRE gerencial{% endblock %}
+{% block page_title %}DRE gerencial{% endblock %}
+{% block page_subtitle %}Resultado por competência dos últimos 6 meses. Filtre por centro de custo para ver a contribuição de uma área.{% endblock %}
+{% block modulo %}
+<form class="painel-filtros" method="get">
+    <label>Até o mês<input type="month" name="mes" value="{{ mes|date:'Y-m' }}"></label>
+    <label>Centro de custo<select name="centro"><option value="">Empresa toda</option>{% for c in centros %}<option value="{{ c.pk }}" {% if centro and centro.pk == c.pk %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-secondary">Ver</button>
+    {% if investimento %}<p class="painel-filtros__resumo">Investimentos (fora da DRE): R$ {{ investimento|floatformat:"2g" }}</p>{% endif %}
+</form>
+<section class="painel-card painel-tabela">
+    <table class="fn-dre" data-no-enhance="true">
+        <thead><tr><th></th>{% for m in meses %}<th class="fn-num">{{ m|date:"M/y" }}</th>{% endfor %}<th class="fn-num">Total</th><th class="fn-num">% receita</th></tr></thead>
+        <tbody>{% for l in linhas %}<tr class="{% if l.subtotal %}fn-subtotal{% endif %}{% if l.chave == 'resultado' %} fn-resultado{% endif %}">
+            <td>{{ l.rotulo }}</td>
+            {% for v in l.valores %}<td class="fn-num {% if v < 0 %}fn-neg{% endif %}">{{ v|floatformat:"0g" }}</td>{% endfor %}
+            <td class="fn-num {% if l.total < 0 %}fn-neg{% endif %}">{{ l.total|floatformat:"0g" }}</td>
+            <td class="fn-num">{% if l.pct is not None %}{{ l.pct|floatformat:1 }}%{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+</section>
+{% endblock %}

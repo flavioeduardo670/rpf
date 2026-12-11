@@ -1,0 +1,16 @@
+<table class="painel-tabela" data-no-enhance="true">
+    <thead><tr><th>Matéria-prima</th><th class="pd-num">Previsto</th><th class="pd-num">Real</th><th class="pd-num">Desvio</th><th class="pd-num">Tolerância</th><th class="pd-num">Custo do desvio</th><th>Situação</th></tr></thead>
+    <tbody>
+    {% for l in linhas %}
+    <tr {% if l.situacao == 'acima' or l.situacao == 'abaixo' or l.situacao == 'fora_da_receita' %}class="pd-linha-fora"{% endif %}>
+        <td>{{ l.materia.nome }}</td>
+        <td class="pd-num">{{ l.previsto|floatformat:"-2g" }} {{ l.materia.unidade }}</td>
+        <td class="pd-num">{% if l.real is not None %}{{ l.real|floatformat:"-2g" }} {{ l.materia.unidade }}{% else %}—{% endif %}</td>
+        <td class="pd-num">{% if l.desvio_pct is not None %}{% if l.desvio > 0 %}+{% endif %}{{ l.desvio_pct|floatformat:1 }}%{% elif l.desvio is not None %}{{ l.desvio|floatformat:"-2g" }}{% else %}—{% endif %}</td>
+        <td class="pd-num">{% if l.tolerancia is not None %}±{{ l.tolerancia|floatformat:"-1" }}%{% else %}—{% endif %}</td>
+        <td class="pd-num">{% if l.real is not None %}R$ {{ l.custo_desvio|floatformat:"2g" }}{% else %}—{% endif %}</td>
+        <td><span class="pd-situacao pd-situacao--{{ l.situacao }}">{% if l.situacao == 'ok' %}na receita{% elif l.situacao == 'acima' %}acima{% elif l.situacao == 'abaixo' %}abaixo{% elif l.situacao == 'parcial' %}em andamento{% elif l.situacao == 'fora_da_receita' %}fora da receita{% else %}sem registro{% endif %}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>

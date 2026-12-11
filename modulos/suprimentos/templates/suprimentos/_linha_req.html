@@ -1,0 +1,9 @@
+<tr>
+    <td style="white-space:nowrap"><a href="{{ r.get_absolute_url }}">{{ r.numero }}</a></td>
+    <td>{{ r.justificativa|truncatechars:60 }}</td>
+    <td>{{ r.centro.codigo }} {{ r.centro.nome }}</td>
+    <td>{{ r.solicitante.get_full_name|default:r.solicitante.username }}</td>
+    <td>{% if r.prioridade != 'normal' %}<span class="sp-selo sp-selo--{{ r.prioridade }}">{{ r.get_prioridade_display }}</span>{% endif %}</td>
+    <td class="sp-num">R$ {{ r.valor_estimado|floatformat:"2g" }}</td>
+    <td><span class="sp-selo sp-selo--{{ r.status }}">{{ r.get_status_display }}</span></td>
+</tr>

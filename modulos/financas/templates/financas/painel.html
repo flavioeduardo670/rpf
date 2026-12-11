@@ -1,0 +1,65 @@
+{% extends 'financas/_base.html' %}
+{% block title %}Financeiro{% endblock %}
+{% block page_title %}Financeiro{% endblock %}
+{% block page_subtitle %}Caixa, compromissos e resultado, com cada gasto no seu centro de custo.{% endblock %}
+{% block header_actions %}{% if pode_editar %}<a class="btn btn-primary" href="{% url 'financas_titulo_novo' %}?tipo=pagar">Lançar conta a pagar</a> <a class="btn btn-secondary" href="{% url 'financas_titulo_novo' %}?tipo=receber">Lançar recebimento</a>{% endif %}{% endblock %}
+{% block modulo %}
+<section class="painel-kpis" aria-label="Resumo">
+    <div class="painel-kpi painel-kpi--destaque"><p class="painel-kpi__rotulo">Saldo em caixa hoje</p><p class="painel-kpi__valor {% if saldo < 0 %}painel-kpi__valor--negativo{% endif %}">R$ {{ saldo|floatformat:"2g" }}</p><p class="painel-kpi__nota">{% if saldo_minimo %}menor saldo previsto: R$ {{ saldo_minimo.saldo|floatformat:"0g" }} na semana de {{ saldo_minimo.de|date:"d/m" }}{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">A pagar em 30 dias</p><p class="painel-kpi__valor">R$ {{ resumo.pagar_proximos|floatformat:"2g" }}</p><p class="painel-kpi__nota">{% if resumo.pagar_vencido %}<span class="fn-neg">R$ {{ resumo.pagar_vencido|floatformat:"2g" }} vencidos</span>{% else %}nada vencido{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">A receber em 30 dias</p><p class="painel-kpi__valor">R$ {{ resumo.receber_proximos|floatformat:"2g" }}</p><p class="painel-kpi__nota">{% if resumo.receber_vencido %}<span class="fn-neg">R$ {{ resumo.receber_vencido|floatformat:"2g" }} em atraso</span>{% else %}nada em atraso{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Resultado de {{ fechado|date:"F"|lower }} (último mês fechado)</p><p class="painel-kpi__valor {% if resultado.resultado < 0 %}painel-kpi__valor--negativo{% endif %}">R$ {{ resultado.resultado|floatformat:"2g" }}</p><p class="painel-kpi__nota">receita líquida R$ {{ resultado.receita_liquida|floatformat:"0g" }} · <a href="{% url 'financas_dre' %}">ver DRE</a></p></div>
+</section>
+
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Fluxo de caixa das próximas 13 semanas</h2>
+    <p class="painel-card__sub">Saldo de hoje + o que vence a receber − o que vence a pagar. Vencidos entram na primeira semana.</p>
+    {{ grafico }}
+    <div class="fn-legenda"><span><i style="background:#0f8f7e"></i>Entradas</span><span><i style="background:#e8702a"></i>Saídas</span><span><i style="background:#2f2a26"></i>Saldo projetado</span></div>
+</section>
+
+<div class="painel-grade">
+    <section class="painel-card">
+        <h2>Orçado × realizado em {{ fechado|date:"F"|lower }}</h2>
+        <p class="painel-card__sub">Áreas principais e centros que passaram do orçamento.</p>
+        {% if orcamento %}
+        <table class="painel-tabela" data-no-enhance="true">
+            <thead><tr><th>Centro de custo</th><th class="fn-num">Realizado</th><th class="fn-num">Orçado</th><th>Uso</th></tr></thead>
+            <tbody>{% for l in orcamento %}<tr>
+                <td><a href="{{ l.centro.get_absolute_url }}?mes={{ fechado|date:'Y-m' }}">{{ l.centro }}</a></td>
+                <td class="fn-num">R$ {{ l.real|floatformat:"0g" }}</td>
+                <td class="fn-num">{% if l.orcado %}R$ {{ l.orcado|floatformat:"0g" }}{% else %}—{% endif %}</td>
+                <td>{% if l.pct is not None %}<span class="fn-selo fn-selo--{{ l.situacao }}">{{ l.pct|floatformat:0 }}%</span>{% else %}<span class="fn-selo">sem orçamento</span>{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table>
+        <p><a href="{% url 'financas_centros' %}">Todos os centros de custo</a></p>
+        {% else %}<p class="painel-vazio">Cadastre centros de custo e orçamento.</p>{% endif %}
+    </section>
+    <section class="painel-card">
+        <h2>Vence nos próximos 10 dias</h2>
+        <p class="painel-card__sub">E o que já venceu e continua em aberto.</p>
+        {% if proximos %}
+        <table class="painel-tabela" data-no-enhance="true">
+            <tbody>{% for t in proximos %}<tr>
+                <td>{{ t.vencimento|date:"d/m" }}</td>
+                <td><a href="{{ t.get_absolute_url }}">{{ t.descricao }}</a>{% if t.parcela %} <small>{{ t.parcela }}</small>{% endif %}</td>
+                <td><span class="fn-selo fn-selo--{{ t.tipo }}">{% if t.tipo == 'pagar' %}pagar{% else %}receber{% endif %}</span></td>
+                <td class="fn-num {% if t.situacao == 'vencido' %}fn-neg{% endif %}">R$ {{ t.saldo|floatformat:"2g" }}</td>
+            </tr>{% endfor %}</tbody>
+        </table>
+        {% else %}<p class="painel-vazio">Nada a vencer.</p>{% endif %}
+    </section>
+</div>
+
+{% if ligacoes %}
+<section class="painel-card">
+    <h2>O que a fábrica está dizendo ao financeiro</h2>
+    <p class="painel-card__sub">Perda de matéria-prima nos lotes (30 dias, módulo de produção) e ganho anual estimado dos projetos de melhoria, por centro de custo.</p>
+    {% for l in ligacoes %}
+    <div class="fn-ligacao"><a href="{{ l.centro.get_absolute_url }}">{{ l.centro }}</a>
+        <span class="{% if l.desvio > 0 %}fn-neg{% endif %}">{% if l.desvio %}perda R$ {{ l.desvio|floatformat:"0g" }}{% endif %}</span>
+        <span class="fn-pos">{% if l.ganho %}ganho previsto R$ {{ l.ganho|floatformat:"0g" }}/ano{% endif %}</span></div>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

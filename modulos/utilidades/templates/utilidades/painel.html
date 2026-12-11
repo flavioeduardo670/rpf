@@ -1,0 +1,58 @@
+{% extends 'utilidades/_base.html' %}
+{% block title %}Utilidades{% endblock %}
+{% block page_title %}Utilidades{% endblock %}
+{% block page_subtitle %}Água, vapor, ar comprimido e energia em tempo real, com a faixa aceitável de cada medida.{% endblock %}
+{% block refresh %}<meta http-equiv="refresh" content="30">{% endblock %}
+{% block header_actions %}<span class="ut-ao-vivo">Atualiza a cada 30 s · {{ agora|date:"H:i:s" }}</span>{% endblock %}
+{% block modulo %}
+{% if sem_sensores %}
+<section class="painel-card"><p class="painel-vazio">Nenhum sensor cadastrado. {% if pode_editar %}<a href="{% url 'utilidades_configurar' %}">Cadastre o primeiro</a> e gere uma chave para o aparelho.{% endif %}</p></section>
+{% else %}
+<section class="painel-kpis" aria-label="Resumo">
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Sensores na faixa</p><p class="painel-kpi__valor">{{ contagem.ok }}</p><p class="painel-kpi__nota">{{ contagem.sem_sinal }} sem sinal</p></div>
+    <div class="painel-kpi {% if contagem.fora %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Fora da faixa agora</p><p class="painel-kpi__valor {% if contagem.fora %}painel-kpi__valor--negativo{% endif %}">{{ contagem.fora }}</p><p class="painel-kpi__nota">{{ alertas_abertos|length }} alerta{{ alertas_abertos|length|pluralize }} em curso</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Leituras dentro da faixa (24 h)</p><p class="painel-kpi__valor">{% if dentro_da_faixa is not None %}{{ dentro_da_faixa|floatformat:1 }}%{% else %}—{% endif %}</p><p class="painel-kpi__nota">{{ leituras_24h }} leituras recebidas</p></div>
+</section>
+
+{% if alertas_abertos %}
+<section class="painel-card" style="margin-bottom:16px; border-color: var(--vermelho)">
+    <h2>Alertas em curso</h2>
+    {% for a in alertas_abertos %}
+    <div class="ut-alerta">
+        <span class="ut-selo ut-selo--{{ a.status }}">{{ a.get_status_display }}</span>
+        <b><a href="{{ a.sensor.get_absolute_url }}">{{ a.sensor.nome }}</a></b> — {{ a.get_tipo_display|lower }} desde {{ a.inicio|date:"H:i" }} ({{ a.duracao_minutos }} min) · pior valor {{ a.valor_extremo|floatformat:"-2" }} {{ a.sensor.unidade }} · faixa {{ a.sensor.faixa_texto }}
+        {% if a.ideia and 'melhoria' in modulos_ativos %}· <a href="{% url 'melhoria_ideias' %}">virou ideia de melhoria</a>{% endif %}
+    </div>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% for g in grupos %}
+<section class="ut-grupo">
+    <h2>{{ g.nome }}</h2>
+    <div class="ut-cartoes">
+        {% for c in g.cartoes %}
+        <a class="ut-cartao ut-cartao--{{ c.situacao }}" href="{{ c.sensor.get_absolute_url }}">
+            <p class="ut-cartao__nome">{{ c.sensor.nome }}</p>
+            <p class="ut-cartao__local">{{ c.sensor.local|default:c.sensor.codigo }}</p>
+            <p class="ut-cartao__valor">{% if c.sensor.ultimo_valor is not None %}{{ c.sensor.ultimo_valor|floatformat:"-2" }}{% else %}—{% endif %} <small>{{ c.sensor.unidade }}</small></p>
+            <p class="ut-cartao__faixa"><span>{{ c.sensor.faixa_texto }}</span>
+                <span class="ut-selo ut-selo--{{ c.situacao }}">{% if c.situacao == 'ok' %}na faixa{% elif c.situacao == 'sem_sinal' %}sem sinal{% elif c.situacao == 'abaixo' %}abaixo{% else %}acima{% endif %}</span></p>
+            {{ c.mini }}
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endfor %}
+
+{% if alertas_recentes %}
+<section class="painel-card">
+    <h2>Últimos alertas encerrados</h2>
+    {% for a in alertas_recentes %}
+    <div class="ut-alerta"><b>{{ a.sensor.nome }}</b> — {{ a.get_tipo_display|lower }} · {{ a.inicio|date:"d/m H:i" }} por {{ a.duracao_minutos }} min · pior {{ a.valor_extremo|floatformat:"-2" }} {{ a.sensor.unidade }}</div>
+    {% endfor %}
+    <p><a href="{% url 'utilidades_alertas' %}">Ver todos os alertas</a></p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

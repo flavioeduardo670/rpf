@@ -1,0 +1,23 @@
+/* Demanda (S&OP): tabela de acurácia com grupos da curva ABC e células coloridas. */
+.dm-tabela { overflow-x: auto; }
+.dm-tabela table { font-size: .8125rem; min-width: 860px; border-collapse: collapse; width: 100%; }
+.dm-tabela th { background: #1d3f73; color: #fff; text-align: center; padding: 6px 8px; font-weight: 700; white-space: nowrap; }
+.dm-tabela th:first-child { text-align: left; }
+.dm-tabela td { padding: 4px 8px; border-bottom: 1px solid var(--cinza-linha); text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-tabela td:first-child { text-align: left; white-space: normal; }
+.dm-acuracia td:first-child { min-width: 230px; }
+.dm-tabela td.dm-nome { white-space: nowrap; }
+.dm-tabela tr.dm-grupo td { background: #d9dde3; font-weight: 800; }
+.dm-tabela tr.dm-total td { background: #1d3f73; color: #fff; font-weight: 800; }
+.dm-tabela tr.dm-total td.dm-boa, .dm-tabela tr.dm-total td.dm-atencao, .dm-tabela tr.dm-total td.dm-ruim { color: #000; }
+.dm-tabela tr.dm-item td:first-child { padding-left: 18px; }
+.dm-tabela td.dm-sep { border-left: 2px solid #1d3f73; }
+.dm-boa { background: #bfe5c9; color: #0b5a34; }
+.dm-atencao { background: #ffe08a; color: #6b4b00; }
+.dm-ruim { background: #f3a29a; color: #7a120c; }
+.dm-insights { margin: 0; padding-left: 18px; }
+.dm-insights li { margin-bottom: 6px; }
+.dm-mini { display: inline-flex; align-items: end; gap: 2px; height: 26px; vertical-align: middle; }
+.dm-mini span { width: 7px; background: #9cc3ee; border-radius: 2px 2px 0 0; min-height: 2px; }
+.dm-mini span:last-child { background: #f47230; }
+.dm-botao-ideia { background: none; border: 0; color: #1557a8; text-decoration: underline; cursor: pointer; font-size: .75rem; padding: 0; }

@@ -1,0 +1,33 @@
+{% extends 'demanda/_base.html' %}
+{% block title %}Revisões do plano (S&OE){% endblock %}
+{% block page_title %}Revisões do plano (S&amp;OE){% endblock %}
+{% block page_subtitle %}Aderência do faturado contra o plano original e cada revisão semanal: a revisão deixou o número mais certo?{% endblock %}
+{% block modulo %}
+{% if vazio %}{% include 'demanda/_vazio.html' %}{% else %}
+<form method="get" class="painel-filtros">
+    <label>Mês
+        <select name="mes" onchange="this.form.submit()">
+            {% for valor, nome in meses_disponiveis %}<option value="{{ valor }}" {% if valor == mes|date:'Y-m' %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+        </select>
+    </label>
+</form>
+<section class="painel-card" style="margin-bottom:16px">
+    <div class="dm-tabela">
+    <table data-no-enhance="true" style="min-width:640px">
+        <thead><tr><th>Marca</th><th>Categoria</th><th>ml</th>{% for c in cabecalho %}<th>Real × {{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for l in linhas %}
+        <tr><td class="dm-nome">{{ l.produto.marca }}</td><td style="text-align:left">{{ l.produto.categoria }}</td><td>{{ l.produto.volume_ml }} ml</td>
+            {% for c in l.celulas %}<td class="{{ c.classe }}">{{ c.texto }}</td>{% endfor %}</tr>
+        {% endfor %}
+        <tr class="dm-total"><td colspan="3">Total geral</td>{% for c in total %}<td class="{{ c.classe }}">{{ c.texto }}</td>{% endfor %}</tr>
+        </tbody>
+    </table>
+    </div>
+</section>
+<section class="painel-card">
+    <h2>Leitura de {{ nome_mes }}</h2>
+    <ul class="dm-insights">{% for i in insights %}<li>{{ i }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

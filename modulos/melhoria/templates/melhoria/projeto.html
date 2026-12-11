@@ -1,0 +1,151 @@
+{% extends 'melhoria/_base.html' %}
+{% block title %}{{ projeto.codigo }} · {{ projeto.titulo }}{% endblock %}
+{% block page_title %}{{ projeto.titulo }}{% endblock %}
+{% block page_subtitle %}{{ projeto.codigo }} · {{ projeto.get_metodo_display }} · {{ projeto.get_area_display }}{% if projeto.lider %} · líder {{ projeto.lider.nome }}{% endif %}{% endblock %}
+{% block header_actions %}
+<a class="btn btn-light" href="{% url 'melhoria_projetos' %}">Voltar</a>
+<button type="button" class="btn btn-light" onclick="window.print()">Imprimir A3</button>
+{% if pode_editar %}<a class="btn btn-primary" href="{% url 'melhoria_editar_projeto' projeto.pk %}">Editar A3</a>{% endif %}
+{% endblock %}
+{% block modulo %}
+<ol class="mc-etapas" aria-label="Etapas do PDCA">
+    {% for chave, nome in projeto.ETAPAS %}
+    <li class="{% if chave == projeto.etapa %}atual{% elif forloop.counter0 < etapa_indice %}feita{% endif %}">{{ nome }}</li>
+    {% endfor %}
+</ol>
+
+<div class="mc-a3">
+    <section class="painel-card">
+        <h2>1. Problema</h2>
+        {% if projeto.ideia %}<p class="painel-card__sub">Nasceu da ideia “{{ projeto.ideia.titulo }}”.</p>{% endif %}
+        <h3>Contexto</h3><p class="mc-texto">{{ projeto.contexto|default:'—' }}</p>
+        <h3>Situação atual</h3><p class="mc-texto">{{ projeto.situacao_atual|default:'—' }}</p>
+    </section>
+
+    <section class="painel-card">
+        <h2>2. Meta</h2>
+        <p class="painel-card__sub">{{ projeto.indicador|default:'Indicador não definido' }}{% if projeto.unidade %} ({{ projeto.unidade }}){% endif %}</p>
+        <div class="mc-meta">
+            <div><small>Partida</small><b>{{ projeto.valor_inicial|floatformat:"-2"|default:'—' }}</b></div>
+            <div><small>Agora</small><b>{{ projeto.valor_atual|floatformat:"-2"|default:'—' }}</b></div>
+            <div><small>Meta</small><b>{{ projeto.valor_meta|floatformat:"-2"|default:'—' }}</b></div>
+        </div>
+        {% if projeto.progresso_meta is not None %}
+        <div class="mc-barra" style="height:12px"><span style="width: {{ projeto.progresso_meta }}%"></span></div>
+        <p class="painel-card__sub">{{ projeto.progresso_meta }}% do caminho até a meta</p>
+        {% endif %}
+        <h3>Ganho</h3>
+        <p>Estimado: <b>R$ {{ projeto.ganho_estimado|floatformat:"0g" }}</b>/ano · Comprovado: <b>R$ {{ projeto.ganho_real|floatformat:"0g" }}</b>/ano</p>
+        <p class="painel-card__sub">Início {{ projeto.inicio|date:"d/m/Y" }}{% if projeto.prazo %} · prazo {{ projeto.prazo|date:"d/m/Y" }}{% if projeto.atrasado %} <span class="painel-selo painel-selo--ruim">vencido</span>{% endif %}{% endif %}{% if projeto.concluido_em %} · concluído {{ projeto.concluido_em|date:"d/m/Y" }}{% endif %}</p>
+    </section>
+
+    <section class="painel-card" id="pareto">
+        <h2>3. Pareto: onde o problema se concentra</h2>
+        <p class="painel-card__sub">As barras escuras são os “poucos vitais”: as categorias que somam 80% das ocorrências.</p>
+        {% if pareto_svg %}
+        {{ pareto_svg }}
+        <details><summary>Ver tabela</summary>
+            <table class="painel-tabela" data-no-enhance="true"><thead><tr><th>Categoria</th><th class="num">Ocorrências</th><th class="num">%</th><th class="num">Acumulado</th><th></th></tr></thead><tbody>
+            {% for cat, qtd, pct, acum, vital in pareto_tabela %}
+            <tr><td>{% if vital %}<b>{{ cat }}</b>{% else %}{{ cat }}{% endif %}</td><td class="num">{{ qtd }}</td><td class="num">{{ pct|floatformat:0 }}%</td><td class="num">{{ acum|floatformat:0 }}%</td>
+                <td>{% if pode_editar %}{% for item in projeto.itens_pareto.all %}{% if item.categoria == cat %}<form method="post" action="{% url 'melhoria_remover_item' projeto.pk 'pareto' item.pk %}" class="mc-inline">{% csrf_token %}<button class="mc-botao-x" title="Remover">×</button></form>{% endif %}{% endfor %}{% endif %}</td></tr>
+            {% endfor %}
+            </tbody></table>
+        </details>
+        {% else %}<p class="painel-vazio">Lance as categorias de ocorrência (tipos de perda, de parada, de defeito) e quantas vezes cada uma aconteceu.</p>{% endif %}
+        {% if pode_editar %}
+        <form method="post" action="{% url 'melhoria_adicionar_pareto' projeto.pk %}" class="mc-form-linha">{% csrf_token %}{{ form_pareto.as_p }}<button type="submit" class="btn btn-secondary">Adicionar</button></form>
+        {% endif %}
+    </section>
+
+    <section class="painel-card" id="ishikawa">
+        <h2>4. Ishikawa: causas (6M)</h2>
+        <p class="painel-card__sub">Em vermelho, as causas raiz confirmadas pelos 5 porquês.</p>
+        {% if ishikawa_svg %}<div class="mc-ishikawa-rolagem">{{ ishikawa_svg }}</div>{% else %}<p class="painel-vazio">Nenhuma causa levantada ainda.</p>{% endif %}
+        {% if causas %}
+        <details {% if causas|length < 6 %}open{% endif %}><summary>Causas e 5 porquês</summary>
+            <ul class="mc-historico">
+            {% for c in causas %}
+            <li><b {% if c.causa_raiz %}class="mc-raiz"{% endif %}>{{ c.get_categoria_display }}: {{ c.descricao }}</b>{% if c.causa_raiz %} <span class="painel-selo painel-selo--ruim">causa raiz</span>{% endif %}
+                {% if pode_editar %}<form method="post" action="{% url 'melhoria_remover_item' projeto.pk 'causa' c.pk %}" class="mc-inline">{% csrf_token %}<button class="mc-botao-x" title="Remover">×</button></form>{% endif %}
+                {% if c.lista_porques %}<ol>{% for p in c.lista_porques %}<li><small>{{ p }}</small></li>{% endfor %}</ol>{% endif %}
+            </li>
+            {% endfor %}
+            </ul>
+        </details>
+        {% endif %}
+        {% if pode_editar %}
+        <form method="post" action="{% url 'melhoria_adicionar_causa' projeto.pk %}" class="mc-form-linha">{% csrf_token %}{{ form_causa.as_p }}<button type="submit" class="btn btn-secondary">Adicionar causa</button></form>
+        {% endif %}
+    </section>
+
+    <section class="painel-card painel-card--largo" id="acoes">
+        <h2>5. Plano de ação (5W2H)</h2>
+        <p class="painel-card__sub">{{ acoes_feitas }} de {{ acoes|length }} feita{{ acoes|length|pluralize }} · custo previsto R$ {{ custo_acoes|floatformat:"2g" }}</p>
+        <div class="painel-tabela">
+        <table style="min-width: 900px" data-no-enhance="true">
+            <thead><tr><th>O quê</th><th>Por quê</th><th>Onde</th><th>Quem</th><th>Quando</th><th>Como</th><th class="num">Quanto</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+            {% for a in acoes %}
+            <tr {% if a.atrasada %}class="mc-linha-atrasada"{% endif %}>
+                <td><b>{{ a.o_que }}</b>{% if a.causa %}<br><small>ataca: {{ a.causa.descricao }}</small>{% endif %}</td>
+                <td>{{ a.por_que }}</td><td>{{ a.onde }}</td><td>{{ a.quem }}</td>
+                <td>{{ a.quando|date:"d/m/Y"|default:'—' }}</td><td>{{ a.como }}</td>
+                <td class="num">{% if a.quanto %}R$ {{ a.quanto|floatformat:"2g" }}{% endif %}</td>
+                <td>
+                    {% if pode_editar %}
+                    <form method="post" action="{% url 'melhoria_status_acao' projeto.pk a.pk %}" class="mc-inline">{% csrf_token %}
+                        <select name="status" onchange="this.form.submit()" aria-label="Situação da ação">
+                            {% for v, r in status_acao %}<option value="{{ v }}" {% if v == a.status %}selected{% endif %}>{{ r }}</option>{% endfor %}
+                        </select><noscript><button>OK</button></noscript>
+                    </form>
+                    {% else %}<span class="mc-status mc-status--{{ a.status }}">{{ a.get_status_display }}</span>{% endif %}
+                </td>
+                <td>{% if pode_editar %}<form method="post" action="{% url 'melhoria_remover_item' projeto.pk 'acao' a.pk %}" class="mc-inline">{% csrf_token %}<button class="mc-botao-x" title="Remover">×</button></form>{% endif %}</td>
+            </tr>
+            {% empty %}<tr><td colspan="9" class="painel-vazio">Nenhuma ação ainda.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if pode_editar %}
+        <form method="post" action="{% url 'melhoria_adicionar_acao' projeto.pk %}" class="mc-form-linha">{% csrf_token %}{{ form_acao.as_p }}<button type="submit" class="btn btn-secondary">Adicionar ação</button></form>
+        {% endif %}
+    </section>
+
+    <section class="painel-card">
+        <h2>6. Verificação</h2>
+        <p class="mc-texto">{{ projeto.verificacao|default:'—' }}</p>
+        <h2>7. Padronização</h2>
+        <p class="mc-texto">{{ projeto.padronizacao|default:'—' }}</p>
+    </section>
+
+    <section class="painel-card" id="aprovacoes">
+        <h2>Aprovações</h2>
+        {% if projeto.aprovacao == 'aguardando' %}
+            <p><span class="mc-status mc-status--projeto">Aguardando aprovação</span> para passar de <b>{{ projeto.get_etapa_display }}</b> para <b>{{ projeto.nome_proxima_etapa }}</b>.</p>
+            {% if pode_aprovar %}
+            <form method="post" action="{% url 'melhoria_decidir' projeto.pk %}">{% csrf_token %}
+                {{ form_decisao.as_p }}
+                <button type="submit" name="decisao" value="aprovado" class="btn btn-primary">Aprovar</button>
+                <button type="submit" name="decisao" value="ajustes" class="btn btn-light">Pedir ajustes</button>
+            </form>
+            {% else %}<p class="painel-card__sub">Só o gestor aprova.</p>{% endif %}
+        {% elif projeto.etapa != 'concluido' and pode_editar %}
+            <form method="post" action="{% url 'melhoria_pedir_aprovacao' projeto.pk %}">{% csrf_token %}
+                {{ form_decisao.as_p }}
+                <button type="submit" class="btn btn-primary">Pedir aprovação para “{{ projeto.nome_proxima_etapa }}”</button>
+            </form>
+        {% elif projeto.etapa == 'concluido' %}
+            <p><span class="painel-selo painel-selo--bom">Projeto concluído</span></p>
+        {% endif %}
+        <ul class="mc-historico" style="margin-top:12px">
+            {% for ap in aprovacoes %}
+            <li><b>{{ ap.get_decisao_display }}</b> · {{ ap.get_etapa_display }}<br>
+                <small>{% if ap.por %}{{ ap.por.get_full_name|default:ap.por.username }}{% else %}—{% endif %} · {{ ap.em|date:"d/m/Y H:i" }}</small>
+                {% if ap.comentario %}<br>{{ ap.comentario }}{% endif %}</li>
+            {% empty %}<li><small>Nenhum pedido ainda.</small></li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

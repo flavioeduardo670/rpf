@@ -1,0 +1,45 @@
+{% extends 'suprimentos/_base.html' %}
+{% block title %}Compras{% endblock %}
+{% block page_title %}Compras{% endblock %}
+{% block page_subtitle %}Da necessidade à nota fiscal: cada compra com centro de custo, aprovação na alçada e mapa de cotação.{% endblock %}
+{% block header_actions %}<a class="btn btn-primary" href="{% url 'suprimentos_nova' %}">Pedir compra</a>{% endblock %}
+{% block modulo %}
+<ol class="sp-etapas" aria-label="Como funciona">
+    <li>Requisição com centro de custo</li><li>Aprovação na alçada</li><li>Cotação com 3 fornecedores</li><li>Pedido</li><li>Recebimento → contas a pagar</li>
+</ol>
+<section class="painel-kpis" aria-label="Resumo">
+    <div class="painel-kpi {% if para_mim %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Aguardando aprovação</p><p class="painel-kpi__valor">{{ kpis.aguardando }}</p><p class="painel-kpi__nota">{% if para_mim %}{{ para_mim|length }} com você{% else %}nenhuma com você{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Para cotar</p><p class="painel-kpi__valor">{{ kpis.cotar }}</p><p class="painel-kpi__nota">{{ kpis.em_entrega }} pedido{{ kpis.em_entrega|pluralize }} a caminho{% if kpis.atrasados %} · <span class="painel-negativo">{{ kpis.atrasados }} atrasado{{ kpis.atrasados|pluralize }}</span>{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Economia na negociação (90 dias)</p><p class="painel-kpi__valor">R$ {{ kpis.saving|floatformat:"0g" }}</p><p class="painel-kpi__nota">{% if kpis.saving_pct is not None %}{{ kpis.saving_pct|floatformat:1 }}% abaixo do estimado em R$ {{ kpis.comprado|floatformat:"0g" }} comprados{% else %}sem pedidos no período{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Tempo médio até chegar</p><p class="painel-kpi__valor">{% if kpis.lead is not None %}{{ kpis.lead }} dias{% else %}—{% endif %}</p><p class="painel-kpi__nota">da requisição à entrada da nota</p></div>
+</section>
+
+{% if para_mim %}
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Precisa da sua decisão</h2>
+    <p class="painel-card__sub">Requisições dentro da sua alçada (ou todas, se você é da gestão).</p>
+    <table class="painel-tabela" data-no-enhance="true"><tbody>{% for r in para_mim %}{% include 'suprimentos/_linha_req.html' %}{% endfor %}</tbody></table>
+</section>
+{% endif %}
+
+<div class="painel-grade">
+    <section class="painel-card painel-card--largo">
+        <form class="painel-filtros" method="get" style="margin-bottom:8px">
+            <label>Mostrar<select name="status" onchange="this.form.submit()"><option value="abertas">Em andamento</option>{% for v, r in status %}<option value="{{ v }}" {% if filtro == v %}selected{% endif %}>{{ r }}</option>{% endfor %}<option value="todas" {% if filtro == 'todas' %}selected{% endif %}>Todas</option></select></label>
+            <noscript><button class="btn btn-secondary">Ver</button></noscript>
+        </form>
+        {% if lista %}
+        <table class="painel-tabela" data-no-enhance="true">
+            <thead><tr><th>Nº</th><th>Para quê</th><th>Centro de custo</th><th>Quem pediu</th><th>Prioridade</th><th class="sp-num">Estimado</th><th>Situação</th></tr></thead>
+            <tbody>{% for r in lista %}{% include 'suprimentos/_linha_req.html' %}{% endfor %}</tbody>
+        </table>
+        {% else %}<p class="painel-vazio">Nenhuma requisição aqui.</p>{% endif %}
+    </section>
+    <section class="painel-card">
+        <h2>Gasto por centro de custo (90 dias)</h2>
+        <p class="painel-card__sub">Valor dos pedidos emitidos.</p>
+        {% if ranking %}<div class="sp-ranking">{% for c, v, pct in ranking %}<span>{{ c.nome }}</span><span class="trilho"><span class="barra" style="width: {{ pct }}%"></span></span><span class="sp-num">R$ {{ v|floatformat:"0g" }}</span>{% endfor %}</div>
+        {% else %}<p class="painel-vazio">Sem pedidos no período.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

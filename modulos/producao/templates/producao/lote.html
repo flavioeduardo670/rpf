@@ -1,0 +1,42 @@
+{% extends 'producao/_base.html' %}
+{% block title %}Lote {{ lote.codigo }}{% endblock %}
+{% block page_title %}Lote {{ lote.codigo }}{% endblock %}
+{% block page_subtitle %}{{ lote.receita }} · {{ lote.linha }} · {% if lote.status == 'aberto' %}em produção desde {{ lote.inicio|date:"d/m H:i" }}{% else %}{{ lote.inicio|date:"d/m H:i" }} a {{ lote.fim|date:"d/m H:i" }}{% endif %}{% endblock %}
+{% block header_actions %}<a class="btn btn-light" href="{% url 'producao' %}">Voltar</a>{% endblock %}
+{% block modulo %}
+<section class="painel-kpis">
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">{% if lote.status == 'aberto' %}Volume planejado{% else %}Volume produzido{% endif %}</p><p class="painel-kpi__valor">{{ lote.volume_de_referencia|floatformat:"0g" }} L</p><p class="painel-kpi__nota">receita para {{ lote.receita.volume_base|floatformat:"0g" }} L, proporcional</p></div>
+    <div class="painel-kpi {% if fora %}painel-kpi--destaque{% endif %}"><p class="painel-kpi__rotulo">Insumos fora da tolerância</p><p class="painel-kpi__valor {% if fora %}painel-kpi__valor--negativo{% endif %}">{{ fora|length }}</p><p class="painel-kpi__nota">{% if lote.ideia and 'melhoria' in modulos_ativos %}<a href="{% url 'melhoria_ideias' %}">virou ideia de melhoria</a>{% elif lote.status == 'aberto' %}parcial: o lote ainda está aberto{% else %}de {{ linhas|length }} na receita{% endif %}</p></div>
+    <div class="painel-kpi"><p class="painel-kpi__rotulo">Custo do desvio</p><p class="painel-kpi__valor {% if custo_desvio > 0 %}painel-kpi__valor--negativo{% endif %}">R$ {{ custo_desvio|floatformat:"2g" }}</p><p class="painel-kpi__nota">positivo = gastou a mais</p></div>
+</section>
+
+<section class="painel-card" style="margin-bottom:16px">
+    <h2>Previsto × real</h2>
+    {% include 'producao/_balanco.html' %}
+</section>
+
+{% if lote.status == 'aberto' and pode_editar %}
+<div class="painel-grade" style="margin-bottom:16px">
+    <section class="painel-card">
+        <h2>Apontar consumo</h2>
+        <p class="painel-card__sub">Para o que não passa pela balança. No chão de fábrica, use a <a href="{% url 'producao_apontamento' %}?lote={{ lote.pk }}">tela do coletor</a>.</p>
+        <form method="post" action="{% url 'producao_apontar_no_lote' lote.pk %}">{% csrf_token %}{{ form.as_p }}<button type="submit" class="btn btn-primary">Registrar</button></form>
+    </section>
+    <section class="painel-card">
+        <h2>Encerrar lote</h2>
+        <p class="painel-card__sub">O previsto passa a usar o volume que saiu de fato. Se algum insumo ficar fora da tolerância, abre uma ideia na melhoria contínua.</p>
+        <form method="post" action="{% url 'producao_encerrar' lote.pk %}">{% csrf_token %}{{ form_encerrar.as_p }}<button type="submit" class="btn btn-secondary">Encerrar</button></form>
+    </section>
+</div>
+{% endif %}
+
+<section class="painel-card">
+    <h2>Apontamentos</h2>
+    {% if consumos %}
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Quando</th><th>Matéria-prima</th><th class="pd-num">Quantidade</th><th>Origem</th><th>Por</th></tr></thead>
+        <tbody>{% for c in consumos %}<tr><td>{{ c.em|date:"d/m H:i" }}</td><td>{{ c.materia_prima }}</td><td class="pd-num">{{ c.quantidade|floatformat:"-3g" }} {{ c.materia_prima.unidade }}</td><td>{{ c.get_origem_display }}</td><td>{% if c.registrado_por %}{{ c.registrado_por.username }}{% else %}aparelho{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="painel-vazio">Nenhum apontamento ainda.</p>{% endif %}
+</section>
+{% endblock %}

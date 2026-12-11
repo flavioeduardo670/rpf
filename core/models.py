@@ -29,11 +29,13 @@ class Organizacao(models.Model):
         ('mercado', 'Mercado / varejo'),
         ('agro', 'Propriedade agrícola'),
         ('saude', 'Saúde'),
+        ('industria', 'Indústria'),
         ('outro', 'Outro'),
     ]
     TEMA_CHOICES = [
         ('padrao', 'Padrão do ERP'),
         ('portao', 'República Portão dos Fundos (boneco, chopp, quadriculado)'),
+        ('industria', 'Indústria (menu lateral, laranja)'),
     ]
 
     nome = models.CharField('Nome', max_length=120, help_text='Como a organização aparece nas telas. Ex.: República Portão dos Fundos.')
@@ -400,6 +402,18 @@ class Morador(ModeloDaOrganizacao):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+    acesso_melhoria_visualizar = models.BooleanField(default=False)
+    acesso_melhoria_editar = models.BooleanField(default=False)
+    acesso_utilidades_visualizar = models.BooleanField(default=False)
+    acesso_utilidades_editar = models.BooleanField(default=False)
+    acesso_demanda_visualizar = models.BooleanField(default=False)
+    acesso_demanda_editar = models.BooleanField(default=False)
+    acesso_producao_visualizar = models.BooleanField(default=False)
+    acesso_producao_editar = models.BooleanField(default=False)
+    acesso_financas_visualizar = models.BooleanField(default=False)
+    acesso_financas_editar = models.BooleanField(default=False)
+    acesso_suprimentos_visualizar = models.BooleanField(default=False)
+    acesso_suprimentos_editar = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['ordem_hierarquia', 'nome']
@@ -433,6 +447,18 @@ class AcessoUsuario(ModeloDaOrganizacao):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+    acesso_melhoria_visualizar = models.BooleanField(default=False)
+    acesso_melhoria_editar = models.BooleanField(default=False)
+    acesso_utilidades_visualizar = models.BooleanField(default=False)
+    acesso_utilidades_editar = models.BooleanField(default=False)
+    acesso_demanda_visualizar = models.BooleanField(default=False)
+    acesso_demanda_editar = models.BooleanField(default=False)
+    acesso_producao_visualizar = models.BooleanField(default=False)
+    acesso_producao_editar = models.BooleanField(default=False)
+    acesso_financas_visualizar = models.BooleanField(default=False)
+    acesso_financas_editar = models.BooleanField(default=False)
+    acesso_suprimentos_visualizar = models.BooleanField(default=False)
+    acesso_suprimentos_editar = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('organizacao', 'user')

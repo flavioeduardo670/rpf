@@ -1,0 +1,32 @@
+{% extends 'financas/_base.html' %}
+{% block title %}Contas a pagar e receber{% endblock %}
+{% block page_title %}Contas a pagar e receber{% endblock %}
+{% block page_subtitle %}Cada título mostra de qual centro de custo saiu o dinheiro.{% endblock %}
+{% block header_actions %}{% if pode_editar %}<a class="btn btn-primary" href="{% url 'financas_titulo_novo' %}">Novo lançamento</a>{% endif %}{% endblock %}
+{% block modulo %}
+<form class="painel-filtros" method="get">
+    <label>Tipo<select name="tipo"><option value="">Todos</option><option value="pagar" {% if filtro.tipo == 'pagar' %}selected{% endif %}>A pagar</option><option value="receber" {% if filtro.tipo == 'receber' %}selected{% endif %}>A receber</option></select></label>
+    <label>Situação<select name="situacao"><option value="">Todas</option><option value="aberto" {% if filtro.situacao == 'aberto' %}selected{% endif %}>Em aberto</option><option value="vencido" {% if filtro.situacao == 'vencido' %}selected{% endif %}>Vencidos</option><option value="pago" {% if filtro.situacao == 'pago' %}selected{% endif %}>Quitados</option><option value="cancelado" {% if filtro.situacao == 'cancelado' %}selected{% endif %}>Cancelados</option></select></label>
+    <label>Centro de custo<select name="centro"><option value="">Todos</option>{% for c in centros %}<option value="{{ c.pk }}" {% if filtro.centro == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Busca<input name="q" value="{{ filtro.q }}" placeholder="descrição, fornecedor, nota"></label>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+    <p class="painel-filtros__resumo">{{ titulos|length }} títulos · em aberto R$ {{ total_aberto|floatformat:"2g" }}</p>
+</form>
+<section class="painel-card">
+    {% if titulos %}
+    <table class="painel-tabela" data-no-enhance="true">
+        <thead><tr><th>Vencimento</th><th>Descrição</th><th>Fornecedor / cliente</th><th>Centro de custo</th><th>Tipo</th><th class="fn-num">Valor</th><th class="fn-num">Saldo</th><th>Situação</th></tr></thead>
+        <tbody>{% for t in titulos %}<tr>
+            <td>{{ t.vencimento|date:"d/m/Y" }}</td>
+            <td><a href="{{ t.get_absolute_url }}">{{ t.descricao }}</a>{% if t.parcela %} <small>{{ t.parcela }}</small>{% endif %}</td>
+            <td>{{ t.parceiro|default:"—" }}</td>
+            <td>{% for r in t.rateios.all %}{{ r.centro.codigo }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td><span class="fn-selo fn-selo--{{ t.tipo }}">{{ t.get_tipo_display }}</span></td>
+            <td class="fn-num">R$ {{ t.valor|floatformat:"2g" }}</td>
+            <td class="fn-num">{% if t.status == 'aberto' %}R$ {{ t.saldo|floatformat:"2g" }}{% else %}—{% endif %}</td>
+            <td>{% include 'financas/_selo_titulo.html' %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="painel-vazio">Nenhum título com esses filtros.</p>{% endif %}
+</section>
+{% endblock %}
