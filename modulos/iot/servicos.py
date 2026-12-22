@@ -80,9 +80,10 @@ def enviar_comando(aparelho: Aparelho, acao, usuario):
     if acao not in aparelho.acoes:
         raise DadosInvalidos('Este aparelho não faz isso.')
     agora = timezone.now()
-    esperando = aparelho.comandos.filter(acao=acao, status='pendente', expira_em__gt=agora).first()
-    if esperando:
-        return esperando
+    # Só o último da fila: em "ligar, desligar, ligar", o terceiro pedido precisa ir também.
+    ultimo = aparelho.comandos.filter(status='pendente', expira_em__gt=agora).first()
+    if ultimo and ultimo.acao == acao:
+        return ultimo
     return Comando.objects.create(
         aparelho=aparelho, acao=acao, criado_por=usuario, criado_em=agora, expira_em=agora + VALIDADE_DO_COMANDO,
     )

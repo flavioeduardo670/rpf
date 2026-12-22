@@ -30,7 +30,7 @@
                 <tr>
                     <td>{{ comando.criado_em|date:"d/m/Y H:i:s" }}</td>
                     <td>{{ comando.nome_da_acao }}</td>
-                    <td>{{ comando.criado_por.get_full_name|default:comando.criado_por.username|default:"-" }}</td>
+                    <td>{% if comando.criado_por %}{{ comando.criado_por.get_full_name|default:comando.criado_por.username }}{% else %}-{% endif %}</td>
                     <td>{{ comando.situacao }}{% if comando.detalhe %}<br><small class="muted">{{ comando.detalhe }}</small>{% endif %}</td>
                 </tr>
                 {% endfor %}

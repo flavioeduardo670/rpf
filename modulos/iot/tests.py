@@ -131,6 +131,13 @@ class ComandoTests(BaseIot):
         enviar_comando(self.campainha, 'tocar', self.dono)
         self.assertEqual(Comando.objects.count(), 1)
 
+    def test_mudar_de_ideia_mantem_a_ordem_dos_pedidos(self):
+        luz = Aparelho.objects.create(nome='Luz', tipo='interruptor')
+        for acao in ('ligar', 'desligar', 'ligar'):
+            enviar_comando(luz, acao, self.dono)
+        comandos = self.sincronizar(chave=luz.gerar_chave()).json()['comandos']
+        self.assertEqual([c['acao'] for c in comandos], ['ligar', 'desligar', 'ligar'])
+
     def test_aparelho_nao_ve_nem_confirma_comando_de_outro(self):
         comando = enviar_comando(self.campainha, 'tocar', self.dono)
         outra = Aparelho.objects.create(nome='Campainha dos fundos').gerar_chave()
@@ -179,6 +186,14 @@ class TelasTests(BaseIot):
         Aparelho.objects.update(ativo=False)
         self.client.post(endereco, {'acao': 'tocar'})
         self.assertEqual(Comando.objects.count(), 1)
+
+    def test_pagina_abre_depois_de_apagar_quem_pediu(self):
+        ex_morador = User.objects.create_user('ex', password='x')
+        enviar_comando(self.campainha, 'tocar', ex_morador)
+        endereco = self.campainha.get_absolute_url()
+        self.assertContains(self.client.get(endereco), '<td>ex</td>')
+        ex_morador.delete()
+        self.assertContains(self.client.get(endereco), '<td>-</td>')
 
     def test_editar_nao_troca_o_tipo(self):
         self.client.post(self.campainha.get_absolute_url(), {
