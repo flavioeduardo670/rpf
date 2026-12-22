@@ -119,12 +119,13 @@ class ComandoTests(BaseIot):
         comando.refresh_from_db()
         self.assertEqual((comando.status, comando.detalhe), ('falhou', 'relé travado'))
 
-    def test_detalhe_nulo_fica_vazio(self):
-        comando = enviar_comando(self.campainha, 'tocar', self.dono)
-        self.sincronizar()
-        self.sincronizar({'resultados': [{'comando': comando.pk, 'ok': True, 'detalhe': None}]})
-        comando.refresh_from_db()
-        self.assertEqual((comando.status, comando.detalhe), ('executado', ''))
+    def test_detalhe_nulo_fica_vazio_e_codigo_zero_e_guardado(self):
+        for enviado, guardado in ((None, ''), (0, '0')):
+            comando = enviar_comando(self.campainha, 'tocar', self.dono)
+            self.sincronizar()
+            self.sincronizar({'resultados': [{'comando': comando.pk, 'ok': True, 'detalhe': enviado}]})
+            comando.refresh_from_db()
+            self.assertEqual((comando.status, comando.detalhe), ('executado', guardado))
 
     def test_comando_vencido_nao_e_entregue(self):
         comando = enviar_comando(self.campainha, 'tocar', self.dono)

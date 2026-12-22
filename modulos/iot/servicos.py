@@ -62,9 +62,10 @@ def registrar_resultado(aparelho, item):
     """Guarda se o comando deu certo. Repetir o mesmo aviso não muda nada."""
     if not isinstance(item, dict) or type(item.get('comando')) is not int or not isinstance(item.get('ok'), bool):
         raise DadosInvalidos('resultado precisa de "comando" (número) e "ok" (true ou false)')
+    detalhe = item.get('detalhe')
     Comando.objects.filter(pk=item['comando'], aparelho=aparelho, status='entregue').update(
         status='executado' if item['ok'] else 'falhou',
-        detalhe=str(item.get('detalhe') or '')[:200],
+        detalhe='' if detalhe is None else str(detalhe)[:200],
         concluido_em=timezone.now(),
     )
 
