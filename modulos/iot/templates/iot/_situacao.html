@@ -1,0 +1,1 @@
+{% if not aparelho.ativo %}Desativado{% elif not aparelho.ultimo_contato %}Nunca conectou{% elif aparelho.sem_sinal %}Sem sinal desde {{ aparelho.ultimo_contato|date:"d/m H:i" }}{% else %}Conectado{% endif %}

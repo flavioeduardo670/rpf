@@ -35,6 +35,7 @@ urlpatterns = [
     path('almoxarifado/', include('modulos.almoxarifado.urls')),
     path('compras/', include('modulos.compras.urls')),
     path('financeiro/', include('modulos.financeiro.urls')),
+    path('iot/', include('modulos.iot.urls')),
 ]
 
 if settings.DEBUG and settings.MEDIA_STORAGE_BACKEND == 'local':

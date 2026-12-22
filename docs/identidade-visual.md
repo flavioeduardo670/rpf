@@ -43,7 +43,7 @@ quadriculado.
 | Calendário | vira a folha e marca o dia |
 | Meu perfil | faz pose com o chopp |
 
-Acessos e Configurações ainda não têm vídeo e continuam com a ação em SVG
+IoT, Acessos e Configurações ainda não têm vídeo e continuam com a ação em SVG
 (abaixo). Para trocar um loop, gere um WebP animado com fundo transparente e o
 mesmo nome, e atualize largura e altura em `LOOPS`
 (`core/context_processors.py`). Seções fora de `LOOPS` usam o SVG.
@@ -69,6 +69,7 @@ cabeçalho das seções sem vídeo.
 | Rocks | vira o chopp, inclinando a cabeça a cada gole |
 | Reuniões | sentado, escreve a ata na prancheta |
 | Calendário | aponta para o calendário |
+| IoT | aperta o botão da campainha, que toca |
 | Meu perfil | tira uma selfie (com flash) |
 | Acessos | encaixa a chave e o cadeado abre |
 | Configurações | empurra uma engrenagem, que gira |

@@ -400,6 +400,8 @@ class Morador(ModeloDaOrganizacao):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+    acesso_iot_visualizar = models.BooleanField(default=False)
+    acesso_iot_editar = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['ordem_hierarquia', 'nome']
@@ -433,6 +435,8 @@ class AcessoUsuario(ModeloDaOrganizacao):
     acesso_rock_editar = models.BooleanField(default=False)
     acesso_reunioes_visualizar = models.BooleanField(default=False)
     acesso_reunioes_editar = models.BooleanField(default=False)
+    acesso_iot_visualizar = models.BooleanField(default=False)
+    acesso_iot_editar = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('organizacao', 'user')

@@ -26,6 +26,8 @@ ACCESS_FIELDS = [
     'acesso_rock_editar',
     'acesso_reunioes_visualizar',
     'acesso_reunioes_editar',
+    'acesso_iot_visualizar',
+    'acesso_iot_editar',
 ]
 
 
@@ -37,6 +39,7 @@ MODULOS_DE_ACESSO = [
     ('manutencao', 'manutencao', 'Ordens de serviço'),
     ('rock', 'rock', '{Eventos}'),
     ('reunioes', 'reunioes', 'Reuniões'),
+    ('iot', 'iot', 'IoT'),
 ]
 
 

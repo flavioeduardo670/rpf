@@ -1,0 +1,29 @@
+<section class="panel">
+    <h2>Aparelhos</h2>
+    {% if aparelhos %}
+    <div class="table-wrap">
+        <table data-no-enhance="true">
+            <thead><tr><th>Aparelho</th><th>Ações</th><th>Situação</th><th>Último aviso</th><th>Último pedido</th><th>Local</th></tr></thead>
+            <tbody>
+            {% for aparelho in aparelhos %}
+            <tr>
+                <td><a href="{{ aparelho.get_absolute_url }}">{{ aparelho.nome }}</a><br><small class="muted">{{ aparelho.get_tipo_display }}</small></td>
+                <td class="actions">{% include 'iot/_acoes.html' %}</td>
+                <td><span class="status-tag">{% include 'iot/_situacao.html' %}</span></td>
+                <td>{% if aparelho.ultimo_evento %}{{ aparelho.ultimo_evento.descricao }}<br><small class="muted">{{ aparelho.ultimo_evento.em|date:"d/m/Y H:i:s" }}</small>{% else %}-{% endif %}</td>
+                <td>{% if aparelho.ultimo_comando %}{{ aparelho.ultimo_comando.nome_da_acao }}<br><small class="muted">{{ aparelho.ultimo_comando.situacao }}</small>{% else %}-{% endif %}</td>
+                <td>{{ aparelho.local|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Nenhum aparelho cadastrado.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>Últimos avisos</h2>
+    {% include 'iot/_eventos.html' with mostrar_aparelho=True %}
+</section>

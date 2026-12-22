@@ -218,6 +218,24 @@ def cena_moradores(cor, fundo, modo, k, x):
     corpo, j = _figura(p, cor)
     return P.casa(j['quadril'][0] - 270, cor, fundo) + P.mochila(j, p['tronco'], cor) + corpo, j
 
+# --- iot: apertando o botão da campainha, que toca
+def cena_iot(cor, fundo, modo, k, x):
+    if modo == 'corrida':
+        p = _corrida_com(dict(braco_f=40, antebraco_f=100), k, x)
+        corpo, j = _figura(p, cor)
+        m = j['mao_f']
+        return corpo + P.campainha(m[0] - 34, m[1] - 8, cor, fundo, 0.6), j
+    aperta = [0, 1, 0, 1][k % 4] if modo == 'acao' else 1
+    base = dict(quadril=(560, 440), tronco=172, cabeca=164, coxa_f=14, canela_f=0, coxa_t=-16, canela_t=-8, capelo=-8)
+    base = P.ajustar_ao_chao(base)
+    j0 = montar(dict(base, braco_f=0, antebraco_f=0, braco_t=0, antebraco_t=0))
+    qx, qy = j0['quadril']
+    o = j0['ombro_f']
+    botao = (o[0] - 190, o[1] - 6)
+    p = com_alvos(dict(base, alvo_f=(botao[0] + 34 + (1 - aperta) * 26, botao[1] + 18, -1), alvo_t=(qx + 22, qy - 14, -1)))
+    corpo, j = _figura(p, cor)
+    return P.campainha(botao[0], botao[1], cor, fundo, 1.25, tocando=bool(aperta)) + corpo, j
+
 # --- perfil: tirando uma selfie
 def cena_perfil(cor, fundo, modo, k, x):
     if modo == 'corrida':
@@ -276,4 +294,4 @@ def cena_configuracoes(cor, fundo, modo, k, x):
     return P.engrenagem(eng[0], eng[1], raio, rot, cor) + corpo, j
 
 VARIANTES = ['inicio', 'moradores', 'financeiro', 'compras', 'almoxarifado', 'manutencao',
-             'rock', 'reunioes', 'calendario', 'perfil', 'acessos', 'configuracoes']
+             'rock', 'reunioes', 'calendario', 'iot', 'perfil', 'acessos', 'configuracoes']

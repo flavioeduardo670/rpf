@@ -18,6 +18,7 @@ ATALHOS = [
     ('rock', 'rock', '{Eventos}', 'Datas, lotes e ingressos.', 'rock'),
     ('reunioes', 'reunioes', 'Reuniões', 'Pautas e atas registradas.', 'reunioes'),
     ('calendario', 'calendario', 'Calendário', 'Tudo que vai acontecer no mês.', 'calendario'),
+    ('iot', 'iot', 'IoT', 'Campainha e outros aparelhos {do_local}.', 'iot'),
     ('moradores', 'moradores', '{Membros}', '{Unidades}, cursos e funções.', None),
     ('perfil', 'perfil', 'Meu perfil', 'Seus dados e comprovantes.', None),
 ]

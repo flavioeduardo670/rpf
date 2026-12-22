@@ -1,0 +1,14 @@
+{% if eventos %}
+<div class="table-wrap">
+    <table data-no-enhance="true">
+        <thead><tr><th>Quando</th>{% if mostrar_aparelho %}<th>Aparelho</th>{% endif %}<th>O que aconteceu</th></tr></thead>
+        <tbody>
+        {% for evento in eventos %}
+        <tr><td>{{ evento.em|date:"d/m/Y H:i:s" }}</td>{% if mostrar_aparelho %}<td>{{ evento.aparelho.nome }}</td>{% endif %}<td>{{ evento.descricao }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty">Nenhum aviso ainda.</p>
+{% endif %}

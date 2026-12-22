@@ -1,0 +1,25 @@
+{% extends 'core/base.html' %}
+
+{% block page_subtitle %}Aparelhos {{ termos.do_local }} ligados ao sistema.{% endblock %}
+
+{% block header_actions %}{% if pode_editar %}<a class="btn" href="{% url 'iot_novo_aparelho' %}">Novo aparelho</a>{% endif %}{% endblock %}
+
+{% block content %}
+<div class="wrap" id="iot-painel">{% include 'iot/_painel.html' %}</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    /* Atualiza o painel sozinho enquanto a página está à vista. */
+    (() => {
+        const painel = document.getElementById('iot-painel');
+        setInterval(async () => {
+            if (document.hidden || painel.contains(document.activeElement)) return;
+            try {
+                const resposta = await fetch('?parcial=1', { credentials: 'same-origin' });
+                if (resposta.ok && !resposta.redirected) painel.innerHTML = await resposta.text();
+            } catch (e) { /* sem internet: tenta de novo na próxima */ }
+        }, 5000);
+    })();
+</script>
+{% endblock %}
