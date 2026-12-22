@@ -1,0 +1,76 @@
+<section class="panel">
+    <h2>Alertas abertos</h2>
+    {% if alertas_abertos %}
+    <div class="table-wrap">
+        <table data-no-enhance="true">
+            <thead><tr><th>Motivo</th>{% if pode_editar %}<th>Ações</th>{% endif %}<th>Desde</th><th>Aparelho</th><th>Quem abriu</th></tr></thead>
+            <tbody>
+            {% for alerta in alertas_abertos %}
+            <tr>
+                <td>{{ alerta.motivo }}</td>
+                {% if pode_editar %}<td class="actions">
+                    <form method="post" action="{% url 'iot_atender_alerta' alerta.pk %}">{% csrf_token %}<button type="submit" aria-label="Atender: {{ alerta.motivo }}">Atender</button></form>
+                </td>{% endif %}
+                <td>{{ alerta.criado_em|date:"d/m H:i:s" }}</td>
+                <td>{{ alerta.aparelho.nome }}</td>
+                <td>{% if alerta.criado_por %}{{ alerta.criado_por.get_full_name|default:alerta.criado_por.username }}{% else %}{{ alerta.origem }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Nenhum alerta aberto.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>Aparelhos</h2>
+    {% if aparelhos %}
+    <div class="table-wrap">
+        <table data-no-enhance="true">
+            <thead><tr><th>Aparelho</th><th>Ações</th><th>Situação</th><th>Último aviso</th><th>Último pedido</th><th>Local</th></tr></thead>
+            <tbody>
+            {% for aparelho in aparelhos %}
+            <tr>
+                <td><a href="{{ aparelho.get_absolute_url }}">{{ aparelho.nome }}</a><br><small class="muted">{{ aparelho.get_tipo_display }}</small></td>
+                <td class="actions">{% include 'iot/_acoes.html' %}</td>
+                <td><span class="status-tag">{% include 'iot/_situacao.html' %}</span></td>
+                <td>{% if aparelho.ultimo_evento %}{{ aparelho.ultimo_evento.descricao }}<br><small class="muted">{{ aparelho.ultimo_evento.em|date:"d/m/Y H:i:s" }}</small>{% else %}-{% endif %}</td>
+                <td>{% if aparelho.ultimo_comando %}{{ aparelho.ultimo_comando.nome_da_acao }}<br><small class="muted">{{ aparelho.ultimo_comando.situacao }}</small>{% else %}-{% endif %}</td>
+                <td>{{ aparelho.local|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Nenhum aparelho cadastrado.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>Últimos avisos</h2>
+    {% include 'iot/_eventos.html' with mostrar_aparelho=True %}
+</section>
+
+{% if alertas_atendidos %}
+<section class="panel">
+    <h2>Alertas atendidos</h2>
+    <div class="table-wrap">
+        <table data-no-enhance="true">
+            <thead><tr><th>Motivo</th><th>Aberto</th><th>Atendido</th><th>Como</th></tr></thead>
+            <tbody>
+            {% for alerta in alertas_atendidos %}
+            <tr>
+                <td>{{ alerta.motivo }}</td>
+                <td>{{ alerta.criado_em|date:"d/m H:i:s" }}</td>
+                <td>{{ alerta.atendido_em|date:"d/m H:i:s" }}</td>
+                <td>{{ alerta.get_atendido_como_display }}{% if alerta.atendido_por %}, por {{ alerta.atendido_por.get_full_name|default:alerta.atendido_por.username }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}

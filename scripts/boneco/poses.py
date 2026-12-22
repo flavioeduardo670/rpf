@@ -115,6 +115,15 @@ def calendario(x, y, cor, fundo, esc=1.0):
   {dias}
 </g>'''
 
+def campainha(x, y, cor, fundo, esc=1.0, tocando=False):
+    """Botão de campainha (x, y = centro do botão); tocando = com as ondas do som."""
+    ondas = f'<path d="M-52 -34 a62 62 0 0 0 0 86 M-78 -56 a94 94 0 0 0 0 130" fill="none" stroke="{OURO}" stroke-width="10" stroke-linecap="round"/>' if tocando else ''
+    return f'''<g transform="translate({f(x)} {f(y)}) scale({esc})">
+  <rect x="-34" y="-52" width="68" height="122" rx="12" fill="{fundo}" stroke="{cor}" stroke-width="9"/>
+  <circle cx="0" cy="18" r="20" fill="{OURO}" stroke="{cor}" stroke-width="7"/>
+  <path d="M-14 -28 H14" stroke="{cor}" stroke-width="7" stroke-linecap="round"/>{ondas}
+</g>'''
+
 def casa(x, cor, fundo):
     return f'''<g>
   <path d="M{f(x-150)} {CHAO} V{CHAO-170} L{f(x-55)} {CHAO-262} L{f(x+40)} {CHAO-170} V{CHAO} Z" fill="{fundo}" stroke="{cor}" stroke-width="12" stroke-linejoin="miter"/>

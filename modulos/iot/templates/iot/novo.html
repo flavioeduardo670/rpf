@@ -1,0 +1,19 @@
+{% extends 'core/base.html' %}
+
+{% block page_title %}Novo aparelho{% endblock %}
+{% block page_subtitle %}Ao salvar, o sistema cria a chave que o aparelho usa para se identificar.{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    <section class="panel">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="actions">
+                <a class="btn light" href="{% url 'iot' %}">Cancelar</a>
+                <button type="submit">Cadastrar aparelho</button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

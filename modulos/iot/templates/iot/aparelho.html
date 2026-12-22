@@ -1,0 +1,71 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ aparelho.nome }}{% endblock %}
+{% block page_title %}{{ aparelho.nome }}{% endblock %}
+{% block page_subtitle %}{{ aparelho.get_tipo_display }}{% if aparelho.local %}, {{ aparelho.local }}{% endif %}. {% include 'iot/_situacao.html' %}.{% endblock %}
+
+{% block header_actions %}<a class="btn light" href="{% url 'iot' %}">← Voltar para IoT</a>{% endblock %}
+
+{% block content %}
+<div class="wrap">
+    {% if chave_nova %}
+    <section class="panel">
+        <h2>Chave do aparelho</h2>
+        <p>Copie agora e grave no aparelho. Ela não aparece de novo.</p>
+        <p><code>{{ chave_nova }}</code></p>
+        <p>Endereço que o aparelho chama:<br><code>{{ endereco_api }}</code></p>
+    </section>
+    {% endif %}
+
+    {% if aparelho.acoes %}
+    <section class="panel">
+        <h2>Pedidos</h2>
+        <div class="actions">{% include 'iot/_acoes.html' with voltar=aparelho.get_absolute_url %}</div>
+        {% if comandos %}
+        <div class="table-wrap">
+            <table data-no-enhance="true">
+                <thead><tr><th>Quando</th><th>Pedido</th><th>Quem pediu</th><th>Situação</th></tr></thead>
+                <tbody>
+                {% for comando in comandos %}
+                <tr>
+                    <td>{{ comando.criado_em|date:"d/m/Y H:i:s" }}</td>
+                    <td>{{ comando.nome_da_acao }}</td>
+                    <td>{% if comando.criado_por %}{{ comando.criado_por.get_full_name|default:comando.criado_por.username }}{% else %}-{% endif %}</td>
+                    <td>{{ comando.situacao }}{% if comando.detalhe %}<br><small class="muted">{{ comando.detalhe }}</small>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">Nenhum pedido ainda.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Avisos</h2>
+        {% include 'iot/_eventos.html' %}
+    </section>
+
+    {% if pode_editar %}
+    <section class="panel">
+        <h2>Configuração</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Salvar</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Trocar a chave</h2>
+        <p>Use se perdeu a chave ou se alguém a descobriu. A atual (começa com <code>iot_{{ aparelho.chave_prefixo }}</code>) para de funcionar na hora, e o aparelho precisa receber a nova.</p>
+        <form method="post" action="{% url 'iot_trocar_chave' aparelho.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-secondary">Gerar chave nova</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

@@ -19,6 +19,7 @@ MODULOS = {
     'rock': ('{Eventos}', '{Eventos} com lotes e venda de ingressos por PIX.', False),
     'reunioes': ('Reuniões', 'Pautas, atas e plano de ação.', False),
     'calendario': ('Calendário', 'Agenda do mês, com os itens dos outros módulos.', False),
+    'iot': ('IoT', 'Campainha, sensores e outros aparelhos {do_local} ligados ao sistema.', False),
 }
 
 TODOS = list(MODULOS)
@@ -34,9 +35,11 @@ PADRAO_POR_SEGMENTO = {
     'outro': ['moradores', 'financeiro', 'compras', 'calendario'],
 }
 
-# Endereços que continuam abertos mesmo com o módulo desligado: notificações
-# do Mercado Pago chegam por eles e não podem ser perdidas.
-CAMINHOS_LIVRES = ('/rock/pix/webhook/', '/financeiro/pix/webhook/')
+# Endereços que não passam por esta checagem:
+# - webhooks do Mercado Pago: os avisos não podem ser perdidos;
+# - API dos aparelhos: não há login, a organização vem da chave do aparelho e a
+#   própria view confere se ela tem o módulo ligado.
+CAMINHOS_LIVRES = ('/rock/pix/webhook/', '/financeiro/pix/webhook/', '/iot/api/')
 
 
 def modulos_do_segmento(segmento):

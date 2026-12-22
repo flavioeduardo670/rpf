@@ -130,6 +130,7 @@ INSTALLED_APPS = [
     'modulos.almoxarifado',
     'modulos.compras',
     'modulos.financeiro',
+    'modulos.iot',
 ]
 
 MIDDLEWARE = [

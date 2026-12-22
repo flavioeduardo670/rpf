@@ -132,6 +132,8 @@ class AcessoMoradorForm(forms.ModelForm):
             'acesso_rock_editar',
             'acesso_reunioes_visualizar',
             'acesso_reunioes_editar',
+            'acesso_iot_visualizar',
+            'acesso_iot_editar',
         ]
 
     def __init__(self, *args, **kwargs):
@@ -155,6 +157,8 @@ class AcessoUsuarioForm(forms.ModelForm):
             'acesso_rock_editar',
             'acesso_reunioes_visualizar',
             'acesso_reunioes_editar',
+            'acesso_iot_visualizar',
+            'acesso_iot_editar',
         ]
 
     def __init__(self, *args, **kwargs):

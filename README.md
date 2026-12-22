@@ -3,7 +3,8 @@
 Sistema web (Django) para a gestão da república: moradores e acessos, financeiro
 (rateio do aluguel, contas da casa, prestação de contas, cobranças PIX via
 Mercado Pago), compras, almoxarifado, manutenção (ordens de serviço), rocks
-(eventos, lotes e ingressos), reuniões com atas e calendário.
+(eventos, lotes e ingressos), reuniões com atas, calendário e IoT (campainha e
+outros aparelhos; veja [`docs/iot.md`](docs/iot.md)).
 
 ## Rodando localmente
 

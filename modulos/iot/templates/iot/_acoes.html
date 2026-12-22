@@ -1,0 +1,8 @@
+{% if pode_editar and aparelho.ativo %}{% for acao, rotulo in aparelho.acoes_diretas.items %}
+<form method="post" action="{% url 'iot_comandar' aparelho.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="{{ acao }}">
+    {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
+    <button type="submit" aria-label="{{ rotulo }}: {{ aparelho.nome }}">{{ rotulo }}</button>
+</form>
+{% endfor %}{% endif %}
