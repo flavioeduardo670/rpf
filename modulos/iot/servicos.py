@@ -98,9 +98,8 @@ def enviar_comando(aparelho: Aparelho, acao, usuario):
 
 
 def texto_para_tela(texto):
-    """Só letras simples: as telinhas LCD comuns não têm acentos nem emojis."""
-    simples = unicodedata.normalize('NFKD', texto).encode('ascii', 'ignore').decode()
-    return ' '.join(re.sub(r'[^ -~]', ' ', simples).split())[:TAMANHO_DO_MOTIVO]
+    """Uma linha só, com os acentos inteiros (é e não e + ´). Cada aparelho adapta ao que a tela dele mostra."""
+    return ' '.join(unicodedata.normalize('NFC', texto).split())
 
 
 def alertas_para_o_aparelho(aparelho):

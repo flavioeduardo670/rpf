@@ -27,7 +27,7 @@ class AparelhoForm(forms.ModelForm):
 
 class AlertaForm(forms.Form):
     motivo = forms.CharField(
-        label='Motivo', max_length=TAMANHO_DO_MOTIVO, help_text='Aparece na telinha do aparelho, sem acentos.',
+        label='Motivo', max_length=TAMANHO_DO_MOTIVO, help_text='Aparece na telinha do aparelho.',
         widget=forms.TextInput(attrs={'placeholder': 'Ex.: chegou entrega'}),
     )
     aparelho = forms.ModelChoiceField(label='Onde tocar', queryset=Aparelho.objects.none(), empty_label=None)

@@ -74,8 +74,9 @@ Resposta:
 
 - `comandos`: execute e devolva o `id` em `resultados` na próxima chamada.
 - `alertas_abertos`: quantos esperam atendimento (serve para acender um LED).
-- `mensagem`: o que a telinha deve mostrar agora, com até 80 caracteres e sem
-  acentos. É o motivo do alerta aberto mais recente. Vem em **toda** resposta, e
+- `mensagem`: o que a telinha deve mostrar agora, com até 80 caracteres e numa
+  linha só. Os acentos vão junto; o aparelho troca o que a tela dele não mostrar.
+  É o motivo do alerta aberto mais recente. Vem em **toda** resposta, e
   vazia quando não há alerta aberto: aí a tela volta ao normal. Ao apertar o
   botão, o aparelho pode limpar a tela na hora, sem esperar a resposta.
 - `erros`: itens recusados. Não adianta reenviar; os outros foram gravados.

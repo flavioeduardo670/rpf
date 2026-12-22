@@ -199,15 +199,15 @@ class AlertaTests(BaseIot):
         self.assertEqual(self.sincronizar().json()['mensagem'], 'Chegou entrega')
         self.assertEqual(self.sincronizar().json()['mensagem'], 'Chegou entrega')  # vem sempre, não uma vez só
         abrir_alerta(self.campainha, 'Reunião às 20h: não faltem!')
-        self.assertEqual(self.sincronizar().json()['mensagem'], 'Reuniao as 20h: nao faltem!')
+        self.assertEqual(self.sincronizar().json()['mensagem'], 'Reunião às 20h: não faltem!')
         self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'atendido'}]}).json()['mensagem'], '')
 
-    def test_mensagem_cabe_na_tela_e_nunca_fica_vazia_com_alerta_aberto(self):
-        abrir_alerta(self.campainha, 'Atenção\n' + 'x' * 200)
+    def test_mensagem_vai_numa_linha_e_com_limite(self):
+        abrir_alerta(self.campainha, 'Atenc\u0327a\u0303o\n' + 'x' * 200)  # acentos soltos, como no macOS
         mensagem = self.sincronizar().json()['mensagem']
-        self.assertTrue(mensagem.startswith('Atencao xxx'))
+        self.assertTrue(mensagem.startswith('Atenção xxx'))
         self.assertLessEqual(len(mensagem), 80)
-        abrir_alerta(self.campainha, '🍕')
+        abrir_alerta(self.campainha, ' ')
         self.assertEqual(self.sincronizar().json()['mensagem'], 'Alerta')
 
     def test_outra_origem_sem_usuario(self):
