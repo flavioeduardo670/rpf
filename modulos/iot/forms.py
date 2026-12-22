@@ -1,5 +1,6 @@
 from django import forms
 
+from .catalogo import TIPOS_COM_ALERTA
 from .models import Aparelho
 
 
@@ -22,3 +23,12 @@ class AparelhoForm(forms.ModelForm):
         if minutos < 1:
             raise forms.ValidationError('Use pelo menos 1 minuto.')
         return minutos
+
+
+class AlertaForm(forms.Form):
+    motivo = forms.CharField(label='Motivo', max_length=120, widget=forms.TextInput(attrs={'placeholder': 'Ex.: chegou entrega'}))
+    aparelho = forms.ModelChoiceField(label='Onde tocar', queryset=Aparelho.objects.none(), empty_label=None)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['aparelho'].queryset = Aparelho.objects.filter(tipo__in=TIPOS_COM_ALERTA, ativo=True)

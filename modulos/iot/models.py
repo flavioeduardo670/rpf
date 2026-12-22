@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from core.models import ModeloDaOrganizacao
 
-from .catalogo import OPCOES_DE_TIPO, acoes_do_tipo, nome_do_evento
+from .catalogo import OPCOES_DE_TIPO, acoes_do_tipo, alerta_do_tipo, nome_do_evento
 
 PREFIXO_CHAVE = 'iot_'
 VALIDADE_DO_COMANDO = timedelta(minutes=1)
@@ -81,9 +81,15 @@ class Aparelho(ModeloDaOrganizacao):
     def acoes(self):
         return acoes_do_tipo(self.tipo)
 
+    @property
+    def acoes_diretas(self):
+        """Ações com botão próprio na tela. A do alerta só acontece ao abrir um alerta."""
+        alerta = alerta_do_tipo(self.tipo)
+        return {acao: rotulo for acao, rotulo in self.acoes.items() if not alerta or acao != alerta['acao']}
+
 
 class Evento(ModeloDaOrganizacao):
-    """Algo que o aparelho avisou (ex.: a campainha tocou)."""
+    """Algo que o aparelho avisou (ex.: alguém apertou o botão)."""
 
     aparelho = models.ForeignKey(Aparelho, on_delete=models.CASCADE, related_name='eventos')
     tipo = models.CharField(max_length=40)
@@ -118,7 +124,7 @@ class Comando(ModeloDaOrganizacao):
 
     STATUS = [
         ('pendente', 'Aguardando o aparelho'), ('entregue', 'Entregue'),
-        ('executado', 'Feito'), ('falhou', 'Falhou'),
+        ('executado', 'Feito'), ('falhou', 'Falhou'), ('cancelado', 'Cancelado'),
     ]
 
     aparelho = models.ForeignKey(Aparelho, on_delete=models.CASCADE, related_name='comandos')
@@ -153,3 +159,30 @@ class Comando(ModeloDaOrganizacao):
         if self.status == 'entregue' and agora - self.entregue_em > ESPERA_DA_CONFIRMACAO:
             return 'Entregue, sem confirmação'
         return self.get_status_display()
+
+
+class Alerta(ModeloDaOrganizacao):
+    """Um chamado: o sistema toca a campainha e alguém confirma que atendeu, no botão ou na tela."""
+
+    ATENDIDO_POR = [('botao', 'No botão'), ('sistema', 'No sistema')]
+
+    aparelho = models.ForeignKey(Aparelho, on_delete=models.CASCADE, related_name='alertas')
+    motivo = models.CharField('Motivo', max_length=120)
+    # Quem disparou: 'painel' ou o nome da rotina/módulo que chamar servicos.abrir_alerta().
+    origem = models.CharField(max_length=30, default='painel')
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    criado_em = models.DateTimeField(default=timezone.now)
+    atendido_em = models.DateTimeField(null=True, blank=True)
+    atendido_como = models.CharField(max_length=10, choices=ATENDIDO_POR, blank=True, default='')
+    atendido_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        ordering = ['-criado_em', '-id']
+        indexes = [models.Index(fields=['aparelho', 'atendido_em'], name='iot_alerta_aberto')]
+
+    def __str__(self):
+        return f'{self.aparelho}: {self.motivo}'

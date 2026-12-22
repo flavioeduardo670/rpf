@@ -5,7 +5,7 @@ Uso:
   python scripts/iot/aparelho_simulado.py --url http://localhost:8000 --chave iot_...
 
 Fica ligado, mostra os comandos que chegam e responde que deu certo. Cada vez que
-você aperta Enter, avisa o evento (padrão: "tocou"). Ctrl+C encerra.
+você aperta Enter, avisa o evento (padrão: "atendido", o botão da campainha). Ctrl+C encerra.
 Só usa a biblioteca padrão do Python.
 """
 import argparse
@@ -33,7 +33,7 @@ def main():
     opcoes = argparse.ArgumentParser(description='Aparelho simulado do módulo de IoT.')
     opcoes.add_argument('--url', required=True)
     opcoes.add_argument('--chave', required=True)
-    opcoes.add_argument('--evento', default='tocou')
+    opcoes.add_argument('--evento', default='atendido')
     args = opcoes.parse_args()
 
     toques = queue.Queue()

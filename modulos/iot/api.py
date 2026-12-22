@@ -66,4 +66,7 @@ def sincronizar(request):
                 except DadosInvalidos as erro:
                     erros.append({'campo': campo, 'posicao': posicao, 'erro': str(erro)})
         comandos = [{'id': c.pk, 'acao': c.acao} for c in entregar_comandos(aparelho)]
-    return JsonResponse({'comandos': comandos, 'erros': erros, 'proxima_em': SEGUNDOS_ATE_A_PROXIMA})
+        abertos = aparelho.alertas.filter(atendido_em__isnull=True).count()
+    return JsonResponse({
+        'comandos': comandos, 'alertas_abertos': abertos, 'erros': erros, 'proxima_em': SEGUNDOS_ATE_A_PROXIMA,
+    })

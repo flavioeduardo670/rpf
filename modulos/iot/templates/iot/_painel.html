@@ -1,4 +1,30 @@
 <section class="panel">
+    <h2>Alertas abertos</h2>
+    {% if alertas_abertos %}
+    <div class="table-wrap">
+        <table data-no-enhance="true">
+            <thead><tr><th>Motivo</th>{% if pode_editar %}<th>Ações</th>{% endif %}<th>Desde</th><th>Aparelho</th><th>Quem abriu</th></tr></thead>
+            <tbody>
+            {% for alerta in alertas_abertos %}
+            <tr>
+                <td>{{ alerta.motivo }}</td>
+                {% if pode_editar %}<td class="actions">
+                    <form method="post" action="{% url 'iot_atender_alerta' alerta.pk %}">{% csrf_token %}<button type="submit" aria-label="Atender: {{ alerta.motivo }}">Atender</button></form>
+                </td>{% endif %}
+                <td>{{ alerta.criado_em|date:"d/m H:i:s" }}</td>
+                <td>{{ alerta.aparelho.nome }}</td>
+                <td>{% if alerta.criado_por %}{{ alerta.criado_por.get_full_name|default:alerta.criado_por.username }}{% else %}{{ alerta.origem }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Nenhum alerta aberto.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
     <h2>Aparelhos</h2>
     {% if aparelhos %}
     <div class="table-wrap">
@@ -27,3 +53,24 @@
     <h2>Últimos avisos</h2>
     {% include 'iot/_eventos.html' with mostrar_aparelho=True %}
 </section>
+
+{% if alertas_atendidos %}
+<section class="panel">
+    <h2>Alertas atendidos</h2>
+    <div class="table-wrap">
+        <table data-no-enhance="true">
+            <thead><tr><th>Motivo</th><th>Aberto</th><th>Atendido</th><th>Como</th></tr></thead>
+            <tbody>
+            {% for alerta in alertas_atendidos %}
+            <tr>
+                <td>{{ alerta.motivo }}</td>
+                <td>{{ alerta.criado_em|date:"d/m H:i:s" }}</td>
+                <td>{{ alerta.atendido_em|date:"d/m H:i:s" }}</td>
+                <td>{{ alerta.get_atendido_como_display }}{% if alerta.atendido_por %}, por {{ alerta.atendido_por.get_full_name|default:alerta.atendido_por.username }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}

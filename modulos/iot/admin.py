@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Aparelho, Comando, Evento
+from .models import Alerta, Aparelho, Comando, Evento
 
 
 @admin.register(Aparelho)
@@ -21,3 +21,9 @@ class EventoAdmin(admin.ModelAdmin):
 class ComandoAdmin(admin.ModelAdmin):
     list_display = ('aparelho', 'acao', 'status', 'criado_por', 'criado_em')
     list_filter = ('status',)
+
+
+@admin.register(Alerta)
+class AlertaAdmin(admin.ModelAdmin):
+    list_display = ('motivo', 'aparelho', 'origem', 'criado_em', 'atendido_em', 'atendido_como')
+    list_filter = ('origem', 'atendido_como')

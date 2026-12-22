@@ -8,8 +8,10 @@ aparelho; o sistema só conhece estes nomes.
 TIPOS = {
     'campainha': {
         'nome': 'Campainha',
-        'eventos': {'tocou': 'Alguém tocou'},
+        'eventos': {'atendido': 'Botão apertado'},
         'acoes': {'tocar': 'Tocar'},
+        # Aparelho que chama as pessoas: a ação que um alerta dispara e o evento que o encerra.
+        'alerta': {'acao': 'tocar', 'atendido': 'atendido'},
     },
     'interruptor': {
         'nome': 'Interruptor ou tomada',
@@ -30,6 +32,14 @@ OPCOES_DE_TIPO = [(chave, tipo['nome']) for chave, tipo in TIPOS.items()]
 
 def acoes_do_tipo(tipo):
     return TIPOS.get(tipo, TIPOS['outro'])['acoes']
+
+
+def alerta_do_tipo(tipo):
+    """{'acao', 'atendido'} de quem serve para alertas, ou None."""
+    return TIPOS.get(tipo, TIPOS['outro']).get('alerta')
+
+
+TIPOS_COM_ALERTA = [chave for chave in TIPOS if alerta_do_tipo(chave)]
 
 
 def aceita_evento(tipo, evento):

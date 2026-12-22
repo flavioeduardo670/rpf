@@ -11,8 +11,8 @@ from core.models import Morador, Organizacao, Vinculo
 from core.modulos import MODULOS
 from core.organizacao_atual import na_organizacao
 
-from .models import Aparelho, Comando, Evento
-from .servicos import enviar_comando
+from .models import Alerta, Aparelho, Comando, Evento
+from .servicos import DadosInvalidos, abrir_alerta, enviar_comando
 
 API = '/iot/api/sincronizar/'
 
@@ -33,10 +33,10 @@ class BaseIot(TestCase):
 
 class ApiTests(BaseIot):
     def test_evento_gravado_e_contato_registrado(self):
-        resposta = self.sincronizar({'eventos': [{'tipo': 'tocou', 'dados': {'bateria': 90}}]})
-        self.assertEqual(resposta.json(), {'comandos': [], 'erros': [], 'proxima_em': 3})
+        resposta = self.sincronizar({'eventos': [{'tipo': 'atendido', 'dados': {'bateria': 90}}]})
+        self.assertEqual(resposta.json(), {'comandos': [], 'alertas_abertos': 0, 'erros': [], 'proxima_em': 3})
         evento = Evento.objects.get()
-        self.assertEqual((evento.aparelho, evento.descricao, evento.dados), (self.campainha, 'Alguém tocou', {'bateria': 90}))
+        self.assertEqual((evento.aparelho, evento.descricao, evento.dados), (self.campainha, 'Botão apertado', {'bateria': 90}))
         self.campainha.refresh_from_db()
         self.assertFalse(self.campainha.sem_sinal)
 
@@ -46,30 +46,30 @@ class ApiTests(BaseIot):
 
     def test_reenvio_com_o_mesmo_id_nao_duplica(self):
         for _ in range(2):
-            self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'tocou', 'id': 'boot7-1'}]}).json()['erros'], [])
+            self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'atendido', 'id': 'boot7-1'}]}).json()['erros'], [])
         self.assertEqual(Evento.objects.count(), 1)
 
     def test_evento_atrasado_guarda_a_hora_certa(self):
-        self.sincronizar({'eventos': [{'tipo': 'tocou', 'ha_segundos': 3600}]})
+        self.sincronizar({'eventos': [{'tipo': 'atendido', 'ha_segundos': 3600}]})
         atraso = (timezone.now() - Evento.objects.get().em).total_seconds()
         self.assertAlmostEqual(atraso, 3600, delta=30)
 
     def test_item_ruim_nao_derruba_os_outros(self):
         ruins = [
-            'texto', {}, {'tipo': 'explodiu'}, {'tipo': ['tocou']}, {'tipo': 'tocou', 'ha_segundos': -1},
-            {'tipo': 'tocou', 'ha_segundos': 10**9}, {'tipo': 'tocou', 'dados': []}, {'tipo': 'tocou', 'id': 'x' * 65},
-            {'tipo': 'tocou', 'id': None},
+            'texto', {}, {'tipo': 'explodiu'}, {'tipo': ['atendido']}, {'tipo': 'atendido', 'ha_segundos': -1},
+            {'tipo': 'atendido', 'ha_segundos': 10**9}, {'tipo': 'atendido', 'dados': []}, {'tipo': 'atendido', 'id': 'x' * 65},
+            {'tipo': 'atendido', 'id': None},
         ]
-        resposta = self.sincronizar({'eventos': [*ruins, {'tipo': 'tocou'}], 'resultados': [{'comando': 'x', 'ok': True}]})
+        resposta = self.sincronizar({'eventos': [*ruins, {'tipo': 'atendido'}], 'resultados': [{'comando': 'x', 'ok': True}]})
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(len(resposta.json()['erros']), len(ruins) + 1)
         self.assertEqual(Evento.objects.count(), 1)
 
     def test_mensagem_que_o_banco_recusaria_responde_400(self):
-        for bruto in ('{quebrado', '[]', '{"eventos": 3}', '{"eventos": [{"tipo":"tocou","dados":{"v":NaN}}]}',
-                      '{"eventos": [{"tipo":"tocou","dados":{"v":1e999}}]}',
-                      '{"eventos": [{"tipo":"tocou","dados":{"v":"\\u0000"}}]}',
-                      '{"eventos": [{"tipo":"tocou","dados":{"v":"\\ud800"}}]}', b'\xff'):
+        for bruto in ('{quebrado', '[]', '{"eventos": 3}', '{"eventos": [{"tipo":"atendido","dados":{"v":NaN}}]}',
+                      '{"eventos": [{"tipo":"atendido","dados":{"v":1e999}}]}',
+                      '{"eventos": [{"tipo":"atendido","dados":{"v":"\\u0000"}}]}',
+                      '{"eventos": [{"tipo":"atendido","dados":{"v":"\\ud800"}}]}', b'\xff'):
             self.assertEqual(self.sincronizar(bruto=bruto).status_code, 400, bruto)
         self.assertEqual(self.sincronizar({'x': 'a' * 20000}).status_code, 413)
         self.assertEqual(Evento.objects.count(), 0)
@@ -148,6 +148,62 @@ class ComandoTests(BaseIot):
         self.assertEqual(comando.status, 'entregue')
 
 
+class AlertaTests(BaseIot):
+    def abertos(self):
+        return list(Alerta.objects.filter(atendido_em__isnull=True).values_list('motivo', flat=True))
+
+    def test_alerta_toca_e_o_botao_encerra(self):
+        abrir_alerta(self.campainha, 'Chegou entrega', usuario=self.dono)
+        resposta = self.sincronizar().json()
+        self.assertEqual([c['acao'] for c in resposta['comandos']], ['tocar'])
+        self.assertEqual(resposta['alertas_abertos'], 1)
+        self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'atendido'}]}).json()['alertas_abertos'], 0)
+        alerta = Alerta.objects.get()
+        self.assertEqual((alerta.atendido_como, alerta.atendido_por), ('botao', None))
+        self.assertIsNotNone(alerta.atendido_em)
+
+    def test_botao_encerra_todos_mas_so_do_proprio_aparelho(self):
+        fundos = Aparelho.objects.create(nome='Fundos')
+        abrir_alerta(self.campainha, 'A')
+        abrir_alerta(self.campainha, 'B')
+        abrir_alerta(fundos, 'C')
+        self.sincronizar({'eventos': [{'tipo': 'atendido'}]})
+        self.assertEqual(self.abertos(), ['C'])
+
+    def test_botao_antigo_nao_encerra_alerta_novo(self):
+        abrir_alerta(self.campainha, 'Novo')
+        self.sincronizar({'eventos': [{'tipo': 'atendido', 'ha_segundos': 60}]})
+        self.assertEqual(self.abertos(), ['Novo'])
+
+    def test_reenvio_do_botao_nao_encerra_alerta_seguinte(self):
+        self.sincronizar({'eventos': [{'tipo': 'atendido', 'id': 'b1'}]})
+        abrir_alerta(self.campainha, 'Seguinte')
+        self.sincronizar({'eventos': [{'tipo': 'atendido', 'id': 'b1'}]})
+        self.assertEqual(self.abertos(), ['Seguinte'])
+
+    def test_mesmo_motivo_aberto_toca_de_novo_sem_duplicar(self):
+        for _ in range(2):
+            abrir_alerta(self.campainha, 'Entrega')
+            self.assertEqual(len(self.sincronizar().json()['comandos']), 1)
+        self.assertEqual(self.abertos(), ['Entrega'])
+
+    def test_atendido_antes_de_tocar_cancela_o_toque(self):
+        abrir_alerta(self.campainha, 'Entrega')
+        resposta = self.sincronizar({'eventos': [{'tipo': 'atendido'}]}).json()
+        self.assertEqual((resposta['comandos'], self.abertos()), ([], []))
+        self.assertEqual(Comando.objects.get().situacao, 'Cancelado')
+
+    def test_outra_origem_sem_usuario(self):
+        with na_organizacao(self.org):
+            alerta = abrir_alerta(self.campainha, 'Reunião em 10 minutos', origem='reunioes')
+        self.assertEqual((alerta.origem, alerta.criado_por, alerta.organizacao), ('reunioes', None, self.org))
+
+    def test_aparelho_que_nao_serve_para_alerta(self):
+        with self.assertRaises(DadosInvalidos):
+            abrir_alerta(Aparelho.objects.create(nome='Luz', tipo='interruptor'), 'X')
+        self.assertEqual(Alerta.objects.count(), 0)
+
+
 class TelasTests(BaseIot):
     def setUp(self):
         super().setUp()
@@ -170,22 +226,40 @@ class TelasTests(BaseIot):
         self.assertEqual(self.sincronizar().status_code, 401)
 
     def test_painel_e_parcial(self):
-        self.sincronizar({'eventos': [{'tipo': 'tocou'}]})
+        self.sincronizar({'eventos': [{'tipo': 'atendido'}]})
         for endereco in ('/iot/', '/iot/?parcial=1'):
             pagina = self.client.get(endereco)
-            self.assertContains(pagina, 'Alguém tocou')
+            self.assertContains(pagina, 'Botão apertado')
             self.assertContains(pagina, 'Conectado')
         self.assertNotContains(pagina, '<html')
 
-    def test_tocar_pela_tela(self):
-        endereco = reverse('iot_comandar', args=[self.campainha.pk])
-        resposta = self.client.post(endereco, {'acao': 'tocar', 'voltar': 'https://malicioso.example/'})
+    def test_comando_direto_pela_tela(self):
+        luz = Aparelho.objects.create(nome='Luz', tipo='interruptor')
+        endereco = reverse('iot_comandar', args=[luz.pk])
+        resposta = self.client.post(endereco, {'acao': 'ligar', 'voltar': 'https://malicioso.example/'})
         self.assertRedirects(resposta, '/iot/')
         self.assertEqual(Comando.objects.get().criado_por, self.dono)
         self.client.post(endereco, {'acao': 'explodir'})
         Aparelho.objects.update(ativo=False)
-        self.client.post(endereco, {'acao': 'tocar'})
+        self.client.post(endereco, {'acao': 'desligar'})
         self.assertEqual(Comando.objects.count(), 1)
+
+    def test_campainha_so_toca_por_alerta(self):
+        self.client.post(reverse('iot_comandar', args=[self.campainha.pk]), {'acao': 'tocar'})
+        self.assertEqual(Comando.objects.count(), 0)
+
+    def test_abrir_e_atender_alerta_pela_tela(self):
+        self.client.post(reverse('iot_novo_alerta'), {'motivo': 'Chegou entrega', 'aparelho': self.campainha.pk})
+        alerta = Alerta.objects.get()
+        self.assertContains(self.client.get('/iot/?parcial=1'), 'aria-label="Atender: Chegou entrega"')
+        self.client.post(reverse('iot_atender_alerta', args=[alerta.pk]))
+        alerta.refresh_from_db()
+        self.assertEqual((alerta.atendido_como, alerta.atendido_por), ('sistema', self.dono))
+        self.assertContains(self.client.get('/iot/'), 'No sistema, por dono')
+
+    def test_alerta_sem_motivo_nao_abre(self):
+        self.client.post(reverse('iot_novo_alerta'), {'motivo': ' ', 'aparelho': self.campainha.pk})
+        self.assertEqual((Alerta.objects.count(), Comando.objects.count()), (0, 0))
 
     def test_pagina_abre_depois_de_apagar_quem_pediu(self):
         ex_morador = User.objects.create_user('ex', password='x')
@@ -227,19 +301,25 @@ class PermissaoTests(BaseIot):
         self.assertEqual(self.client.get('/iot/').status_code, 403)
 
     def test_quem_so_ve_nao_comanda_nem_configura(self):
+        alerta = abrir_alerta(self.campainha, 'Entrega')
         self.entrar(acesso_iot_visualizar=True)
-        self.assertNotContains(self.client.get('/iot/'), 'name="acao"')
+        pagina = self.client.get('/iot/')
+        self.assertContains(pagina, 'Entrega')
+        self.assertNotContains(pagina, '<form method="post" action="/iot/')
         self.assertNotContains(self.client.get(self.campainha.get_absolute_url()), 'Trocar a chave')
         self.assertEqual(self.client.get(reverse('iot_novo_aparelho')).status_code, 403)
-        for rota in ('iot_comandar', 'iot_trocar_chave', 'iot_aparelho'):
-            self.assertEqual(self.client.post(reverse(rota, args=[self.campainha.pk]), {'acao': 'tocar'}).status_code, 403)
-        self.assertEqual(Comando.objects.count(), 0)
+        enderecos = [reverse(r, args=[self.campainha.pk]) for r in ('iot_comandar', 'iot_trocar_chave', 'iot_aparelho')]
+        enderecos += [reverse('iot_novo_alerta'), reverse('iot_atender_alerta', args=[alerta.pk])]
+        for endereco in enderecos:
+            self.assertEqual(self.client.post(endereco, {'motivo': 'X'}).status_code, 403, endereco)
+        alerta.refresh_from_db()
+        self.assertIsNone(alerta.atendido_em)
 
-    def test_quem_edita_comanda(self):
+    def test_quem_edita_abre_alerta(self):
         self.entrar(acesso_iot_editar=True)
-        self.assertContains(self.client.get('/iot/'), 'name="acao"')
-        self.client.post(reverse('iot_comandar', args=[self.campainha.pk]), {'acao': 'tocar'})
-        self.assertEqual(Comando.objects.count(), 1)
+        self.assertContains(self.client.get('/iot/'), 'Novo alerta')
+        self.client.post(reverse('iot_novo_alerta'), {'motivo': 'Entrega', 'aparelho': self.campainha.pk})
+        self.assertEqual(Comando.objects.get().acao, 'tocar')
 
 
 class DuasOrganizacoesTests(BaseIot):
@@ -254,7 +334,7 @@ class DuasOrganizacoesTests(BaseIot):
     def test_evento_vai_para_a_organizacao_da_chave(self):
         # A primeira organização está com o módulo desligado: não pode atrapalhar a outra.
         Organizacao.objects.filter(pk=self.org.pk).update(modulos=['financeiro'])
-        self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'tocou'}]}, chave=self.chave_verde).status_code, 200)
+        self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'atendido'}]}, chave=self.chave_verde).status_code, 200)
         self.assertEqual(Evento.objects.get().organizacao, self.verde)
 
     def test_tela_nao_mostra_nem_comanda_aparelho_alheio(self):
@@ -268,3 +348,8 @@ class DuasOrganizacoesTests(BaseIot):
         self.assertEqual(self.client.get(self.campainha.get_absolute_url()).status_code, 404)
         for rota in ('iot_comandar', 'iot_trocar_chave'):
             self.assertEqual(self.client.post(reverse(rota, args=[self.campainha.pk]), {'acao': 'tocar'}).status_code, 404)
+        alerta = abrir_alerta(self.campainha, 'Da Portão')
+        self.assertNotContains(self.client.get('/iot/'), 'Da Portão')
+        self.assertEqual(self.client.post(reverse('iot_atender_alerta', args=[alerta.pk])).status_code, 404)
+        self.client.post(reverse('iot_novo_alerta'), {'motivo': 'Invasão', 'aparelho': self.campainha.pk})
+        self.assertEqual(Alerta.objects.count(), 1)

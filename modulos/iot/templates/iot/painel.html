@@ -5,7 +5,19 @@
 {% block header_actions %}{% if pode_editar %}<a class="btn" href="{% url 'iot_novo_aparelho' %}">Novo aparelho</a>{% endif %}{% endblock %}
 
 {% block content %}
-<div class="wrap" id="iot-painel">{% include 'iot/_painel.html' %}</div>
+<div class="wrap">
+    {% if form_alerta %}
+    <section class="panel">
+        <h2>Novo alerta</h2>
+        <form method="post" action="{% url 'iot_novo_alerta' %}">
+            {% csrf_token %}
+            {{ form_alerta.as_p }}
+            <button type="submit">Tocar</button>
+        </form>
+    </section>
+    {% endif %}
+    <div id="iot-painel">{% include 'iot/_painel.html' %}</div>
+</div>
 {% endblock %}
 
 {% block extra_js %}

@@ -1,7 +1,7 @@
 # IoT: aparelhos ligados ao sistema
 
-O módulo **IoT** (`modulos/iot`) recebe avisos dos aparelhos (alguém tocou a
-campainha) e manda pedidos para eles (tocar a campainha). Ele não depende de
+O módulo **IoT** (`modulos/iot`) manda pedidos para os aparelhos (tocar a
+campainha) e recebe avisos deles (alguém apertou o botão). Ele não depende de
 nenhum circuito: qualquer aparelho que faça HTTPS serve, como um ESP32.
 
 ## Ligar o módulo
@@ -18,6 +18,27 @@ Em **IoT → Novo aparelho**. Ao salvar, a tela mostra a chave dele **uma única
 vez**. Cada aparelho tem a sua, e o sistema guarda só o resumo (hash). Se uma
 chave vazar, gere outra na página do aparelho: a antiga para na hora.
 
+## Alertas
+
+O sistema abre um alerta, a campainha toca e alguém aperta o botão do aparelho
+para dizer que atendeu. Também dá para atender pela tela.
+
+- O botão encerra **todos** os alertas abertos daquele aparelho.
+- A campainha toca uma vez por pedido. Abrir de novo com o mesmo motivo, enquanto
+  o alerta está aberto, toca outra vez sem criar outro.
+- Se o aparelho estiver sem internet por mais de 1 minuto, ele não toca, mas o
+  alerta continua aberto na tela.
+
+Hoje o alerta é aberto no painel. Para outra origem (um módulo, uma rotina):
+
+```python
+from core.organizacao_atual import na_organizacao
+from modulos.iot.servicos import abrir_alerta
+
+with na_organizacao(aparelho.organizacao):  # dispensável dentro de um acesso de usuário
+    abrir_alerta(aparelho, 'Reunião em 10 minutos', origem='reunioes')
+```
+
 ## Contrato da API
 
 O aparelho chama sempre o mesmo endereço, a cada poucos segundos. Como é ele que
@@ -31,7 +52,7 @@ Content-Type: application/json
 
 ```json
 {
-  "eventos": [{"tipo": "tocou", "id": "a1b2-17", "ha_segundos": 0, "dados": {}}],
+  "eventos": [{"tipo": "atendido", "id": "a1b2-17", "ha_segundos": 0, "dados": {}}],
   "resultados": [{"comando": 42, "ok": true, "detalhe": ""}]
 }
 ```
@@ -48,10 +69,11 @@ Tudo é opcional: um corpo vazio serve só para dizer "estou aqui" e buscar coma
 Resposta:
 
 ```json
-{"comandos": [{"id": 42, "acao": "tocar"}], "erros": [], "proxima_em": 3}
+{"comandos": [{"id": 42, "acao": "tocar"}], "alertas_abertos": 1, "erros": [], "proxima_em": 3}
 ```
 
 - `comandos`: execute e devolva o `id` em `resultados` na próxima chamada.
+- `alertas_abertos`: quantos esperam atendimento (serve para acender um LED).
 - `erros`: itens recusados. Não adianta reenviar; os outros foram gravados.
 - `proxima_em`: segundos até a próxima chamada. Se houver aviso novo, chame na hora.
 
@@ -73,7 +95,7 @@ Ficam em `modulos/iot/catalogo.py`:
 
 | Tipo | Avisos | Pedidos |
 | --- | --- | --- |
-| `campainha` | `tocou` | `tocar` |
+| `campainha` | `atendido` (o botão) | `tocar` |
 | `interruptor` | `ligou`, `desligou` | `ligar`, `desligar` |
 | `sensor_porta` | `abriu`, `fechou` | nenhum |
 | `outro` | qualquer nome (letras minúsculas, números e `_`) | nenhum |
@@ -88,4 +110,4 @@ Telas, API e validações leem dali.
 python scripts/iot/aparelho_simulado.py --url http://localhost:8000 --chave iot_...
 ```
 
-Enter avisa que alguém tocou; os pedidos feitos na tela aparecem no terminal.
+Enter aperta o botão de atendido; os pedidos feitos na tela aparecem no terminal.

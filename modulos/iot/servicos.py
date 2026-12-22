@@ -2,10 +2,11 @@
 import re
 from datetime import timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
-from .catalogo import aceita_evento
-from .models import VALIDADE_DO_COMANDO, Aparelho, Comando, Evento
+from .catalogo import aceita_evento, alerta_do_tipo
+from .models import VALIDADE_DO_COMANDO, Alerta, Aparelho, Comando, Evento
 
 ATRASO_MAXIMO = 7 * 24 * 3600  # evento guardado pelo aparelho enquanto a internet caiu
 # O aparelho chama a cada poucos segundos; não vale gravar o contato em toda chamada.
@@ -46,8 +47,14 @@ def registrar_evento(aparelho, item):
 
     campos = {'tipo': tipo, 'dados': dados, 'em': timezone.now() - timedelta(seconds=atraso)}
     if not identificador:
-        return Evento.objects.create(aparelho=aparelho, **campos), True
-    return Evento.objects.get_or_create(aparelho=aparelho, identificador=identificador, defaults=campos)
+        evento, novo = Evento.objects.create(aparelho=aparelho, **campos), True
+    else:
+        evento, novo = Evento.objects.get_or_create(aparelho=aparelho, identificador=identificador, defaults=campos)
+    alerta = alerta_do_tipo(aparelho.tipo)
+    if novo and alerta and tipo == alerta['atendido']:
+        # Um toque no botão guardado sem internet só vale para os alertas que já existiam.
+        atender_alertas(aparelho, 'botao', em=evento.em)
+    return evento, novo
 
 
 def registrar_resultado(aparelho, item):
@@ -87,3 +94,34 @@ def enviar_comando(aparelho: Aparelho, acao, usuario):
     return Comando.objects.create(
         aparelho=aparelho, acao=acao, criado_por=usuario, criado_em=agora, expira_em=agora + VALIDADE_DO_COMANDO,
     )
+
+
+@transaction.atomic
+def abrir_alerta(aparelho: Aparelho, motivo, origem='painel', usuario=None):
+    """Abre um alerta e faz o aparelho tocar.
+
+    É a entrada para qualquer origem: o painel, outro módulo ou uma rotina. Fora de
+    um acesso de usuário, chame dentro de ``na_organizacao(aparelho.organizacao)``.
+    Repetir o motivo de um alerta ainda aberto toca de novo, sem criar outro.
+    """
+    alerta_do_aparelho = alerta_do_tipo(aparelho.tipo)
+    if not alerta_do_aparelho:
+        raise DadosInvalidos('Este aparelho não serve para alertas.')
+    enviar_comando(aparelho, alerta_do_aparelho['acao'], usuario)
+    motivo = motivo.strip()[:120]
+    aberto = aparelho.alertas.filter(atendido_em__isnull=True, motivo=motivo).first()
+    return aberto or Alerta.objects.create(aparelho=aparelho, motivo=motivo, origem=origem, criado_por=usuario)
+
+
+@transaction.atomic
+def atender_alertas(aparelho, como, usuario=None, em=None, alerta_id=None):
+    """Encerra os alertas abertos do aparelho (ou só um). Devolve quantos."""
+    em = em or timezone.now()
+    abertos = aparelho.alertas.filter(atendido_em__isnull=True, criado_em__lte=em)
+    if alerta_id is not None:
+        abertos = abertos.filter(pk=alerta_id)
+    quantos = abertos.update(atendido_em=em, atendido_como=como, atendido_por=usuario)
+    if quantos and not aparelho.alertas.filter(atendido_em__isnull=True).exists():
+        # Já atenderam: o que ainda não chegou ao aparelho não precisa mais tocar.
+        aparelho.comandos.filter(status='pendente', acao=alerta_do_tipo(aparelho.tipo)['acao']).update(status='cancelado')
+    return quantos
