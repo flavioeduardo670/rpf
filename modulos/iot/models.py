@@ -21,6 +21,7 @@ from .catalogo import OPCOES_DE_TIPO, acoes_do_tipo, alerta_do_tipo, nome_do_eve
 PREFIXO_CHAVE = 'iot_'
 VALIDADE_DO_COMANDO = timedelta(minutes=1)
 ESPERA_DA_CONFIRMACAO = timedelta(minutes=2)
+TAMANHO_DO_MOTIVO = 80  # cabe inteiro numa telinha de 20x4
 
 
 class Aparelho(ModeloDaOrganizacao):
@@ -167,7 +168,7 @@ class Alerta(ModeloDaOrganizacao):
     ATENDIDO_POR = [('botao', 'No botão'), ('sistema', 'No sistema')]
 
     aparelho = models.ForeignKey(Aparelho, on_delete=models.CASCADE, related_name='alertas')
-    motivo = models.CharField('Motivo', max_length=120)
+    motivo = models.CharField('Motivo', max_length=TAMANHO_DO_MOTIVO)
     # Quem disparou: 'painel' ou o nome da rotina/módulo que chamar servicos.abrir_alerta().
     origem = models.CharField(max_length=30, default='painel')
     criado_por = models.ForeignKey(

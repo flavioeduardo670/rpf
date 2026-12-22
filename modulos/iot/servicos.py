@@ -1,12 +1,13 @@
 """Regras do contato com os aparelhos: receber eventos, entregar comandos e guardar resultados."""
 import re
+import unicodedata
 from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
 from .catalogo import aceita_evento, alerta_do_tipo
-from .models import VALIDADE_DO_COMANDO, Alerta, Aparelho, Comando, Evento
+from .models import TAMANHO_DO_MOTIVO, VALIDADE_DO_COMANDO, Alerta, Aparelho, Comando, Evento
 
 ATRASO_MAXIMO = 7 * 24 * 3600  # evento guardado pelo aparelho enquanto a internet caiu
 # O aparelho chama a cada poucos segundos; não vale gravar o contato em toda chamada.
@@ -96,6 +97,19 @@ def enviar_comando(aparelho: Aparelho, acao, usuario):
     )
 
 
+def texto_para_tela(texto):
+    """Só letras simples: as telinhas LCD comuns não têm acentos nem emojis."""
+    simples = unicodedata.normalize('NFKD', texto).encode('ascii', 'ignore').decode()
+    return ' '.join(re.sub(r'[^ -~]', ' ', simples).split())[:TAMANHO_DO_MOTIVO]
+
+
+def alertas_para_o_aparelho(aparelho):
+    """Quantos alertas estão abertos e o texto do mais recente ('' = tela normal)."""
+    motivos = list(aparelho.alertas.filter(atendido_em__isnull=True).values_list('motivo', flat=True))
+    mensagem = (texto_para_tela(motivos[0]) or 'Alerta') if motivos else ''
+    return {'alertas_abertos': len(motivos), 'mensagem': mensagem}
+
+
 @transaction.atomic
 def abrir_alerta(aparelho: Aparelho, motivo, origem='painel', usuario=None):
     """Abre um alerta e faz o aparelho tocar.
@@ -108,7 +122,7 @@ def abrir_alerta(aparelho: Aparelho, motivo, origem='painel', usuario=None):
     if not alerta_do_aparelho:
         raise DadosInvalidos('Este aparelho não serve para alertas.')
     enviar_comando(aparelho, alerta_do_aparelho['acao'], usuario)
-    motivo = motivo.strip()[:120]
+    motivo = motivo.strip()[:TAMANHO_DO_MOTIVO]
     aberto = aparelho.alertas.filter(atendido_em__isnull=True, motivo=motivo).first()
     return aberto or Alerta.objects.create(aparelho=aparelho, motivo=motivo, origem=origem, criado_por=usuario)
 

@@ -34,7 +34,7 @@ class BaseIot(TestCase):
 class ApiTests(BaseIot):
     def test_evento_gravado_e_contato_registrado(self):
         resposta = self.sincronizar({'eventos': [{'tipo': 'atendido', 'dados': {'bateria': 90}}]})
-        self.assertEqual(resposta.json(), {'comandos': [], 'alertas_abertos': 0, 'erros': [], 'proxima_em': 3})
+        self.assertEqual(resposta.json(), {'comandos': [], 'alertas_abertos': 0, 'mensagem': '', 'erros': [], 'proxima_em': 3})
         evento = Evento.objects.get()
         self.assertEqual((evento.aparelho, evento.descricao, evento.dados), (self.campainha, 'Botão apertado', {'bateria': 90}))
         self.campainha.refresh_from_db()
@@ -192,6 +192,23 @@ class AlertaTests(BaseIot):
         resposta = self.sincronizar({'eventos': [{'tipo': 'atendido'}]}).json()
         self.assertEqual((resposta['comandos'], self.abertos()), ([], []))
         self.assertEqual(Comando.objects.get().situacao, 'Cancelado')
+
+    def test_tela_mostra_o_alerta_mais_recente_e_volta_ao_normal(self):
+        self.assertEqual(self.sincronizar().json()['mensagem'], '')
+        abrir_alerta(self.campainha, 'Chegou entrega')
+        self.assertEqual(self.sincronizar().json()['mensagem'], 'Chegou entrega')
+        self.assertEqual(self.sincronizar().json()['mensagem'], 'Chegou entrega')  # vem sempre, não uma vez só
+        abrir_alerta(self.campainha, 'Reunião às 20h: não faltem!')
+        self.assertEqual(self.sincronizar().json()['mensagem'], 'Reuniao as 20h: nao faltem!')
+        self.assertEqual(self.sincronizar({'eventos': [{'tipo': 'atendido'}]}).json()['mensagem'], '')
+
+    def test_mensagem_cabe_na_tela_e_nunca_fica_vazia_com_alerta_aberto(self):
+        abrir_alerta(self.campainha, 'Atenção\n' + 'x' * 200)
+        mensagem = self.sincronizar().json()['mensagem']
+        self.assertTrue(mensagem.startswith('Atencao xxx'))
+        self.assertLessEqual(len(mensagem), 80)
+        abrir_alerta(self.campainha, '🍕')
+        self.assertEqual(self.sincronizar().json()['mensagem'], 'Alerta')
 
     def test_outra_origem_sem_usuario(self):
         with na_organizacao(self.org):

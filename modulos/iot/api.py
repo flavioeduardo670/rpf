@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from core.organizacao_atual import na_organizacao
 
 from .models import Aparelho
-from .servicos import DadosInvalidos, entregar_comandos, registrar_contato, registrar_evento, registrar_resultado
+from .servicos import DadosInvalidos, alertas_para_o_aparelho, entregar_comandos, registrar_contato, registrar_evento, registrar_resultado
 
 TAMANHO_MAXIMO = 16 * 1024
 ITENS_POR_CHAMADA = 50
@@ -66,7 +66,7 @@ def sincronizar(request):
                 except DadosInvalidos as erro:
                     erros.append({'campo': campo, 'posicao': posicao, 'erro': str(erro)})
         comandos = [{'id': c.pk, 'acao': c.acao} for c in entregar_comandos(aparelho)]
-        abertos = aparelho.alertas.filter(atendido_em__isnull=True).count()
+        alertas = alertas_para_o_aparelho(aparelho)
     return JsonResponse({
-        'comandos': comandos, 'alertas_abertos': abertos, 'erros': erros, 'proxima_em': SEGUNDOS_ATE_A_PROXIMA,
+        'comandos': comandos, **alertas, 'erros': erros, 'proxima_em': SEGUNDOS_ATE_A_PROXIMA,
     })

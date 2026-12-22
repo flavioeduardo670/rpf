@@ -1,7 +1,7 @@
 from django import forms
 
 from .catalogo import TIPOS_COM_ALERTA
-from .models import Aparelho
+from .models import TAMANHO_DO_MOTIVO, Aparelho
 
 
 class AparelhoForm(forms.ModelForm):
@@ -26,7 +26,10 @@ class AparelhoForm(forms.ModelForm):
 
 
 class AlertaForm(forms.Form):
-    motivo = forms.CharField(label='Motivo', max_length=120, widget=forms.TextInput(attrs={'placeholder': 'Ex.: chegou entrega'}))
+    motivo = forms.CharField(
+        label='Motivo', max_length=TAMANHO_DO_MOTIVO, help_text='Aparece na telinha do aparelho, sem acentos.',
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: chegou entrega'}),
+    )
     aparelho = forms.ModelChoiceField(label='Onde tocar', queryset=Aparelho.objects.none(), empty_label=None)
 
     def __init__(self, *args, **kwargs):

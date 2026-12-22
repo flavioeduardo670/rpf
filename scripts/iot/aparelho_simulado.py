@@ -47,6 +47,7 @@ def main():
 
     # O que ainda não foi confirmado pelo sistema fica guardado e vai de novo.
     eventos, resultados = [], []
+    tela = ''
     while True:
         while not toques.empty():
             eventos.append(toques.get())
@@ -63,6 +64,9 @@ def main():
             for problema in resposta['erros']:
                 print(f'Recusado: {problema}', flush=True)
             eventos, resultados = eventos[50:], resultados[50:]
+            if resposta['mensagem'] != tela:
+                tela = resposta['mensagem']
+                print(f'Tela: {tela or "(normal)"}', flush=True)
             for comando in resposta['comandos']:
                 print(f'Comando recebido: {comando["acao"]}', flush=True)
                 resultados.append({'comando': comando['id'], 'ok': True})

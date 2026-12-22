@@ -69,11 +69,15 @@ Tudo é opcional: um corpo vazio serve só para dizer "estou aqui" e buscar coma
 Resposta:
 
 ```json
-{"comandos": [{"id": 42, "acao": "tocar"}], "alertas_abertos": 1, "erros": [], "proxima_em": 3}
+{"comandos": [{"id": 42, "acao": "tocar"}], "alertas_abertos": 1, "mensagem": "Chegou entrega", "erros": [], "proxima_em": 3}
 ```
 
 - `comandos`: execute e devolva o `id` em `resultados` na próxima chamada.
 - `alertas_abertos`: quantos esperam atendimento (serve para acender um LED).
+- `mensagem`: o que a telinha deve mostrar agora, com até 80 caracteres e sem
+  acentos. É o motivo do alerta aberto mais recente. Vem em **toda** resposta, e
+  vazia quando não há alerta aberto: aí a tela volta ao normal. Ao apertar o
+  botão, o aparelho pode limpar a tela na hora, sem esperar a resposta.
 - `erros`: itens recusados. Não adianta reenviar; os outros foram gravados.
 - `proxima_em`: segundos até a próxima chamada. Se houver aviso novo, chame na hora.
 
