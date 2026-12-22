@@ -119,6 +119,13 @@ class ComandoTests(BaseIot):
         comando.refresh_from_db()
         self.assertEqual((comando.status, comando.detalhe), ('falhou', 'relé travado'))
 
+    def test_detalhe_nulo_fica_vazio(self):
+        comando = enviar_comando(self.campainha, 'tocar', self.dono)
+        self.sincronizar()
+        self.sincronizar({'resultados': [{'comando': comando.pk, 'ok': True, 'detalhe': None}]})
+        comando.refresh_from_db()
+        self.assertEqual((comando.status, comando.detalhe), ('executado', ''))
+
     def test_comando_vencido_nao_e_entregue(self):
         comando = enviar_comando(self.campainha, 'tocar', self.dono)
         Comando.objects.update(expira_em=timezone.now() - timedelta(seconds=1))

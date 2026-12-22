@@ -64,7 +64,7 @@ def registrar_resultado(aparelho, item):
         raise DadosInvalidos('resultado precisa de "comando" (número) e "ok" (true ou false)')
     Comando.objects.filter(pk=item['comando'], aparelho=aparelho, status='entregue').update(
         status='executado' if item['ok'] else 'falhou',
-        detalhe=str(item.get('detalhe', ''))[:200],
+        detalhe=str(item.get('detalhe') or '')[:200],
         concluido_em=timezone.now(),
     )
 
